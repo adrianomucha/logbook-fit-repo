@@ -18,7 +18,7 @@ export const metadata = pageMetadata({
 const CONTACT_EMAIL = 'hello@logbook.fit';
 
 /**
- * Plain-English privacy policy for the private beta. Written to satisfy
+ * Plain-English privacy policy for the beta. Written to satisfy
  * CalOPPA (conspicuous policy, categories collected, Do Not Track disclosure)
  * without GDPR apparatus — the beta is US-only. Keep this page in sync with
  * what the app actually collects; it deliberately names specifics (check-in

@@ -11,7 +11,7 @@ import { pageMetadata } from '@/lib/seo';
 export const metadata = pageMetadata({
   title: 'Terms of Service',
   description:
-    'The terms for using Logbook.fit during the private beta — including what we are (software) and what we are not (medical advice).',
+    'The terms for using Logbook.fit during the beta, including what we are (software) and what we are not (medical advice).',
   path: '/terms',
 });
 
@@ -28,7 +28,7 @@ export default function TermsPage() {
     <LegalPage
       kicker="Legal"
       title="Terms of Service"
-      updated="October 20, 2026"
+      updated="December 2, 2026"
       toc={[
         'The short version',
         'Who can use it',
@@ -48,7 +48,7 @@ export default function TermsPage() {
         <p>
           Logbook.fit is software that helps coaches and their clients plan,
           track, and check in on training. It&rsquo;s in{' '}
-          <Strong>private beta</Strong>: it&rsquo;s free for now, things will
+          <Strong>beta</Strong>: it&rsquo;s free for now, things will
           change, and occasionally things will break. It is a tool for coaches
           — <Strong>not medical advice</Strong>, and not a substitute for your
           own judgment about your body. By creating an account or joining the
