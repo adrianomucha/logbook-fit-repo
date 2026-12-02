@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment, useCallback, useId, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useId, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -69,6 +69,15 @@ export function WaitlistForm({
   const calLink = setupCallLink();
   const canBook = Boolean(calLink) && offersSetupCall(clientCount);
 
+  // The welcome email waits for the end of the card, so it can fit what
+  // happened (see api/waitlist/welcome): sent once on reaching "done", never
+  // after a booking (the invite covers it), and with a last-moment beacon if
+  // the page is closed mid-card. The daily job sends any that don't arrive.
+  const welcomeHandledRef = useRef(false);
+  const pendingSavesRef = useRef<Promise<void>[]>([]);
+  const statusRef = useRef(status);
+  statusRef.current = status;
+
   // Funnel: one "started" per page view, on the first character typed
   const startedRef = useRef(false);
   const funnelProps = () => {
@@ -83,6 +92,7 @@ export function WaitlistForm({
 
   const onBooked = useCallback(
     (booked: SetupCallBooking) => {
+      welcomeHandledRef.current = true;
       setBooking(booked);
       setStatus('booked');
       const from = readAttribution(campaign);
@@ -135,17 +145,49 @@ export function WaitlistForm({
 
   // The signup is already saved, so each answer is best-effort: a failure is
   // silent and simply moves the coach along to the next step.
-  const saveAnswer = async (answer: { clientCount: string } | { currentTool: string }) => {
-    try {
-      await fetch('/api/waitlist', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, ...answer }),
-      });
-    } catch {
-      // Ignored on purpose.
-    }
+  const saveAnswer = (answer: { clientCount: string } | { currentTool: string }) => {
+    const save = fetch('/api/waitlist', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, ...answer }),
+    }).then(
+      () => undefined,
+      () => undefined // Ignored on purpose.
+    );
+    // The welcome waits for these, so it's worded from the saved answers
+    pendingSavesRef.current.push(save);
   };
+
+  useEffect(() => {
+    if (status !== 'done' || welcomeHandledRef.current) return;
+    welcomeHandledRef.current = true;
+    const body = JSON.stringify({ email });
+    Promise.allSettled(pendingSavesRef.current).then(() =>
+      fetch('/api/waitlist/welcome', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body,
+        keepalive: true,
+      }).catch(() => {
+        // The daily job sends it instead
+      })
+    );
+  }, [status, email]);
+
+  // Leaving mid-card (before "done", without booking): send it on the way out
+  useEffect(() => {
+    const onPageHide = () => {
+      const midCard = ['qualify', 'tool', 'book'].includes(statusRef.current);
+      if (!midCard || welcomeHandledRef.current) return;
+      welcomeHandledRef.current = true;
+      navigator.sendBeacon?.(
+        '/api/waitlist/welcome',
+        new Blob([JSON.stringify({ email })], { type: 'application/json' })
+      );
+    };
+    window.addEventListener('pagehide', onPageHide);
+    return () => window.removeEventListener('pagehide', onPageHide);
+  }, [email]);
 
   // Shared header for every confirmation state: the card keeps one identity
   // while its body swaps from the question to the sign-off. The volt fill is
