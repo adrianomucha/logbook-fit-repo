@@ -19,11 +19,17 @@ export const NUDGE_WITHIN_DAYS = 14;
  * time limit at the pace below.
  */
 export const NUDGE_BATCH = 40;
+/**
+ * The daily job's cap per kind of email. It sends up to three kinds in one
+ * run (welcomes, pre-call reminders, booking reminders), and all of them at
+ * this pace have to fit in the function's time limit.
+ */
+export const DAILY_BATCH = 15;
 /** Resend's default limit is 2 requests a second; stay under it */
 export const SEND_GAP_MS = 600;
 
-type Pause = (ms: number) => Promise<void>;
-const sleep: Pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+export type Pause = (ms: number) => Promise<void>;
+export const sleep: Pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
  * Everyone who could be reminded: still PENDING (not invited by hand, not
@@ -64,7 +70,7 @@ function backlogWhere(now: Date): Prisma.WaitlistEntryWhereInput {
 type SendResult = { candidates: number; sent: number; failures: number };
 
 /**
- * Sends the reminder to up to NUDGE_BATCH entries matching `where`, oldest
+ * Sends the reminder to up to `take` entries matching `where`, oldest
  * signup first. Each entry is claimed with a conditional update before the
  * send (re-checking `where`, so a booking or an invite since the read wins,
  * and overlapping runs send once). A failed send releases the claim, so the
@@ -75,12 +81,13 @@ async function sendReminders(
   kind: SetupCallNudgeKind,
   link: string,
   now: Date,
-  pause: Pause
+  pause: Pause,
+  take: number
 ): Promise<SendResult> {
   const entries = await prisma.waitlistEntry.findMany({
     where,
     orderBy: { createdAt: "asc" },
-    take: NUDGE_BATCH,
+    take,
     select: { id: true, email: true },
   });
 
@@ -137,7 +144,7 @@ export async function runSetupCallNudges(
 ): Promise<NudgeSweepResult> {
   const link = setupCallLink();
   if (!link) return { candidates: 0, sent: 0, failures: 0, skipped: "no-link" };
-  const result = await sendReminders(recentWhere(now), "recent", link, now, pause);
+  const result = await sendReminders(recentWhere(now), "recent", link, now, pause, DAILY_BATCH);
   return { ...result, skipped: null };
 }
 
@@ -160,6 +167,6 @@ export async function sendBacklogNudgeBatch(
 ): Promise<BacklogBatchResult> {
   const link = setupCallLink();
   if (!link) throw new Error("NEXT_PUBLIC_CAL_SETUP_CALL_LINK is not set");
-  const result = await sendReminders(backlogWhere(now), "backlog", link, now, pause);
+  const result = await sendReminders(backlogWhere(now), "backlog", link, now, pause, NUDGE_BATCH);
   return { ...result, remaining: await countBacklogNudges(now) };
 }

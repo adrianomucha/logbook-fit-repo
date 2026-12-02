@@ -493,6 +493,11 @@ export const WAITLIST_CURRENT_TOOLS = [
 ] as const;
 
 /** Each answer is saved as soon as it's picked, so either can come alone. */
+/** The confirmation card is done (or being left): send the welcome. */
+export const waitlistWelcomeSchema = z.object({
+  email: z.string().trim().toLowerCase().email().max(255),
+});
+
 export const waitlistQualifySchema = z
   .object({
     email: z.string().trim().toLowerCase().email().max(255),

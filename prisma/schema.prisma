@@ -650,6 +650,15 @@ model WaitlistEntry {
   // When the one-time "book your setup call" reminder went out to a coach
   // who joined but didn't book (lib/setup-call-nudge.ts). Null: never sent.
   callNudgedAt   DateTime?
+  // When the "create your account before your call" reminder went out to a
+  // coach who booked but hadn't used their invite (lib/setup-call-emails.ts)
+  callPrepSentAt DateTime?
+
+  // When the "you're on the list" welcome went out. Sent once the
+  // confirmation card is finished, worded for what happened there (see
+  // api/waitlist/welcome), with the daily job as the backstop for anyone who
+  // closed the tab. Null: not sent yet.
+  welcomeSentAt DateTime?
 
   createdAt DateTime @default(now())
 

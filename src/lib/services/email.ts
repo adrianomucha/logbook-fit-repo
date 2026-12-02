@@ -177,18 +177,38 @@ function stepRow(num: string, text: string, last = false): string {
  * The welcome email's steps. Says what happens and why, never when: batches
  * go out when there's room for setup calls. Matches WAITLIST_NEXT_STEPS on
  * the confirmation screen.
+ *
+ * Sent once the confirmation card is finished (api/waitlist/welcome), so it
+ * can fit what the coach did there: a coach who didn't book gets the booking
+ * link as step 02; someone not coaching yet (never offered a call) gets the
+ * plain version. A coach who booked gets no welcome: their invite covers it.
  */
-const WELCOME_STEPS: [string, string][] = [
-  ["01", "Nothing to fill in. Your spot in the queue is saved."],
-  ["02", "We let coaches in a small batch at a time, so each one gets a setup call."],
-  ["03", "When your spot opens, your invite comes to this inbox. On the call, we bring your programs across with you."],
-];
+function welcomeSteps(bookingUrl: string | null): [string, string][] {
+  if (!bookingUrl) {
+    return [
+      ["01", "Nothing to fill in. Your spot in the queue is saved."],
+      ["02", "We let coaches in a small batch at a time, so each one gets a setup call."],
+      ["03", "When your spot opens, your invite comes to this inbox. On the call, we bring your programs across with you."],
+    ];
+  }
+  return [
+    ["01", "Nothing to fill in. Your spot in the queue is saved."],
+    [
+      "02",
+      `Want in sooner? <a href="${bookingUrl}" style="color:${INK};font-weight:700;">Book a setup call</a> and your invite comes straight away.`,
+    ],
+    ["03", "Otherwise, your invite comes to this inbox when your spot opens. On the call, we bring your programs across with you."],
+  ];
+}
 
 const WELCOME_REPLY = "Questions before then? Reply to this email. It comes straight to us.";
 
-function welcomeHtml(): string {
+function welcomeHtml(bookingUrl: string | null): string {
+  const steps = welcomeSteps(bookingUrl);
   return emailShell(
-    "We let coaches in a small batch at a time. Your invite will come to this inbox.",
+    bookingUrl
+      ? "Your spot is saved. Book a setup call to get in straight away."
+      : "We let coaches in a small batch at a time. Your invite will come to this inbox.",
     `${heading("You&rsquo;re on", "the list.")}
             <p style="margin:0 0 24px 0;font-family:${SANS};font-size:15px;line-height:1.65;color:${MUTED};">
               Thanks for joining the Logbook.fit private beta. Here&rsquo;s how it
@@ -197,7 +217,7 @@ function welcomeHtml(): string {
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${PANEL};border:1px solid ${BORDER};border-radius:12px;">
               <tr><td style="padding:8px 20px 20px 20px;">
                 <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-                  ${WELCOME_STEPS.map(([n, step], i) => stepRow(n, step, i === WELCOME_STEPS.length - 1)).join("\n                  ")}
+                  ${steps.map(([n, step], i) => stepRow(n, step, i === steps.length - 1)).join("\n                  ")}
                 </table>
               </td></tr>
             </table>
@@ -210,7 +230,14 @@ function welcomeHtml(): string {
   );
 }
 
-function welcomeText(): string {
+function welcomeText(bookingUrl: string | null): string {
+  const steps = welcomeSteps(null).map(([n, step]) =>
+    n === "02" && bookingUrl
+      ? `  02  Want in sooner? Book a setup call and your invite comes straight away: ${bookingUrl}`
+      : n === "03" && bookingUrl
+        ? "  03  Otherwise, your invite comes to this inbox when your spot opens. On the call, we bring your programs across with you."
+        : `  ${n}  ${step}`
+  );
   return [
     "LOGBOOK.FIT · PRIVATE BETA",
     "",
@@ -218,7 +245,7 @@ function welcomeText(): string {
     "",
     "Thanks for joining the Logbook.fit private beta. Here's how it goes from here:",
     "",
-    ...WELCOME_STEPS.map(([n, step]) => `  ${n}  ${step}`),
+    ...steps,
     "",
     FOUNDING_PRICE,
     "",
@@ -574,13 +601,87 @@ async function sendEmail(
   }
 }
 
-/** Send the "you're on the list" confirmation after a landing-page signup. */
-export function sendWaitlistWelcome(to: string): Promise<boolean> {
+/**
+ * Send the "you're on the list" confirmation after a landing-page signup.
+ * With a booking link (a coach who was offered a call and didn't book), step
+ * 02 offers the setup call; without one, it's the plain version.
+ */
+export function sendWaitlistWelcome(
+  to: string,
+  bookingUrl: string | null = null
+): Promise<boolean> {
   return sendEmail(
     to,
     "You're on the Logbook.fit waitlist",
-    welcomeHtml(),
-    welcomeText()
+    welcomeHtml(bookingUrl),
+    welcomeText(bookingUrl)
+  );
+}
+
+const PREP_BODY =
+  "You haven&rsquo;t created your account yet. Do it now and import your program from the spreadsheet you coach from, so the call is spent fixing whatever didn&rsquo;t come across.";
+const PREP_LINK_NOTE =
+  "It&rsquo;s the same link as in your invite: yours alone, and it works once.";
+
+function setupCallPrepHtml(inviteUrl: string, when: string): string {
+  return emailShell(
+    "Create your Logbook.fit account before your setup call.",
+    `${heading("Your call is", "coming up.")}
+            <p style="margin:0 0 16px 0;font-family:${SANS};font-size:15px;line-height:1.65;color:${MUTED};">
+              Your setup call is on <strong style="color:${INK};">${when}</strong>.
+            </p>
+            <p style="margin:0 0 28px 0;font-family:${SANS};font-size:15px;line-height:1.65;color:${MUTED};">
+              ${PREP_BODY}
+            </p>
+            <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 28px 0;">
+              <tr><td align="center" style="background:${LIME};border-radius:10px;">
+                <a href="${inviteUrl}" style="display:inline-block;font-family:${SANS};font-size:14px;font-weight:800;text-transform:uppercase;letter-spacing:1px;color:#0a0a0a;text-decoration:none;padding:15px 32px;">
+                  Create your account&nbsp;&nbsp;&#8594;
+                </a>
+              </td></tr>
+            </table>
+            <p style="margin:0 0 32px 0;font-family:${SANS};font-size:13px;line-height:1.65;color:${FAINT};">
+              ${PREP_LINK_NOTE} If the button doesn&rsquo;t work, paste this into
+              your browser:<br>
+              <a href="${inviteUrl}" style="color:${MUTED};word-break:break-all;">${inviteUrl}</a>
+            </p>`
+  );
+}
+
+function setupCallPrepText(inviteUrl: string, when: string): string {
+  return [
+    "LOGBOOK.FIT · PRIVATE BETA",
+    "",
+    "Your call is coming up.",
+    "",
+    `Your setup call is on ${when}.`,
+    "",
+    plain(PREP_BODY),
+    "",
+    `Create your account: ${inviteUrl}`,
+    "",
+    plain(PREP_LINK_NOTE),
+    "",
+    "Plan · Train · Check in",
+    "You're receiving this because you joined the waitlist at https://logbook.fit",
+  ].join("\n");
+}
+
+/**
+ * The reminder before a booked setup call, to a coach who hasn't used their
+ * invite yet (see lib/setup-call-emails.ts). Uses their existing invite link,
+ * so the one in the invite email keeps working too.
+ */
+export function sendSetupCallPrep(
+  to: string,
+  inviteUrl: string,
+  call: { startsAt: Date; timeZone?: string | null }
+): Promise<boolean> {
+  return sendEmail(
+    to,
+    "Before your setup call: create your Logbook.fit account",
+    setupCallPrepHtml(inviteUrl, formatCallTime(call.startsAt, call.timeZone)),
+    setupCallPrepText(inviteUrl, formatCallTime(call.startsAt, call.timeZone))
   );
 }
 

@@ -3,6 +3,7 @@ import {
   emailConfigStatus,
   sendClientInvite,
   sendSetupCallNudge,
+  sendSetupCallPrep,
   sendWaitlistInvite,
   sendWaitlistWelcome,
 } from "../email";
@@ -253,5 +254,56 @@ describe("sendSetupCallNudge", () => {
     expect(body.subject).toBe("You can skip the Logbook.fit waitlist now");
     expect(body.text).toContain("a while back, and there's now a quicker way in");
     expect(body.text).not.toContain("a few days ago");
+  });
+});
+
+describe("sendWaitlistWelcome", () => {
+  function body(fetchMock: ReturnType<typeof vi.fn>) {
+    const [, init] = fetchMock.mock.calls[0] as unknown as [string, { body: string }];
+    return JSON.parse(init.body) as { subject: string; html: string; text: string };
+  }
+
+  it("offers the setup call when given a booking link", async () => {
+    const fetchMock = vi.fn(async () => ({ ok: true }));
+    vi.stubGlobal("fetch", fetchMock);
+    const url = "https://cal.com/adrian-logbook.fit/setup-call?email=sam%40example.com";
+
+    await sendWaitlistWelcome("sam@example.com", url);
+
+    const { html, text } = body(fetchMock);
+    expect(html).toContain(`href="${url}"`);
+    expect(text).toContain(`Want in sooner? Book a setup call and your invite comes straight away: ${url}`);
+    expect(text).toContain("Otherwise, your invite comes to this inbox when your spot opens");
+  });
+
+  it("is the plain version without one", async () => {
+    const fetchMock = vi.fn(async () => ({ ok: true }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await sendWaitlistWelcome("sam@example.com");
+
+    const { text } = body(fetchMock);
+    expect(text).not.toContain("Want in sooner");
+    expect(text).toContain("We let coaches in a small batch at a time");
+  });
+});
+
+describe("sendSetupCallPrep", () => {
+  it("names the call in the coach's time zone and links their invite", async () => {
+    const fetchMock = vi.fn(async () => ({ ok: true }));
+    vi.stubGlobal("fetch", fetchMock);
+    const url = "https://logbook.fit/signup?beta=tok_abc";
+
+    await sendSetupCallPrep("sam@example.com", url, {
+      startsAt: new Date("2026-12-03T15:00:00Z"),
+      timeZone: "America/New_York",
+    });
+
+    const [, init] = fetchMock.mock.calls[0] as unknown as [string, { body: string }];
+    const sent = JSON.parse(init.body) as { subject: string; html: string; text: string };
+    expect(sent.subject).toBe("Before your setup call: create your Logbook.fit account");
+    expect(sent.text).toContain("Thursday, December 3 at 10:00 AM EST");
+    expect(sent.text).toContain(`Create your account: ${url}`);
+    expect(sent.html).toContain(`href="${url}"`);
   });
 });
