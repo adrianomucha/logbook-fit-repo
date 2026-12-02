@@ -1,3 +1,4 @@
+import type { SetupCallStatus } from "@prisma/client";
 import prisma from "@/lib/prisma";
 import { waitlistResendLimiter } from "@/lib/rate-limit";
 import { sendWaitlistWelcome } from "@/lib/services/email";
@@ -10,7 +11,7 @@ type WelcomeEntry = {
   email: string;
   status: "PENDING" | "INVITED" | "JOINED";
   clientCount: string | null;
-  callStatus: "BOOKED" | "CANCELLED" | null;
+  callStatus: SetupCallStatus | null;
   welcomeSentAt: Date | null;
 };
 

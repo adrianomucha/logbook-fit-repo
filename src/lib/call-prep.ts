@@ -4,7 +4,10 @@ import { SAMPLE_PLAN_NAME } from "@/lib/sample-client";
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
 
-/** How far ahead the admin's upcoming-calls view looks */
+/**
+ * How far ahead the admin's setup-calls view looks, and how far back it
+ * keeps a past call that hasn't been marked completed or no-show yet
+ */
 export const CALL_PREP_DAYS = 14;
 
 /**
@@ -40,6 +43,8 @@ export interface CallPrep {
   source: string | null;
   account: CallPrepAccount | null;
   stage: PrepStage;
+  /** The call's time has passed and it isn't marked completed or no-show */
+  needsOutcome: boolean;
 }
 
 export function prepStage(account: CallPrepAccount | null): PrepStage {
@@ -48,10 +53,11 @@ export function prepStage(account: CallPrepAccount | null): PrepStage {
 }
 
 /**
- * Every booked setup call from an hour ago (a call in progress) to
- * CALL_PREP_DAYS ahead, soonest first, with what the coach has done so far:
- * whether they signed up, their plans, clients and invites. For the admin's
- * one-glance view before each call.
+ * Every booked setup call from CALL_PREP_DAYS ago to CALL_PREP_DAYS ahead,
+ * oldest first, so past calls still waiting for an outcome come before the
+ * upcoming ones. With what the coach has done so far: whether they signed
+ * up, their plans, clients and invites. For the admin's one-glance view
+ * before each call, and for marking how it went after.
  *
  * The coach's account is found by the waitlist entry's email, the same link
  * the dashboard's setup-call prompt uses.
@@ -61,7 +67,7 @@ export async function upcomingCallPrep(now = new Date()): Promise<CallPrep[]> {
     where: {
       callStatus: "BOOKED",
       callStartsAt: {
-        gte: new Date(now.getTime() - HOUR_MS),
+        gte: new Date(now.getTime() - CALL_PREP_DAYS * DAY_MS),
         lte: new Date(now.getTime() + CALL_PREP_DAYS * DAY_MS),
       },
     },
@@ -142,13 +148,15 @@ export async function upcomingCallPrep(now = new Date()): Promise<CallPrep[]> {
         source: entry.source,
         account,
         stage: prepStage(account),
+        needsOutcome: entry.callStartsAt <= now,
       },
     ];
   });
 }
 
 /**
- * "Today", "Tomorrow", "In 3 days" for a call, by calendar day in the
+ * "Today", "Tomorrow", "In 3 days", "Yesterday", "3 days ago" for a call,
+ * by calendar day in the
  * admin's time zone (so a call at 1am tomorrow says "Tomorrow", not
  * "Today").
  */
@@ -157,7 +165,17 @@ export function callDayLabel(startsAt: Date, now: Date, timeZone: string): strin
   const diff = Math.round(
     (Date.parse(day(startsAt)) - Date.parse(day(now))) / DAY_MS
   );
-  if (diff <= 0) return "Today";
+  if (diff === 0) return "Today";
   if (diff === 1) return "Tomorrow";
-  return `In ${diff} days`;
+  if (diff === -1) return "Yesterday";
+  return diff > 1 ? `In ${diff} days` : `${-diff} days ago`;
+}
+
+/** How past setup calls went, for the rate at the top of the view. */
+export async function callOutcomeCounts(): Promise<{ completed: number; noShow: number }> {
+  const [completed, noShow] = await Promise.all([
+    prisma.waitlistEntry.count({ where: { callStatus: "COMPLETED" } }),
+    prisma.waitlistEntry.count({ where: { callStatus: "NO_SHOW" } }),
+  ]);
+  return { completed, noShow };
 }

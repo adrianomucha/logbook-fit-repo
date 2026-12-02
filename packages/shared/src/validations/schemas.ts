@@ -493,6 +493,13 @@ export const WAITLIST_CURRENT_TOOLS = [
 ] as const;
 
 /** Each answer is saved as soon as it's picked, so either can come alone. */
+/** The admin marks how a past setup call went. */
+export const setupCallOutcomeSchema = z.object({
+  outcome: z.enum(['COMPLETED', 'NO_SHOW']),
+  /** With NO_SHOW: also email the coach a link to book another time */
+  email: z.boolean().optional(),
+});
+
 /** The confirmation card is done (or being left): send the welcome. */
 export const waitlistWelcomeSchema = z.object({
   email: z.string().trim().toLowerCase().email().max(255),

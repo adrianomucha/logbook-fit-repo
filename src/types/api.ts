@@ -7,5 +7,5 @@ export * from "@logbook/shared/types/api";
  * dashboard, so this stays out of @logbook/shared.
  */
 export interface CoachSetupCall {
-  call: { status: "BOOKED" | "CANCELLED"; startsAt: string } | null;
+  call: { status: "BOOKED" | "CANCELLED" | "COMPLETED" | "NO_SHOW"; startsAt: string } | null;
 }

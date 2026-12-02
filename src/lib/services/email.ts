@@ -667,6 +667,79 @@ function setupCallPrepText(inviteUrl: string, when: string): string {
   ].join("\n");
 }
 
+const NO_SHOW_INVITE_LINE =
+  "Your invite still works, so you can create your account and import your program before the new call.";
+const NO_SHOW_FOOTNOTE =
+  "Rather not? There&rsquo;s nothing to do, and you can reply to this email if something came up.";
+
+function setupCallNoShowHtml(bookingUrl: string, when: string, invited: boolean): string {
+  return emailShell(
+    "We missed you on your setup call. Pick another time that suits you.",
+    `${heading("Let&rsquo;s try", "another time.")}
+            <p style="margin:0 0 16px 0;font-family:${SANS};font-size:15px;line-height:1.65;color:${MUTED};">
+              We had your Logbook.fit setup call down for
+              <strong style="color:${INK};">${when}</strong>, but couldn&rsquo;t
+              connect. No problem: pick a time that works better.
+            </p>
+            ${
+              invited
+                ? `<p style="margin:0 0 28px 0;font-family:${SANS};font-size:15px;line-height:1.65;color:${MUTED};">
+              ${NO_SHOW_INVITE_LINE}
+            </p>`
+                : `<div style="height:12px;line-height:12px;font-size:0;">&nbsp;</div>`
+            }
+            <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 28px 0;">
+              <tr><td align="center" style="background:${LIME};border-radius:10px;">
+                <a href="${bookingUrl}" style="display:inline-block;font-family:${SANS};font-size:14px;font-weight:800;text-transform:uppercase;letter-spacing:1px;color:#0a0a0a;text-decoration:none;padding:15px 32px;">
+                  Pick a new time&nbsp;&nbsp;&#8594;
+                </a>
+              </td></tr>
+            </table>
+            <p style="margin:0 0 32px 0;font-family:${SANS};font-size:13px;line-height:1.65;color:${FAINT};">
+              ${NO_SHOW_FOOTNOTE}
+            </p>`
+  );
+}
+
+function setupCallNoShowText(bookingUrl: string, when: string, invited: boolean): string {
+  return [
+    "LOGBOOK.FIT · PRIVATE BETA",
+    "",
+    "Let's try another time.",
+    "",
+    `We had your Logbook.fit setup call down for ${when}, but couldn't connect. No problem: pick a time that works better.`,
+    ...(invited ? ["", NO_SHOW_INVITE_LINE] : []),
+    "",
+    `Pick a new time: ${bookingUrl}`,
+    "",
+    plain(NO_SHOW_FOOTNOTE),
+    "",
+    "Plan · Train · Check in",
+    "You're receiving this because you joined the waitlist at https://logbook.fit",
+  ].join("\n");
+}
+
+/**
+ * After a setup call the coach didn't show up to, when the admin marks it
+ * as a no-show and chooses to email them: a link to book another time. Sent
+ * at most once per no-show (the admin route only sends on the change from
+ * booked to no-show).
+ */
+export function sendSetupCallNoShow(
+  to: string,
+  bookingUrl: string,
+  missed: { startsAt: Date; timeZone?: string | null },
+  invited: boolean
+): Promise<boolean> {
+  const when = formatCallTime(missed.startsAt, missed.timeZone);
+  return sendEmail(
+    to,
+    "Sorry we missed you: pick another time for your setup call",
+    setupCallNoShowHtml(bookingUrl, when, invited),
+    setupCallNoShowText(bookingUrl, when, invited)
+  );
+}
+
 /**
  * The reminder before a booked setup call, to a coach who hasn't used their
  * invite yet (see lib/setup-call-emails.ts). Uses their existing invite link,

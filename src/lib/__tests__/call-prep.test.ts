@@ -23,13 +23,13 @@ const entry = (email: string, startsAt: string) => ({
 beforeEach(() => vi.clearAllMocks());
 
 describe("upcomingCallPrep", () => {
-  it("looks at booked calls from an hour ago to 14 days ahead", async () => {
+  it("looks at booked calls from 14 days ago to 14 days ahead", async () => {
     m.entries.mockResolvedValue([]);
     expect(await upcomingCallPrep(NOW)).toEqual([]);
     const { where } = m.entries.mock.calls[0][0];
     expect(where.callStatus).toBe("BOOKED");
     expect(where.callStartsAt).toEqual({
-      gte: new Date(NOW.getTime() - HOUR),
+      gte: new Date(NOW.getTime() - 14 * 24 * HOUR),
       lte: new Date(NOW.getTime() + 14 * 24 * HOUR),
     });
     expect(m.users).not.toHaveBeenCalled();
@@ -37,7 +37,7 @@ describe("upcomingCallPrep", () => {
 
   it("joins each call to the coach's account, leaving the sample client out of the counts", async () => {
     m.entries.mockResolvedValue([
-      entry("new@example.com", "2026-12-03T15:00:00Z"),
+      entry("new@example.com", "2026-12-01T15:00:00Z"),
       entry("busy@example.com", "2026-12-04T15:00:00Z"),
     ]);
     m.users.mockResolvedValue([
@@ -57,8 +57,15 @@ describe("upcomingCallPrep", () => {
 
     const [fresh, busy] = await upcomingCallPrep(NOW);
 
-    expect(fresh).toMatchObject({ email: "new@example.com", account: null, stage: "no-account" });
+    expect(fresh).toMatchObject({
+      email: "new@example.com",
+      account: null,
+      stage: "no-account",
+      // Yesterday's call, still booked: waiting for an outcome
+      needsOutcome: true,
+    });
     expect(busy.stage).toBe("has-plan");
+    expect(busy.needsOutcome).toBe(false);
     expect(busy.account).toEqual({
       name: "Sam Rivera",
       signedUpAt: new Date("2026-11-28T10:00:00Z"),
@@ -104,5 +111,7 @@ describe("callDayLabel", () => {
     expect(callDayLabel(new Date("2026-12-06T18:00:00Z"), NOW, "America/Los_Angeles")).toBe("In 4 days");
     // The same moment is already tomorrow in Warsaw
     expect(callDayLabel(new Date("2026-12-03T05:00:00Z"), NOW, "Europe/Warsaw")).toBe("Tomorrow");
+    expect(callDayLabel(new Date("2026-12-01T18:00:00Z"), NOW, "America/Los_Angeles")).toBe("Yesterday");
+    expect(callDayLabel(new Date("2026-11-29T18:00:00Z"), NOW, "America/Los_Angeles")).toBe("3 days ago");
   });
 });
