@@ -155,9 +155,9 @@ a client screen, to `mobile/` as well.
       setup-call wording. Both say it is free (there is no billing) and keep
       the founding-price promise. Set `NEXT_PUBLIC_APP_STORE_URL` once the app
       is live and the pages name the iPhone app and link to it. Read the
-      open-signup wording in `src/lib/offer.ts` before flipping the switch,
-      and note the terms still say "private beta". Going paid is still its
-      own item.
+      open-signup wording in `src/lib/offer.ts` before flipping the switch.
+      The terms now say "beta", not "private beta", so they hold either way.
+      Going paid is still its own item.
 - [ ] **Coach signup journey tested end to end** on a phone: form,
       confirmation email, invite, first login. (A, S)
 - [x] **Conversion tracking**: tell apart visits, signup starts and

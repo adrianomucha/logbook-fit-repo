@@ -29,8 +29,8 @@ const DOCUMENTS = [
     href: '/terms',
     title: 'Terms of Service',
     description:
-      'The rules of the private beta, in plain English — including what we are (software) and what we are not (medical advice).',
-    updated: 'October 20, 2026',
+      'The rules of the beta, in plain English, including what we are (software) and what we are not (medical advice).',
+    updated: 'December 2, 2026',
   },
 ];
 
