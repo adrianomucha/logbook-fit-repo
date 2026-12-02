@@ -44,6 +44,11 @@ describe('the two offers', () => {
     expect(text.some((t) => t.includes('/signup'))).toBe(false);
   });
 
+  it('the link-preview line names the offer in each mode', () => {
+    expect(OFFER_COPY.waitlist.shareEyebrow).toContain('WAITLIST');
+    expect(OFFER_COPY.open.shareEyebrow).toBe('OPEN BETA · FREE TO START');
+  });
+
   it('open signup points at signup and promises nothing the waitlist exists for', () => {
     const text = strings(OFFER_COPY.open).join(' ').toLowerCase();
     expect(OFFER_COPY.open.midCta.href).toBe('/signup');

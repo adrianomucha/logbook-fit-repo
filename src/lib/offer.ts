@@ -24,6 +24,8 @@ export function offerMode(): OfferMode {
 export interface OfferCopy {
   /** Mono line above the homepage headline */
   heroEyebrow: string;
+  /** The line across the top of the link-preview image, in capitals */
+  shareEyebrow: string;
   /** The offer's slot in the homepage ticker */
   marquee: string;
   /** Reassurances under the hero's call to action */
@@ -49,6 +51,7 @@ export interface OfferCopy {
 export const OFFER_COPY: Record<OfferMode, OfferCopy> = {
   waitlist: {
     heroEyebrow: 'Private beta · for independent coaches',
+    shareEyebrow: 'PRIVATE BETA · JOIN THE WAITLIST',
     marquee: 'Private beta · onboarding in small batches',
     promises: FORM_PROMISES,
     price: FOUNDING_PRICE,
@@ -79,6 +82,7 @@ export const OFFER_COPY: Record<OfferMode, OfferCopy> = {
   },
   open: {
     heroEyebrow: 'Open beta · for independent coaches',
+    shareEyebrow: 'OPEN BETA · FREE TO START',
     marquee: 'Open beta · free to start',
     promises: ['Free in the beta', 'Then a founding price', 'Bring your spreadsheet'],
     price:
