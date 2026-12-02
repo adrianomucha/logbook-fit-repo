@@ -14,7 +14,10 @@ export function OfferCta({
   campaign,
   showPromises = false,
   alignStartOnDesktop = false,
+  variant = 'default',
 }: {
+  /** "pill": the homepage's centred closing section, see WaitlistForm */
+  variant?: 'default' | 'pill';
   offer: Offer;
   /** Tags waitlist signups from this page, see WaitlistForm */
   campaign?: string;
@@ -31,6 +34,7 @@ export function OfferCta({
         campaign={campaign}
         promises={promises}
         alignStartOnDesktop={alignStartOnDesktop}
+        variant={variant}
       />
     );
   }
@@ -39,7 +43,12 @@ export function OfferCta({
     <div className={cn('space-y-2 text-center', alignStartOnDesktop && 'xl:text-left')}>
       <Link
         href="/signup"
-        className="flex h-11 w-full items-center justify-center rounded-md bg-brand px-6 text-sm font-bold uppercase tracking-wider text-brand-foreground antialiased transition-[background-color,transform] duration-150 ease-out-strong hover:bg-brand/90 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+        className={cn(
+          'flex items-center justify-center antialiased transition-[background-color,transform] duration-150 ease-out-strong active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
+          variant === 'pill'
+            ? 'mx-auto h-12 w-fit rounded-full bg-white px-6 text-sm font-medium text-neutral-950 hover:bg-white/90'
+            : 'h-11 w-full rounded-md bg-brand px-6 text-sm font-bold uppercase tracking-wider text-brand-foreground hover:bg-brand/90'
+        )}
       >
         Create your coach account
       </Link>

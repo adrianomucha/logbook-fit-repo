@@ -4,7 +4,7 @@ import { Fragment, useCallback, useEffect, useId, useRef, useState } from 'react
 import Link from 'next/link';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Check, Loader2 } from 'lucide-react';
+import { Check, ChevronRight, Loader2 } from 'lucide-react';
 import { FormError } from '@/components/ui/form-error';
 import { cn } from '@/lib/utils';
 import { SETUP_CALL_OFFER, WAITLIST_NEXT_STEPS } from '@/lib/landing-copy';
@@ -30,8 +30,15 @@ export function WaitlistForm({
   campaign,
   promises,
   alignStartOnDesktop = false,
+  variant = 'default',
 }: {
   campaign?: string;
+  /**
+   * How the email field is drawn. "pill" is the homepage's closing section:
+   * one rounded field with the button inside it, centred, on a dark canvas.
+   * The confirmation card is the same either way.
+   */
+  variant?: 'default' | 'pill';
   /** Short reassurances shown under the button, above the consent line */
   promises?: readonly string[];
   /** Centred on a phone, flush left from xl up: for the split hero */
@@ -345,8 +352,19 @@ export function WaitlistForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="space-y-2">
-      <div className="flex flex-col gap-2 sm:flex-row">
+    <form
+      onSubmit={handleSubmit}
+      noValidate
+      className={cn('space-y-2', variant === 'pill' && 'space-y-4 text-center')}
+    >
+      <div
+        className={cn(
+          'flex flex-col gap-2 sm:flex-row',
+          // From sm up the field and the button share one pill
+          variant === 'pill' &&
+            'sm:items-center sm:gap-0 sm:rounded-full sm:border sm:border-white/20 sm:bg-white/[0.04] sm:p-1.5 sm:transition-colors sm:focus-within:border-white/50'
+        )}
+      >
         <label htmlFor={inputId} className="sr-only">
           Email address
         </label>
@@ -358,7 +376,7 @@ export function WaitlistForm({
             markStarted();
             setEmail(e.target.value);
           }}
-          placeholder="you@example.com"
+          placeholder={variant === 'pill' ? 'Your email' : 'you@example.com'}
           autoComplete="email"
           // The phone keyboard: an email layout, a Send key, and no
           // capitalising or correcting an address
@@ -368,19 +386,38 @@ export function WaitlistForm({
           autoCorrect="off"
           spellCheck={false}
           required
-          className="h-11 flex-1"
-        />
-        <Button
-          type="submit"
-          disabled={status === 'loading'}
           className={cn(
-            'h-11 shrink-0 bg-brand px-6 text-sm font-bold uppercase tracking-wider text-brand-foreground',
-            'hover:bg-brand/90'
+            'h-11 flex-1',
+            variant === 'pill' &&
+              'h-12 rounded-full border-white/20 bg-white/[0.04] px-5 text-base sm:h-11 sm:border-0 sm:bg-transparent sm:shadow-none sm:focus-visible:ring-0 sm:focus-visible:ring-offset-0'
           )}
-        >
-          {status === 'loading' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-          Request an invite
-        </Button>
+        />
+        {variant === 'pill' ? (
+          <button
+            type="submit"
+            disabled={status === 'loading'}
+            className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-full bg-white pl-5 pr-4 text-sm font-medium text-neutral-950 antialiased transition-[background-color,transform] duration-150 ease-out-strong hover:bg-white/90 active:scale-[0.97] disabled:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-neutral-950 sm:h-11"
+          >
+            Request an invite
+            {status === 'loading' ? (
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+            ) : (
+              <ChevronRight className="h-4 w-4 text-neutral-500" aria-hidden="true" />
+            )}
+          </button>
+        ) : (
+          <Button
+            type="submit"
+            disabled={status === 'loading'}
+            className={cn(
+              'h-11 shrink-0 bg-brand px-6 text-sm font-bold uppercase tracking-wider text-brand-foreground',
+              'hover:bg-brand/90'
+            )}
+          >
+            {status === 'loading' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            Request an invite
+          </Button>
+        )}
       </div>
       {error && (
         <FormError>

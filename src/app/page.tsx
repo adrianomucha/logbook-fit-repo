@@ -1,26 +1,19 @@
 import type { Metadata, Viewport } from 'next';
 import Link from 'next/link';
-import {
-  Check,
-  ClipboardList,
-  Dumbbell,
-  LayoutDashboard,
-  Library,
-  Link2,
-  LineChart,
-  MessageCircle,
-  Sun,
-  X,
-} from 'lucide-react';
+import { Check, ChevronDown, X } from 'lucide-react';
 import { OfferCta } from '@/components/landing/OfferCta';
 import { ImageSlot } from '@/components/landing/ImageSlot';
 import { SheetToPlan } from '@/components/landing/SheetToPlan';
 import { RosterPreview } from '@/components/landing/RosterPreview';
 import { RevealScope } from '@/components/landing/RevealScope';
-import { JoinListSection, LandingFooter, LandingHeader } from '@/components/landing/LandingChrome';
-import { FaqSection, faqJsonLd, type FaqItem } from '@/components/landing/FaqSection';
+import { HomeHeader, PillLink } from '@/components/landing/HomeChrome';
+import { ScrollText } from '@/components/landing/ScrollText';
+import { faqJsonLd, type FaqItem } from '@/components/landing/FaqSection';
 import { clientNeeds, getOffer } from '@/lib/offer';
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL, absoluteUrl } from '@/lib/seo';
+
+/** The page's canvas colour: an off-white with a trace of the brand's green. */
+const CANVAS = '#f4f5f1';
 
 // Title/description/OG for this route come from the root layout: the landing
 // page *is* the site root, so duplicating them here would only create two
@@ -31,11 +24,10 @@ export const metadata: Metadata = {
   alternates: { canonical: '/' },
 };
 
-// The page opens on a near-black hero, but the document body is white. With
-// no theme colour a phone's browser bar takes the body's white and sits as a
-// pale strip on top of the dark hero. This is the hero's background.
+// The page's canvas is a soft off-white, not the body's pure white. Without
+// this a phone's browser bar sits as a brighter strip above it.
 export const viewport: Viewport = {
-  themeColor: '#0a0a0a',
+  themeColor: CANVAS,
 };
 
 // Waitlist or open signup, and whether the iPhone app is in the store. Read
@@ -143,21 +135,21 @@ const JSON_LD = {
   ],
 };
 
-const MARQUEE_ITEMS = [
-  'Catch the fade before the refund',
-  'For independent coaches',
-  'Plan · Train · Check in',
-  OFFER.copy.marquee,
-];
+/**
+ * The opening statement, read word by word on scroll (see ScrollText): the
+ * problem, why it gets missed, and what the product does about it. Three
+ * short paragraphs, each one a single thought.
+ */
+const STATEMENT = [
+  'Clients rarely quit out of nowhere. They go quiet first: a skipped session, a check‑in left unanswered, a week without a message.',
+  'With a full roster, the quiet ones are the easiest to miss. Nothing in a spreadsheet or a group chat tells you who has stopped showing up.',
+  'Logbook.fit does. It ranks your roster by who needs you today, so you reach out while there is still time to.',
+] as const;
 
-// The filter, as two lists. Every line is short enough to scan in one pass:
-// the point lands from the shape of the section before any of it is read.
 /**
  * The two sides of the filter. Row N on the left and row N on the right are a
  * pair (a real roster vs training alone, writing plans vs logging workouts,
- * outgrowing the spreadsheet vs happy in it), so the table aligns them. Keep
- * each line about as long as its partner: if one side wraps and the other
- * doesn't, the halves stop looking like a matched pair.
+ * outgrowing the spreadsheet vs happy in it).
  */
 const AUDIENCE = [
   {
@@ -165,7 +157,7 @@ const AUDIENCE = [
     icon: Check,
     items: [
       'Independent coaches with a real roster',
-      'You write the plans and run the check\u2011ins',
+      'You write the plans and run the check‑ins',
       'Outgrowing spreadsheets and WhatsApp',
     ],
   },
@@ -180,89 +172,65 @@ const AUDIENCE = [
   },
 ] as const;
 
-const CHECK_IN_LOOP = [
+type Row = { title: string; body: string };
+
+const CHECK_IN_LOOP: Row[] = [
   {
-    step: '01',
     title: 'Coach sends a check-in',
     body: 'One tap opens a structured check-in for the client. No chasing, no copy-pasted questions.',
   },
   {
-    step: '02',
     title: 'Client responds',
     body: 'Effort rating, how their body feels, and notes, captured in seconds, right after training.',
   },
   {
-    step: '03',
     title: 'Coach reviews in context',
     body: 'The response lands next to flagged exercises from the past week, so nothing gets read in isolation.',
   },
   {
-    step: '04',
-    title: 'Coach replies & adjusts',
+    title: 'Coach replies and adjusts',
     body: 'Send feedback and mark “I’ll adjust the plan.” The loop closes where the plan lives.',
   },
 ];
 
 // Spreadsheet import is left out: it has a whole section of its own below.
-const COACH_FEATURES = [
+const COACH_FEATURES: Row[] = [
   {
-    icon: LayoutDashboard,
     title: 'Urgency-sorted dashboard',
     body: 'Clients ranked by who needs attention most: at-risk, check-in due, awaiting response, on track.',
   },
   {
-    icon: ClipboardList,
     title: 'Workout plan builder',
     body: 'Multi-week plans with a visual week/day sidebar. Duplicate, reorder, and copy across days.',
   },
   {
-    icon: Library,
     title: 'Exercise library',
     body: 'Your own library with categories, default prescriptions, and coaching notes.',
   },
   {
-    icon: Link2,
     title: 'Invite-based onboarding',
     body: 'Send a link with a personal note. They sign up already connected, your words waiting in chat.',
   },
 ];
 
-const CLIENT_FEATURES = [
+const CLIENT_FEATURES: Row[] = [
   {
-    icon: Sun,
     title: 'Today focus view',
     body: 'Exactly what’s scheduled today, with the coach’s notes front and center.',
   },
   {
-    icon: Dumbbell,
     title: 'Live workout execution',
     body: 'Tap through sets, override weight and reps on the fly, and flag what doesn’t feel right.',
   },
   {
-    icon: MessageCircle,
     title: 'A direct line to the coach',
     body: 'Flags and check-ins turn into focused conversations, not another group chat.',
   },
   {
-    icon: LineChart,
     title: 'Progress at a glance',
     body: 'Completion history and weekly progress without digging through spreadsheets.',
   },
 ];
-
-/**
- * Feature icon on a lime tile. Lime is the page's thread (headline, button,
- * ticker, step numerals, checks), and a grey icon let it drop out for two
- * whole sections. The tile is a fill with a dark glyph, since lime can't be
- * small text on white.
- */
-function IconTile({ icon: Icon }: { icon: (typeof COACH_FEATURES)[number]['icon'] }) {
-  return (
-    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-brand/30">
-      <Icon className="h-4 w-4 text-brand-foreground" aria-hidden="true" />
-    </span>
-  );
-}
 
 /**
  * Stagger for scroll reveals: marks an element and delays it against its
@@ -277,21 +245,35 @@ function reveal(order = 0) {
   };
 }
 
-function FeatureList({ features }: { features: typeof COACH_FEATURES }) {
+/** Section heading: sentence case, medium weight, one thought per line. */
+const H2 = 'text-balance text-[1.75rem] font-medium leading-[1.2] tracking-tight antialiased sm:text-[2.375rem]';
+const LEAD = 'mt-5 max-w-lg text-pretty text-lg leading-relaxed text-muted-foreground antialiased';
+
+/**
+ * The page's list shape: a name on the left, what it means on the right,
+ * hairlines between. `numbered` adds the step number, for the loop.
+ */
+function Rows({ rows, numbered = false }: { rows: Row[]; numbered?: boolean }) {
   return (
-    <ul className="divide-y divide-border/70 border-t border-border/70">
-      {features.map((feature) => (
-        <li key={feature.title} className="flex gap-4 py-5">
-          <IconTile icon={feature.icon} />
-          <div>
-            <h3 className="text-sm font-semibold antialiased">{feature.title}</h3>
-            <p className="mt-1 text-pretty text-sm text-muted-foreground antialiased">
-              {feature.body}
-            </p>
-          </div>
-        </li>
+    <dl className="divide-y divide-black/[0.07] border-t border-black/[0.07]">
+      {rows.map((row, i) => (
+        <div
+          key={row.title}
+          {...reveal(i)}
+          className="grid gap-x-8 gap-y-1 py-5 sm:grid-cols-[minmax(0,5fr)_minmax(0,8fr)]"
+        >
+          <dt className="flex gap-3 font-medium antialiased">
+            {numbered && (
+              <span className="font-mono text-sm tabular-nums leading-6 text-muted-foreground" aria-hidden="true">
+                {String(i + 1).padStart(2, '0')}
+              </span>
+            )}
+            {row.title}
+          </dt>
+          <dd className="text-pretty text-muted-foreground antialiased">{row.body}</dd>
+        </div>
       ))}
-    </ul>
+    </dl>
   );
 }
 
@@ -302,66 +284,47 @@ export default function HomePage() {
   // round trip for markup that never changes. Statically prerendered, it now
   // ships from the CDN edge, which is the single biggest TTFB/LCP win available
   // to this page.
-  //
-  // This is also why the proof line below quotes the batch size rather than a
-  // live signup count: counting rows would need a query per render and drag
-  // the page back off the CDN. Revisit with `revalidate` once the number is
-  // big enough to be worth showing.
+  const cta = OFFER.copy.midCta;
+
   return (
-    <RevealScope className="bg-background">
+    <RevealScope className="relative isolate overflow-x-clip text-foreground">
       <script
         type="application/ld+json"
         // Serialised from a literal defined in this file, no user input reaches it.
         dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD) }}
       />
+
+      {/* The canvas: an off-white with three soft washes of colour that stay
+          put while the page scrolls over them. They are the page's only
+          decoration, so every section above them is transparent. */}
+      <div className="pointer-events-none fixed inset-0 -z-10" style={{ backgroundColor: CANVAS }} aria-hidden="true">
+        <div className="absolute -left-[12vw] top-[8vh] h-[70vh] w-[55vw] rounded-full bg-[hsl(74_70%_62%/0.34)] blur-[110px]" />
+        <div className="absolute -right-[10vw] top-[38vh] h-[60vh] w-[45vw] rounded-full bg-[hsl(150_30%_70%/0.26)] blur-[120px]" />
+        <div className="absolute bottom-[-20vh] left-[25vw] h-[50vh] w-[50vw] rounded-full bg-white/70 blur-[100px]" />
+      </div>
+
+      <HomeHeader cta={cta} />
+
       {/* One <main> around every content section, so the h1 and the primary
-          call to action sit inside the document's main landmark rather than
-          floating outside it. */}
+          call to action sit inside the document's main landmark. */}
       <main>
-      {/* Hero: dark brand canvas, the promise on the left and the product
-          on the right. The headline promises a ranked roster, so the roster
-          sits beside it as the proof rather than four sections down. Below
-          xl the two stack, copy first (the roster needs about 560px before
-          its names stop truncating), and on a phone the ask has to land
-          before the scroll anyway.
+        {/* Hero: the promise on the left, the product on the right. The
+            headline promises a ranked roster, so the roster sits beside it
+            as the proof. Below lg the two stack, copy first: on a phone the
+            ask has to land before the scroll.
 
-          The section itself is not `dark`. The roster is the app's own light
-          UI, and a `dark` ancestor would switch every chip and avatar in it
-          to its dark variant, so `dark` goes on the header and the copy
-          column only and the canvas colour is set literally (neutral-950 is
-          the dark theme's background). */}
-      <section className="flex flex-col bg-neutral-950">
-        <div className="dark text-foreground">
-          <LandingHeader />
-        </div>
-
-        <div className="mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-12 px-4 pb-12 pt-10 sm:px-6 sm:pb-16 sm:pt-12 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] xl:gap-14 xl:pb-20 xl:pt-6">
-          {/* Each piece arrives a beat after the one above it, and the roster
-              follows them in. The page's one first-view moment, so it can
-              afford the stagger. */}
-          <div className="dark flex flex-col items-center text-center text-foreground xl:items-start xl:text-left">
-            <p className="animate-enter mb-8 flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground antialiased">
-              <span className="h-1.5 w-1.5 rounded-full bg-brand" aria-hidden="true" />
-              {OFFER.copy.heroEyebrow}
-            </p>
-            {/* Three lines when centred ("Your quietest client" on one), four
-                in the half-width column, where "cancellation." sets the
-                size. Each break is placed by hand so the sentence never
-                leaves "next" alone on a line. */}
+            The roster is tall, and on desktop it is meant to be: it runs
+            past the fold and fades out, so the first screen ends mid-list
+            and the page reads as carrying on. */}
+        <section className="mx-auto grid w-full max-w-6xl items-start gap-x-16 gap-y-14 px-5 pb-10 pt-28 sm:px-8 sm:pt-36 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:pt-40">
+          <div className="min-w-0 lg:pt-24">
             <h1
-              className="animate-enter text-[clamp(2.5rem,7vw,4.75rem)] font-bold uppercase leading-[0.9] tracking-tight antialiased xl:text-[3.5rem]"
-              style={{ animationDelay: '50ms' }}
+              className="animate-enter text-balance text-[2.75rem] font-medium leading-[1.04] tracking-[-0.035em] antialiased sm:text-6xl lg:text-[4rem]"
             >
-              Your quietest <br className="hidden xl:inline" />
-              client <br className="xl:hidden" />
-              is <br className="hidden xl:inline" />
-              your next
-              <br />
-              <span className="text-brand">cancellation.</span>
-              {/* The display h1 states a problem, which is what earns the read,
-                  but it still names no product or category. This completes it
-                  for a crawler and for a screen reader landing cold, without
-                  touching the visual composition. */}
+              Your quietest client is your next cancellation.
+              {/* The h1 states a problem, which is what earns the read, but
+                  it names no product or category. This completes it for a
+                  crawler and for a screen reader landing cold. */}
               <span className="sr-only">
                 {' '}
                 Logbook.fit, retention-first coaching software for independent
@@ -369,349 +332,299 @@ export default function HomePage() {
               </span>
             </h1>
             <p
-              className="animate-enter mt-8 max-w-xl text-balance text-base text-muted-foreground antialiased sm:text-lg xl:max-w-md"
-              style={{ animationDelay: '110ms' }}
+              className="animate-enter mt-6 max-w-md text-pretty text-lg leading-relaxed text-muted-foreground antialiased sm:text-xl sm:leading-relaxed"
+              style={{ animationDelay: '70ms' }}
             >
               Clients go quiet weeks before they quit. Logbook.fit ranks your
               roster by who needs you today.
             </p>
-            <div
-              id="waitlist"
-              className="animate-enter mt-10 w-full max-w-md scroll-mt-24"
+            <div id="hero-cta" className="animate-enter mt-9" style={{ animationDelay: '140ms' }}>
+              <PillLink href={cta.href}>{cta.label}</PillLink>
+            </div>
+            <p
+              className="animate-enter mt-5 flex items-center gap-2 text-sm text-muted-foreground antialiased"
               style={{ animationDelay: '180ms' }}
             >
-              {/* No reassurance row under the button here: with it the CTA
-                  carried four layers of small print. Price and the setup call
-                  are in the FAQ, and the call is offered straight after signup. */}
-              <OfferCta offer={OFFER} alignStartOnDesktop />
-            </div>
+              <span className="h-1.5 w-1.5 rounded-full bg-brand" aria-hidden="true" />
+              {OFFER.copy.heroEyebrow}
+            </p>
           </div>
 
-          {/* Last in the hero's stagger, so the eye lands on the promise first
-              and the proof second. Beside the copy the full roster stands
-              twice as tall as it, so from xl up the panel is cut to the
-              copy's height and fades out: the four "To do" rows (the demo)
-              stay whole, and the rest reads as the list carrying on. */}
           <RosterPreview
-            className="animate-enter mx-auto max-w-3xl [animation-delay:250ms] xl:max-w-none"
-            panelClassName="xl:max-h-[540px] xl:[mask-image:linear-gradient(to_bottom,#000_80%,transparent)]"
+            className="animate-enter min-w-0 [animation-delay:220ms]"
+            panelClassName="rounded-[1.75rem] border-black/[0.06] shadow-[0_40px_80px_-30px_rgb(20_30_10/0.28)] lg:max-h-[640px] lg:[mask-image:linear-gradient(to_bottom,#000_82%,transparent)]"
           />
-        </div>
-      </section>
+        </section>
 
-      {/* Volt ticker */}
-      <div className="overflow-hidden border-y border-border/70 bg-brand py-3" aria-hidden="true">
-        {/* Two identical halves; the track scrolls by exactly one half (-50%)
-            for a seamless loop. Each half repeats the items enough times to
-            stay wider than any viewport, so the loop never reveals a gap. */}
-        <div className="flex w-max animate-marquee">
-          {[0, 1].map((half) => (
-            <div
-              key={half}
-              className="flex shrink-0 items-center font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-brand-foreground antialiased"
-            >
-              {Array.from({ length: 4 }).flatMap((_, rep) =>
-                MARQUEE_ITEMS.map((item, i) => (
-                  <span key={`${rep}-${i}`} className="flex items-center">
-                    <span className="px-6">{item}</span>
-                    <span className="h-1.5 w-1.5 rounded-full bg-brand-foreground/70" />
-                  </span>
-                ))
-              )}
-            </div>
-          ))}
-        </div>
-      </div>
+        {/* The statement. A lot of air above and below on purpose: it is the
+            one place the page asks to be read slowly. */}
+        <section className="mx-auto max-w-3xl px-5 py-28 sm:px-8 sm:py-44">
+          <ScrollText paragraphs={STATEMENT} />
+        </section>
 
-        {/* The tour: loop, client side, coach toolkit. Three sections with no
-            rules between them and less air than a full section break, so they
-            read as one run from the roster down to the dark band.
-
-            Check-in loop: how the ranking above gets its signal.
-
-            The two photo sections share one grid shape: heading, photo, list
-            as three children. Stacked on a phone that is the reading order
-            (what the section is, the picture, the detail). On desktop the
-            photo takes a column of its own and spans both text rows, so the
-            zigzag is purely a large-screen concern. */}
-        <section>
-          <div className="mx-auto grid max-w-6xl gap-x-14 gap-y-8 px-4 pb-10 pt-16 sm:px-6 sm:pb-14 sm:pt-24 lg:grid-cols-2 lg:grid-rows-[auto_1fr]">
+        {/* Check-in loop: how the ranking above gets its signal. The two
+            photo sections share one shape, mirrored: heading, photo, rows.
+            Stacked on a phone that is the reading order. */}
+        <section className="mx-auto grid max-w-6xl items-center gap-x-16 gap-y-10 px-5 py-20 sm:px-8 sm:py-28 lg:grid-cols-2">
+          <div>
             <div {...reveal()}>
-              <p className="mb-3 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground antialiased">
-                The north star
-              </p>
-              <h2 className="text-balance text-4xl font-bold uppercase leading-[0.95] tracking-tight antialiased sm:text-6xl">
-                A loop, not a group chat.
+              <h2 className={H2}>
+                A loop.
+                <br />
+                Not a group chat.
               </h2>
-              <p className="mt-4 max-w-lg text-pretty text-muted-foreground antialiased sm:text-lg">
+              <p className={LEAD}>
                 A focused, contextual conversation that lives right inside the
                 client workspace, not buried in WhatsApp.
               </p>
             </div>
-
-            {/* A coach reading a client's check-in on his phone between
-                sessions, with the review card over the photo: her notes and the
-                exercise she flagged that week, sitting right beside each other.
-                That context is exactly what a group chat never gives you.
-                On desktop the slot stretches to the text's height, narrower
-                than 4:5, so the crop is anchored near the left edge: the card
-                and the coach stay whole and the towel shelves take the trim. */}
-            <ImageSlot
-              label="The check-in review"
-              src="/landing/checkin-gym.webp"
-              alt="A coach in a gym reading a client's check-in on his phone: her notes about heavy Romanian deadlifts and a tight lower back, with the exercise she flagged that week beside them"
-              className="aspect-[4/5] rounded-xl lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:aspect-auto lg:h-full"
-              objectPosition="8% center"
-              hideCaption
-              reveal
-            />
-
-            <div>
-              <ol>
-                {CHECK_IN_LOOP.map((item, i) => (
-                  <li
-                    key={item.step}
-                    {...reveal(i)}
-                    className="flex gap-6 border-t border-border/70 py-6 sm:gap-8"
-                  >
-                    <span className="font-mono text-3xl font-bold tabular-nums leading-none text-brand antialiased sm:text-4xl">
-                      {item.step}
-                    </span>
-                    <div>
-                      <h3 className="text-base font-semibold antialiased sm:text-lg">
-                        {item.title}
-                      </h3>
-                      <p className="mt-1.5 text-pretty text-sm text-muted-foreground antialiased sm:text-base">
-                        {item.body}
-                      </p>
-                    </div>
-                  </li>
-                ))}
-              </ol>
+            <div className="mt-10">
+              <Rows rows={CHECK_IN_LOOP} numbered />
             </div>
           </div>
+          {/* A coach reading a client's check-in on his phone between
+              sessions, with the review card over the photo: her notes and
+              the exercise she flagged that week, side by side. */}
+          <ImageSlot
+            label="The check-in review"
+            src="/landing/checkin-gym.webp"
+            alt="A coach in a gym reading a client's check-in on his phone: her notes about heavy Romanian deadlifts and a tight lower back, with the exercise she flagged that week beside them"
+            className="aspect-[4/5] rounded-[1.75rem] shadow-[0_40px_80px_-40px_rgb(20_30_10/0.35)] max-lg:row-start-1"
+            objectPosition="8% center"
+            hideCaption
+            reveal
+          />
         </section>
 
-        {/* For clients: the same grid, mirrored. The photo keeps its 4:5 so
-            the exercise card over it is never cropped; the two text blocks
-            pull together so they sit centered beside it. */}
-        <section>
-          <div className="mx-auto grid max-w-6xl gap-x-14 gap-y-8 px-4 py-10 sm:px-6 sm:py-14 lg:grid-cols-2">
-            <div {...reveal(1)} className="lg:col-start-2 lg:row-start-1 lg:self-end">
-              <p className="mb-3 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground antialiased">
-                Their side
-              </p>
-              <h2 className="text-balance text-4xl font-bold uppercase leading-[0.95] tracking-tight antialiased sm:text-6xl">
+        {/* For clients: the same shape, mirrored. */}
+        <section className="mx-auto grid max-w-6xl items-center gap-x-16 gap-y-10 px-5 py-20 sm:px-8 sm:py-28 lg:grid-cols-2">
+          {/* A client on the bench between sets, phone in hand, with the
+              exercise card from the Today view over the photo. */}
+          <ImageSlot
+            label="Between sets"
+            src="/landing/client-between-sets.webp"
+            alt="A client sitting on a gym bench between sets, logging a set on her phone: the Dumbbell Goblet Squat card shows two of three sets done and the coach's cue to keep the chest tall"
+            className="aspect-[4/5] rounded-[1.75rem] shadow-[0_40px_80px_-40px_rgb(20_30_10/0.35)]"
+            hideCaption
+            reveal
+          />
+          <div>
+            <div {...reveal()}>
+              <h2 className={H2}>
+                Their side.
+                <br />
                 They&rsquo;ll actually use it.
               </h2>
-              <p className="mt-4 max-w-lg text-pretty text-muted-foreground antialiased sm:text-lg">
+              <p className={LEAD}>
                 An early warning only works if the data arrives. Your clients get
                 an app worth opening.
               </p>
             </div>
-
-            {/* A client on the bench between sets, phone in hand, with the
-                exercise card from the Today view over the photo: two sets
-                logged, the third about to be, the coach's cue right there.
-                Captions are off on every slot; the photos carry it. */}
-            <ImageSlot
-              label="Between sets"
-              src="/landing/client-between-sets.webp"
-              alt="A client sitting on a gym bench between sets, logging a set on her phone: the Dumbbell Goblet Squat card shows two of three sets done and the coach's cue to keep the chest tall"
-              className="aspect-[4/5] rounded-xl lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:self-center"
-              hideCaption
-              reveal
-            />
-
-            <div {...reveal(2)} className="lg:col-start-2 lg:row-start-2 lg:self-start">
-              <FeatureList features={CLIENT_FEATURES} />
+            <div className="mt-10">
+              <Rows rows={CLIENT_FEATURES} />
             </div>
           </div>
         </section>
 
-        {/* For coaches: the rest of the toolkit. No photo here on purpose.
-            The roster already opened the page, and a third photo-and-list
-            section in a row made all three read as the same weight. */}
-        <section>
-          <div className="mx-auto max-w-6xl px-4 pb-16 pt-10 sm:px-6 sm:pb-24 sm:pt-14">
-            <div {...reveal()} className="max-w-2xl">
-              <p className="mb-3 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground antialiased">
-                For coaches
-              </p>
-              <h2 className="text-balance text-4xl font-bold uppercase leading-[0.95] tracking-tight antialiased sm:text-6xl">
-                Built for coaches.
-              </h2>
-              <p className="mt-4 max-w-lg text-pretty text-muted-foreground antialiased sm:text-lg">
-                No manual triage. A workspace that surfaces the right client at the
-                right time.
-              </p>
-            </div>
-            {/* Hairlines come from the 1px gap over a border-coloured grid, so
-                they stay single-width at every column count. */}
-            <ul className="mt-10 grid gap-px overflow-hidden rounded-xl border border-border/70 bg-border/70 sm:mt-14 sm:grid-cols-2 lg:grid-cols-4">
-              {COACH_FEATURES.map((feature, i) => (
-                // The reveal is on the card's contents, not the card: a
-                // hidden card would show the grid's hairline colour through.
-                <li key={feature.title} className="bg-background p-6">
-                  <div {...reveal(i)}>
-                    <IconTile icon={feature.icon} />
-                    <h3 className="mt-5 text-base font-semibold antialiased">{feature.title}</h3>
-                    <p className="mt-1.5 text-pretty text-sm text-muted-foreground antialiased">
-                      {feature.body}
-                    </p>
-                  </div>
-                </li>
-              ))}
-            </ul>
+        {/* For coaches: the rest of the toolkit. No photo here on purpose:
+            the roster already opened the page. Centred, as the pause between
+            the two-column sections and the import demo. */}
+        <section className="mx-auto max-w-3xl px-5 py-20 sm:px-8 sm:py-28">
+          <div {...reveal()} className="text-center">
+            <h2 className={H2}>
+              The right client.
+              <br />
+              At the right time.
+            </h2>
+            <p className={`${LEAD} mx-auto`}>
+              No manual triage. A workspace that surfaces who needs you, and the
+              tools to act on it.
+            </p>
+          </div>
+          <div className="mt-12">
+            <Rows rows={COACH_FEATURES} />
+          </div>
+        </section>
+
+        {/* Spreadsheet import: switching cost is the reason a coach who
+            agrees with everything above still doesn't move, so it gets a
+            demo of its own. */}
+        <section className="mx-auto max-w-6xl px-5 py-20 sm:px-8 sm:py-28">
+          <div {...reveal()} className="mx-auto max-w-2xl text-center">
+            <h2 className={H2}>
+              Already in a spreadsheet?
+              <br />
+              Bring it with you.
+            </h2>
+            <p className={`${LEAD} mx-auto`}>
+              Upload the Excel or CSV you coach from. Logbook.fit reads your
+              layout and shows you every week before it saves, so a client can
+              train from your program the same day.
+            </p>
+          </div>
+          <div {...reveal(1)} className="mt-12">
+            <SheetToPlan />
+          </div>
+          <div className="mt-8 flex justify-center">
+            <PillLink href="/spreadsheet-migration" size="sm">
+              How importing works
+            </PillLink>
           </div>
         </section>
 
         {/* Who it's for: the filter. Naming who this isn't for is what makes
-            the right coach feel it was built for them specifically. Two columns
-            rather than prose: the section is *about* a line between two groups,
-            so it should be shaped like one instead of describing it.
-
-            It sits after the tour, dark, as the page's mid-point beat: by now
-            the coach knows what the product is, so "is this me?" is the live
-            question, and the invite button is the answer for the left column. */}
-        <section className="dark bg-background text-foreground">
-          <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
-            <div {...reveal()} className="text-center">
-              <p className="mb-3 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground antialiased">
-                Who it&rsquo;s for
-              </p>
-              <h2 className="text-balance text-4xl font-bold uppercase leading-[0.95] tracking-tight antialiased sm:text-6xl">
-                Deliberately not
-                <br />
-                for everyone.
-              </h2>
-            </div>
-
-            {/* One table, two halves. Below lg the halves stack: side by side
-                any narrower, most lines wrap. From lg up each half is a
-                subgrid of the parent's first four rows (header, three items),
-                so paired rows share a height and the hairlines run straight
-                across. */}
-            <div className="mt-12 grid overflow-hidden rounded-2xl border border-border/70 sm:mt-16 lg:grid-cols-2 lg:grid-rows-[repeat(4,auto)]">
-              {AUDIENCE.map((group, g) => {
-                const built = g === 0;
-                return (
-                  <div
-                    key={group.title}
-                    {...reveal(g + 1)}
-                    className={
-                      built
-                        ? 'bg-brand/[0.06] lg:row-span-4 lg:grid lg:grid-rows-subgrid'
-                        : 'border-t border-border/70 lg:row-span-4 lg:grid lg:grid-rows-subgrid lg:border-l lg:border-t-0'
-                    }
-                  >
-                    <div className="flex items-center gap-3 px-6 py-5 sm:px-8">
-                      <span
-                        className={`grid h-7 w-7 place-items-center rounded-full ${
-                          built ? 'bg-brand text-brand-foreground' : 'border border-border text-muted-foreground'
+            the right coach feel it was built for them specifically. Two
+            columns rather than prose: the section is about a line between
+            two groups, so it is shaped like one. */}
+        <section className="mx-auto max-w-4xl px-5 py-20 sm:px-8 sm:py-28">
+          <h2 {...reveal()} className={`${H2} text-center`}>
+            Deliberately
+            <br />
+            not for everyone.
+          </h2>
+          <div className="mt-12 grid gap-x-16 gap-y-10 sm:grid-cols-2">
+            {AUDIENCE.map((group, g) => {
+              const built = g === 0;
+              return (
+                <div key={group.title} {...reveal(g + 1)}>
+                  <h3 className="flex items-center gap-2.5 pb-4 font-medium antialiased">
+                    <span
+                      className={`grid h-6 w-6 place-items-center rounded-full ${
+                        built ? 'bg-brand text-brand-foreground' : 'border border-black/15 text-muted-foreground'
+                      }`}
+                    >
+                      <group.icon className="h-3 w-3" strokeWidth={3} aria-hidden="true" />
+                    </span>
+                    {group.title}
+                  </h3>
+                  <ul className="divide-y divide-black/[0.07] border-t border-black/[0.07]">
+                    {group.items.map((item) => (
+                      <li
+                        key={item}
+                        className={`text-pretty py-4 antialiased ${
+                          built
+                            ? 'text-foreground'
+                            : 'text-muted-foreground line-through decoration-muted-foreground/40 decoration-1'
                         }`}
                       >
-                        <group.icon className="h-3.5 w-3.5" strokeWidth={3} aria-hidden="true" />
-                      </span>
-                      <h3
-                        className={`font-mono text-xs font-semibold uppercase tracking-[0.16em] antialiased ${
-                          built ? 'text-brand' : 'text-muted-foreground'
-                        }`}
-                      >
-                        {group.title}
-                      </h3>
-                    </div>
+                        {item}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              );
+            })}
+          </div>
+          <div {...reveal(3)} className="mt-12 flex flex-col items-center gap-4 text-center">
+            <p className="text-lg font-medium antialiased">Sound like you?</p>
+            <PillLink href={cta.href}>{cta.label}</PillLink>
+          </div>
+        </section>
 
-                    <ul className="lg:row-span-3 lg:grid lg:grid-rows-subgrid">
-                      {group.items.map((item, i) => (
-                        <li
-                          key={item}
-                          className="flex items-baseline gap-5 border-t border-border/70 px-6 py-5 sm:px-8 sm:py-6"
-                        >
-                          <span
-                            className={`font-mono text-xs tabular-nums antialiased ${
-                              built ? 'text-brand' : 'text-muted-foreground/60'
-                            }`}
-                          >
-                            0{i + 1}
-                          </span>
-                          <span
-                            className={`text-pretty text-lg leading-snug antialiased sm:text-xl ${
-                              built
-                                ? 'font-medium text-foreground'
-                                : 'text-muted-foreground line-through decoration-muted-foreground/40 decoration-1'
-                            }`}
-                          >
-                            {item}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                );
-              })}
-              {/* The invite closes the table instead of floating under it:
-                  a full-width last row, so it reads as the answer to the
-                  whole comparison. */}
-              <div className="flex flex-col items-start gap-4 border-t border-border/70 px-6 py-6 sm:flex-row sm:items-center sm:justify-between sm:px-8 lg:col-span-2">
-                <p className="text-lg font-semibold antialiased sm:text-xl">
-                  Sound like you?
+        {/* Questions. Native <details>, so every answer is in the HTML for
+            crawlers and answer engines, and works without JS. Heading on the
+            left, where it stays put while the list scrolls past. */}
+        <section className="mx-auto grid max-w-5xl gap-x-16 gap-y-8 px-5 pb-28 pt-20 sm:px-8 sm:pb-40 sm:pt-28 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]">
+          <h2 {...reveal()} className={`${H2} lg:sticky lg:top-28 lg:self-start`}>
+            Before you join.
+          </h2>
+          <div {...reveal(1)} className="divide-y divide-black/[0.07] border-y border-black/[0.07]">
+            {FAQ.map(({ q, a, link }) => (
+              // faq-item: the answer's height animates open where the browser
+              // can do it (see globals.css). The padding is on the summary,
+              // so the whole band is the tap target.
+              <details key={q} className="faq-item group">
+                <summary className="flex cursor-pointer touch-manipulation list-none items-center justify-between gap-6 py-5 marker:hidden [&::-webkit-details-marker]:hidden">
+                  <h3 className="text-pretty text-lg font-medium antialiased">{q}</h3>
+                  <ChevronDown
+                    className="h-5 w-5 shrink-0 text-muted-foreground transition-transform duration-200 ease-out-strong group-open:rotate-180"
+                    aria-hidden="true"
+                  />
+                </summary>
+                <p className="max-w-xl text-pretty pb-6 leading-relaxed text-muted-foreground antialiased">
+                  {a}
+                  {link && (
+                    <>
+                      {' '}
+                      <Link
+                        href={link.href}
+                        className="font-medium text-foreground underline decoration-foreground/30 underline-offset-4 transition-colors hover:decoration-foreground active:decoration-foreground"
+                      >
+                        {link.label}
+                      </Link>
+                    </>
+                  )}
                 </p>
+              </details>
+            ))}
+          </div>
+        </section>
+
+        {/* The close: the page's one dark screen, and its one form. A full
+            viewport tall so it arrives as a change of scene, with the ask in
+            the middle of it. The footer links live at its foot: there is no
+            separate footer to scroll to after the form. */}
+        <section
+          id="waitlist"
+          className="dark relative isolate flex min-h-[100svh] scroll-mt-0 flex-col overflow-hidden bg-neutral-950 text-foreground"
+        >
+          {/* A lime horizon behind the heading, the only colour on the screen */}
+          <div
+            className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[70%]"
+            style={{
+              background:
+                'radial-gradient(55% 45% at 50% 0%, hsl(74 95% 56% / 0.16), transparent 70%)',
+            }}
+            aria-hidden="true"
+          />
+          <div className="mx-auto flex w-full max-w-xl flex-1 flex-col justify-center px-5 pb-10 pt-28 text-center sm:px-8">
+            <h2 className="text-balance text-4xl font-medium tracking-tight antialiased sm:text-5xl">
+              {OFFER.copy.closingTitle.join(' ')}.
+            </h2>
+            <p className="mx-auto mt-4 max-w-md text-pretty text-lg text-muted-foreground antialiased">
+              {OFFER.copy.closingBody.home}
+            </p>
+            <div className="mt-9">
+              <OfferCta offer={OFFER} variant="pill" showPromises />
+            </div>
+          </div>
+
+          <footer className="mx-auto w-full max-w-6xl px-5 pb-8 sm:px-8">
+            <nav
+              aria-label="Footer"
+              className="flex flex-wrap items-center justify-center gap-x-6 text-sm text-muted-foreground antialiased"
+            >
+              {[
+                { href: '/spreadsheet-migration', label: 'Spreadsheet import' },
+                { href: '/privacy', label: 'Privacy' },
+                { href: '/terms', label: 'Terms' },
+                { href: '/support', label: 'Support' },
+                { href: '/login', label: 'Sign in' },
+              ].map((item) => (
                 <Link
-                  href={OFFER.copy.midCta.href}
-                  className="inline-flex h-11 items-center rounded-md bg-brand px-6 text-sm font-bold uppercase tracking-wider text-brand-foreground antialiased transition-[background-color,transform] duration-150 ease-out-strong hover:bg-brand/90 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                  key={item.href}
+                  href={item.href}
+                  className="inline-flex min-h-11 items-center underline-offset-4 transition-colors hover:text-foreground hover:underline active:text-foreground"
                 >
-                  {OFFER.copy.midCta.label}
+                  {item.label}
                 </Link>
-              </div>
-            </div>
-          </div>
+              ))}
+              {OFFER.appStoreUrl && (
+                <a
+                  href={OFFER.appStoreUrl}
+                  rel="noopener"
+                  className="inline-flex min-h-11 items-center underline-offset-4 transition-colors hover:text-foreground hover:underline active:text-foreground"
+                >
+                  iPhone app
+                </a>
+              )}
+            </nav>
+            <p className="mt-2 text-center text-xs text-muted-foreground/70 antialiased">
+              © 2026 Logbook.fit
+            </p>
+          </footer>
         </section>
-
-        {/* Spreadsheet import: answers the audience list's "outgrowing
-            spreadsheets" the moment it's read. Switching cost is the reason a
-            coach who agrees with everything above still doesn't move, so it's
-            the last thing settled before the questions and the ask. */}
-        <section>
-          <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
-            <div {...reveal()} className="mx-auto max-w-2xl text-center">
-              <p className="mb-3 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground antialiased">
-                Already in a spreadsheet?
-              </p>
-              <h2 className="text-balance text-3xl font-bold uppercase leading-[0.95] tracking-tight antialiased sm:text-5xl">
-                Bring it with you.
-              </h2>
-              <p className="mt-4 text-pretty text-muted-foreground antialiased sm:text-lg">
-                Upload the Excel or CSV you coach from. Logbook.fit reads your
-                layout and shows you every week before it saves, so a client can
-                train from your program the same day.
-              </p>
-            </div>
-            <div {...reveal(1)} className="mt-12">
-              <SheetToPlan />
-            </div>
-            <div className="mt-8 flex justify-center">
-              <Link
-                href="/spreadsheet-migration"
-                className="inline-flex min-h-11 items-center rounded-lg border border-border px-4 text-sm font-medium antialiased transition-[background-color,transform] duration-150 ease-out-strong hover:bg-accent active:scale-[0.97] active:bg-accent"
-              >
-                How importing works
-              </Link>
-            </div>
-          </div>
-        </section>
-
-        <FaqSection
-          eyebrow="Questions"
-          title="Before you join."
-          intro="Straight answers to what coaches ask before they hand over an email."
-          items={FAQ}
-        />
-
-        <JoinListSection offer={OFFER}>{OFFER.copy.closingBody.home}</JoinListSection>
       </main>
-
-      <LandingFooter offer={OFFER} />
     </RevealScope>
   );
 }
