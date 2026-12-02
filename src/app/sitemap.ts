@@ -18,8 +18,11 @@ import { absoluteUrl } from '@/lib/seo';
 const LANDING_UPDATED = new Date('2026-10-23');
 // Bump when /spreadsheet-migration's content changes meaningfully.
 const MIGRATION_UPDATED = new Date('2026-10-23');
-// Matches the "updated" date shown on the legal pages themselves.
-const LEGAL_UPDATED = new Date('2026-10-20');
+// Each matches the "updated" date shown on that page (and on the legal index).
+const PRIVACY_UPDATED = new Date('2026-10-20');
+const TERMS_UPDATED = new Date('2026-12-02');
+// Bump when /support's content changes meaningfully.
+const SUPPORT_UPDATED = new Date('2026-12-02');
 
 export default function sitemap(): MetadataRoute.Sitemap {
   return [
@@ -36,20 +39,26 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.8,
     },
     {
+      url: absoluteUrl('/support'),
+      lastModified: SUPPORT_UPDATED,
+      changeFrequency: 'yearly',
+      priority: 0.3,
+    },
+    {
       url: absoluteUrl('/legal'),
-      lastModified: LEGAL_UPDATED,
+      lastModified: TERMS_UPDATED,
       changeFrequency: 'yearly',
       priority: 0.3,
     },
     {
       url: absoluteUrl('/privacy'),
-      lastModified: LEGAL_UPDATED,
+      lastModified: PRIVACY_UPDATED,
       changeFrequency: 'yearly',
       priority: 0.3,
     },
     {
       url: absoluteUrl('/terms'),
-      lastModified: LEGAL_UPDATED,
+      lastModified: TERMS_UPDATED,
       changeFrequency: 'yearly',
       priority: 0.3,
     },

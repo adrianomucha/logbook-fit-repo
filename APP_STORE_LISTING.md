@@ -82,7 +82,7 @@ workout,gym,log,tracker,personal trainer,strength,lifting,sets,reps,check-in,pro
 
 | Field | Value |
 |---|---|
-| Support URL | Not decided yet. It has to be a page with a way to reach you: see "Support path" in `JANUARY_RELEASE.md` section 3. Until there is one, `https://logbook.fit/legal` is not enough for review. |
+| Support URL | `https://logbook.fit/support` (the page is built). Do not submit until `hello@logbook.fit` receives mail: the domain has no MX records yet, see "Support path" in `JANUARY_RELEASE.md` section 3. |
 | Marketing URL | `https://logbook.fit` |
 | Privacy Policy URL | `https://logbook.fit/privacy` |
 

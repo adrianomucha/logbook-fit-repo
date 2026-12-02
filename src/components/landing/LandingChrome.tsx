@@ -180,6 +180,11 @@ export function LandingFooter({ offer }: { offer: Offer }) {
                   Terms
                 </Link>
               </li>
+              <li>
+                <Link href="/support" className={FOOTER_LINK}>
+                  Support
+                </Link>
+              </li>
             </ul>
           </nav>
         </div>

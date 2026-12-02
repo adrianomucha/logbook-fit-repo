@@ -53,7 +53,8 @@ slows over the December holidays. Aim to submit by mid-December.
       review notes (text is drafted in `TESTFLIGHT.md` §5). (C drafts, A pastes)
       *Drafted:* `APP_STORE_LISTING.md` has the name, subtitle, promotional text,
       description, keywords, URLs, rating answers and review notes, each inside
-      Apple's limit. Still yours: pick the support URL, and paste it in.
+      Apple's limit. The support URL is `https://logbook.fit/support`. Still
+      yours: paste it in.
 - [x] **Universal links** so an emailed `logbook.fit/client/...` link opens the
       app. Not built: no `apple-app-site-association`, no `associatedDomains`
       in `mobile/app.json`. Nice to have for 1.0; needs a new build. (C, M)
@@ -144,6 +145,12 @@ a client screen, to `mobile/` as well.
       *Done,* and run twice against a local Postgres (fresh and previously seeded).
 - [ ] **Support path**: a support address in the app, the listing and the
       footer, and a decision on who answers it. (A, S)
+      *Page built, mail is not:* `/support` is live in the footers, in both
+      apps' settings (Account, Help) and in the listing draft, and names
+      `hello@logbook.fit`. But `logbook.fit` has no MX records, so that
+      address (also the contact in the terms and privacy policy) receives
+      nothing. Add mail forwarding for the domain in Vercel DNS, merge its SPF
+      with Resend's, and send a test mail from outside before submitting.
 
 ## 4. Getting coaches in (from the Notion weekly priorities, all unchecked)
 

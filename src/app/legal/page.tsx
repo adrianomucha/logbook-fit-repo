@@ -111,6 +111,9 @@ export default function LegalPage() {
             <Link href="/" className="transition-colors hover:text-foreground">
               Home
             </Link>
+            <Link href="/support" className="transition-colors hover:text-foreground">
+              Support
+            </Link>
             <Link href="/login" className="transition-colors hover:text-foreground">
               Sign in
             </Link>

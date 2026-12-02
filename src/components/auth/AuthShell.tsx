@@ -151,6 +151,9 @@ export function AuthShell({ mode, altHref, children }: AuthShellProps) {
             © 2026 Logbook.fit
           </p>
           <nav className="flex items-center gap-4 font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground antialiased">
+            <Link href="/support" className="tap-target transition-colors hover:text-foreground active:text-foreground">
+              Support
+            </Link>
             <Link href="/privacy" className="tap-target transition-colors hover:text-foreground active:text-foreground">
               Privacy
             </Link>
