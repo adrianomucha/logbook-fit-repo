@@ -6,6 +6,7 @@ import {
   Strong,
 } from '@/components/legal/LegalPage';
 import { pageMetadata } from '@/lib/seo';
+import { SUPPORT_EMAIL } from '@logbook/shared/support';
 
 // Bare title: the root layout's template appends "· Logbook.fit".
 export const metadata = pageMetadata({
@@ -15,7 +16,7 @@ export const metadata = pageMetadata({
   path: '/privacy',
 });
 
-const CONTACT_EMAIL = 'hello@logbook.fit';
+const CONTACT_EMAIL = SUPPORT_EMAIL;
 
 /**
  * Plain-English privacy policy for the beta. Written to satisfy

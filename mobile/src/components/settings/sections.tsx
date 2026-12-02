@@ -557,10 +557,11 @@ export function AccountSection() {
 
       <CoachingRow />
 
-      <View className="border-t border-border/60 py-3.5">
-        <FieldLabel>{SETTINGS_FIELD_COPY.legal.label}</FieldLabel>
+      {[SETTINGS_FIELD_COPY.help, SETTINGS_FIELD_COPY.legal].map((group) => (
+      <View key={group.label} className="border-t border-border/60 py-3.5">
+        <FieldLabel>{group.label}</FieldLabel>
         <View className="mt-1 flex-row flex-wrap gap-x-4 gap-y-1">
-          {SETTINGS_FIELD_COPY.legal.links.map((link) => (
+          {group.links.map((link) => (
             <Pressable
               key={link.path}
               onPress={() => void WebBrowser.openBrowserAsync(webUrl(link.path))}
@@ -573,6 +574,7 @@ export function AccountSection() {
           ))}
         </View>
       </View>
+      ))}
 
       {/* The one destructive action, behind its own sheet (type DELETE + password) */}
       <View className="mt-4 rounded-xl border border-destructive/30 bg-destructive/5 p-4">

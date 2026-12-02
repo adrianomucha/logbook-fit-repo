@@ -17,11 +17,12 @@ import { isAllowedWebPushEndpoint } from "@/lib/validations/schemas";
 import prisma from "@/lib/prisma";
 import type { PushSubscription } from "@prisma/client";
 import { parseSessionName } from "@logbook/shared/parse-session-name";
+import { SUPPORT_EMAIL } from "@logbook/shared/support";
 
 const VAPID_PUBLIC_KEY = process.env.VAPID_PUBLIC_KEY;
 const VAPID_PRIVATE_KEY = process.env.VAPID_PRIVATE_KEY;
 // Push services want a contact for the sender; mailto: or an https URL.
-const VAPID_SUBJECT = process.env.VAPID_SUBJECT ?? "mailto:support@logbook.fit";
+const VAPID_SUBJECT = process.env.VAPID_SUBJECT ?? `mailto:${SUPPORT_EMAIL}`;
 
 /** True when VAPID keys are configured and pushes can actually be sent. */
 export function isPushConfigured(): boolean {
