@@ -9,28 +9,10 @@ import { FormError } from '@/components/ui/form-error';
 import { cn } from '@/lib/utils';
 import { SETUP_CALL_OFFER, WAITLIST_NEXT_STEPS } from '@/lib/landing-copy';
 import { readAttribution, trackFunnel } from '@/lib/funnel';
+import { CLIENT_COUNTS, CURRENT_TOOLS } from '@/lib/waitlist-answers';
 import { offersSetupCall, setupCallLink } from '@/lib/setup-call';
 import { SetupCallBooked, type SetupCallBooking } from '@/components/landing/SetupCallBooked';
 import { useSetupCallWidget } from '@/components/landing/useSetupCallWidget';
-
-/** Buckets for the confirmation-screen question. Values match `waitlistQualifySchema`. */
-const CLIENT_COUNTS = [
-  { value: '1-5', label: '1–5' },
-  { value: '6-15', label: '6–15' },
-  { value: '16-30', label: '16–30' },
-  { value: '30+', label: '30+' },
-  { value: 'not-coaching', label: 'Not coaching yet' },
-] as const;
-
-/** Values match `WAITLIST_CURRENT_TOOLS`. */
-const CURRENT_TOOLS = [
-  { value: 'spreadsheets', label: 'Sheets or Excel' },
-  { value: 'notes-and-messages', label: 'Notes and messages' },
-  { value: 'trainerize', label: 'Trainerize' },
-  { value: 'truecoach', label: 'TrueCoach' },
-  { value: 'everfit', label: 'Everfit' },
-  { value: 'other-app', label: 'Another app' },
-] as const;
 
 /**
  * Email capture for the public landing pages. Posts to /api/waitlist, then

@@ -6,6 +6,8 @@ import { InviteActions } from './InviteActions';
 import { BacklogNudge } from './BacklogNudge';
 import { setupCallLink } from '@/lib/setup-call';
 import { countBacklogNudges } from '@/lib/setup-call-nudge';
+import { upcomingCallPrep } from '@/lib/call-prep';
+import { UpcomingCalls } from './UpcomingCalls';
 
 const dateFmt = new Intl.DateTimeFormat('en-US', {
   month: 'short',
@@ -151,6 +153,7 @@ export async function WaitlistPanel({ adminUserId }: { adminUserId?: string } = 
   const entries = [...rows].sort(upcomingCallFirst);
   // Who the one-off backlog email would still reach (none without a link)
   const backlogCount = setupCallLink() ? await countBacklogNudges() : 0;
+  const calls = await upcomingCallPrep();
   const upcomingCalls = entries.filter(
     (e) => e.callStatus === 'BOOKED' && e.callStartsAt && e.callStartsAt.getTime() >= Date.now()
   ).length;
@@ -210,6 +213,8 @@ export async function WaitlistPanel({ adminUserId }: { adminUserId?: string } = 
             </a>
           </div>
         </div>
+
+        <UpcomingCalls calls={calls} timeZone={timeZone} />
 
         {bySource.length > 0 && (
           <div className="mt-8">
