@@ -8,7 +8,7 @@ import { useSWRConfig } from 'swr';
 import { passwordSchema } from '@logbook/shared/validations/schemas';
 import { WEIGHT_UNITS, WEIGHT_UNIT_SETTING, weightUnitLabel, type WeightUnit } from '@logbook/shared/weight-units';
 import { LEAVE_COACH_COPY } from '@logbook/shared/leave-coach';
-import { ACCOUNT_DELETED } from '@logbook/shared/client-copy';
+import { ACCOUNT_DELETED, DELETE_ACCOUNT_WARNING } from '@logbook/shared/client-copy';
 import { UNREAD_MESSAGES_KEY } from '@/hooks/useUnreadMessages';
 import { SETTINGS_FIELD_COPY, SETTINGS_SECTION_COPY, type SettingsSectionId } from '@logbook/shared/settings-sections';
 import { ApiError, apiFetch } from '@/lib/api';
@@ -585,7 +585,7 @@ export function AccountSection() {
           <Text className="font-mono-medium text-[10px] uppercase tracking-[1.4px] text-destructive-text">Danger zone</Text>
         </View>
         <Text className="mt-1.5 font-sans text-xs leading-5 text-muted-foreground">
-          Deleting your account removes your name and email everywhere. Your coach keeps their history under “Deleted account”. This can’t be undone.
+          {DELETE_ACCOUNT_WARNING.CLIENT}
         </Text>
         <PressableScale
           onPress={() => setIsDeleteOpen(true)}

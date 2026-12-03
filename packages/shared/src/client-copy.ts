@@ -13,6 +13,14 @@ export function exerciseCountLabel(count: number): string {
   return `${count} ${count === 1 ? 'exercise' : 'exercises'}`;
 }
 
+/** The short warning above the Delete account button in settings, per role */
+export const DELETE_ACCOUNT_WARNING = {
+  COACH:
+    'Deleting your account ends every client relationship and deletes your plans and exercise library. Workouts your clients already logged stay in their history. This can’t be undone.',
+  CLIENT:
+    'Deleting your account removes your name and email everywhere. Your coach keeps their history under “Deleted account”. This can’t be undone.',
+} as const;
+
 /** What deleting the account does, per role: the delete dialog on the web and the sheet in the app */
 export const DELETE_ACCOUNT_EFFECTS = {
   COACH:
