@@ -354,6 +354,8 @@ export function CoachDashboard() {
                   hasBio={!!user?.coachProfile?.bio?.trim()}
                   hasPlan={apiPlans.length > 0}
                   planName={apiPlans[0]?.name}
+                  planIsEmpty={apiPlans.length > 0 && !apiPlans.some((p) => p.exerciseCount > 0)}
+                  onEditPlan={() => apiPlans[0] && setEditingPlanId(apiPlans[0].id)}
                   pendingInvite={pendingInvite}
                   lastInviteExpired={lastInviteExpired}
                   onSetUpProfile={() => router.push('/coach/settings?section=profile')}
