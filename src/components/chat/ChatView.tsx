@@ -6,6 +6,7 @@ import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { stripFlagContext } from '@logbook/shared/flag-message';
 import { toast } from 'sonner';
+import { LOAD_EARLIER_FAILED } from '@logbook/shared/chat-rows';
 import { COACH_CHAT_EMPTY_COPY } from '@logbook/shared/state-copy';
 import { StateArt } from '@/components/states/StateArt';
 
@@ -206,6 +207,8 @@ export function ChatView({
           viewport.scrollTop = viewport.scrollHeight - prevHeight + prevTop;
         }
       });
+    } catch {
+      toast.error(LOAD_EARLIER_FAILED);
     } finally {
       setIsLoadingEarlier(false);
     }

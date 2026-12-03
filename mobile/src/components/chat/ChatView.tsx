@@ -1,10 +1,10 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { FlatList, Pressable, Text, TextInput, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { Alert, FlatList, Pressable, Text, TextInput, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { format } from 'date-fns';
 import type { Message } from '@logbook/shared/types';
 import { stripFlagContext } from '@logbook/shared/flag-message';
-import { chatRowsNewestFirst, type ChatRow } from '@logbook/shared/chat-rows';
+import { chatRowsNewestFirst, LOAD_EARLIER_FAILED, type ChatRow } from '@logbook/shared/chat-rows';
 import { UserAvatar } from '@/components/UserAvatar';
 import { haptic } from '@/lib/haptics';
 
@@ -238,7 +238,10 @@ export function ChatView({
                 <Pressable
                   onPress={() => {
                     suppressRef.current = true;
-                    void onLoadEarlier();
+                    onLoadEarlier().catch(() => {
+                      haptic.error();
+                      Alert.alert(LOAD_EARLIER_FAILED);
+                    });
                   }}
                   disabled={isLoadingEarlier} className="rounded-full bg-muted/60 px-3.5 py-2 active:opacity-70">
                   <Text className="font-mono-bold text-[10px] uppercase tracking-[1.5px] text-muted-foreground">

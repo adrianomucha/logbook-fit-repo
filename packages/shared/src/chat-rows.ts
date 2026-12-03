@@ -1,5 +1,8 @@
 import type { Message } from './types';
 
+/** Said by both chat views when "Show earlier" comes back with nothing */
+export const LOAD_EARLIER_FAILED = "Couldn't load earlier messages. Try again.";
+
 export interface ChatRow {
   message: Message;
   showDateSep: boolean;
