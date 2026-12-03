@@ -7,6 +7,7 @@ import { coachScope } from "@/lib/scoping";
 import { createPlanSchema } from "@/lib/validations/schemas";
 import {
   collectImportExercises,
+  importExerciseLookup,
   IMPORT_COLUMNS,
   IMPORT_LIMITS,
   importErrorBody,
@@ -80,25 +81,20 @@ export const POST = withCoach(
     }
 
     // Resolve sheet exercise names against the coach's library up front
-    // (case-insensitive); names the library doesn't have yet are created
-    // inside the transaction below.
+    // (see importExerciseLookup); names the library doesn't have yet are
+    // created inside the transaction below. The whole library is read: the
+    // loose match can't be expressed as a query, and a library is small.
     const wanted = collectImportExercises(parsed);
     const existingExercises = await prisma.exercise.findMany({
-      where: {
-        ...coachScope(coachProfileId),
-        name: { in: wanted.map((w) => w.name), mode: "insensitive" },
-      },
-      select: { id: true, name: true },
+      where: coachScope(coachProfileId),
+      select: { id: true, name: true, deletedAt: true },
     });
 
     const plan = await prisma.$transaction(
       async (tx) => {
-        const idByName = new Map(
-          existingExercises.map((e) => [e.name.toLowerCase(), e.id])
-        );
+        const library = importExerciseLookup(existingExercises);
         for (const exercise of wanted) {
-          const key = exercise.name.toLowerCase();
-          if (idByName.has(key)) continue;
+          if (library.find(exercise.name)) continue;
           const created = await tx.exercise.create({
             data: {
               coachId: coachProfileId,
@@ -106,7 +102,7 @@ export const POST = withCoach(
               trackingType: exercise.trackingType,
             },
           });
-          idByName.set(key, created.id);
+          library.add(exercise.name, created.id);
         }
 
         // Same nested-create shape as plan cloning (see plan-clone.ts)
@@ -126,7 +122,7 @@ export const POST = withCoach(
                     name: day.name,
                     exercises: {
                       create: day.exercises.map((e, index) => ({
-                        exerciseId: idByName.get(e.name.toLowerCase())!,
+                        exerciseId: library.find(e.name)!,
                         orderIndex: index + 1,
                         trackingType: e.trackingType,
                         sets: e.sets,
