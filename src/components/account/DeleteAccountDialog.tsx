@@ -53,8 +53,9 @@ export function DeleteAccountDialog({ isOpen, onClose, role }: DeleteAccountDial
         body: JSON.stringify({ password }),
       });
       // Hard navigation on purpose: every cached bit of this account's data
-      // must go with it.
-      await signOut({ callbackUrl: '/' });
+      // must go with it. The sign-in page confirms the deletion (?deleted=1);
+      // the homepage would say nothing and pitch a waitlist.
+      await signOut({ callbackUrl: '/login?deleted=1' });
     } catch (e) {
       setError(
         e instanceof ApiError && (e.status === 403 || e.status === 429)

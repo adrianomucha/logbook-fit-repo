@@ -8,6 +8,17 @@ export function formatWeekTally(completed: number, target: number): string {
   return completed >= target ? `Target hit: ${completed} of ${target} workouts` : `${completed} of ${target} workouts done`;
 }
 
+/** "1 exercise" · "3 exercises", for a workout's row in the week list */
+export function exerciseCountLabel(count: number): string {
+  return `${count} ${count === 1 ? 'exercise' : 'exercises'}`;
+}
+
+/** Shown once after an account is deleted: on the web sign-in page, and as an alert in the app */
+export const ACCOUNT_DELETED = {
+  title: 'Account deleted',
+  body: 'Your name and email have been removed, and you are signed out everywhere.',
+} as const;
+
 /** Under a check-in the coach hasn't answered yet */
 export const COACH_REPLY_PENDING = 'Your coach will reply soon.';
 

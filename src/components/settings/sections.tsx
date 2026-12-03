@@ -34,6 +34,7 @@ import {
   type WeightUnit,
 } from '@logbook/shared/weight-units';
 import { LEAVE_COACH_COPY } from '@logbook/shared/leave-coach';
+import { UNREAD_MESSAGES_KEY } from '@/hooks/api/useUnreadMessages';
 import {
   SETTINGS_FIELD_COPY,
   SETTINGS_SECTION_COPY,
@@ -740,8 +741,9 @@ function CoachingRow() {
       await apiFetch('/api/client/coach', { method: 'DELETE' });
       setIsConfirmOpen(false);
       toast.success(LEAVE_COACH_COPY.done);
-      // Refetch the profile — this row disappears and the app drops to the no-coach state
-      await mutate('/api/me');
+      // Refetch the profile — this row disappears and the app drops to the no-coach state.
+      // The chat is closed too, so its unread badge must not linger.
+      await Promise.all([mutate('/api/me'), mutate(UNREAD_MESSAGES_KEY)]);
     } catch {
       toast.error(`${LEAVE_COACH_COPY.failedTitle}. ${LEAVE_COACH_COPY.failed}`);
     }
