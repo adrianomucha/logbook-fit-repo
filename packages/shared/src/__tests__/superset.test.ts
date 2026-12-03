@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { groupBySuperset, isSuperset, exerciseLabel } from "../superset";
+import { groupBySuperset, isSuperset, exerciseLabel, groupContaining, restAfterSet } from "../superset";
 
 const ex = (name: string, superset = false) => ({
   name,
@@ -67,5 +67,48 @@ describe("exerciseLabel", () => {
     expect(exerciseLabel(4, 0, 2)).toBe("4A");
     expect(exerciseLabel(4, 1, 2)).toBe("4B");
     expect(exerciseLabel(4, 2, 3)).toBe("4C");
+  });
+});
+
+describe("groupContaining", () => {
+  const day = [
+    { workoutExerciseId: "squat", supersetWithPrevious: false },
+    { workoutExerciseId: "bench", supersetWithPrevious: false },
+    { workoutExerciseId: "row", supersetWithPrevious: true },
+    { workoutExerciseId: "plank", supersetWithPrevious: false },
+  ];
+  const ids = (group: { workoutExerciseId: string }[]) => group.map((e) => e.workoutExerciseId);
+
+  it("returns every member of the superset, whichever member is asked for", () => {
+    expect(ids(groupContaining(day, "bench"))).toEqual(["bench", "row"]);
+    expect(ids(groupContaining(day, "row"))).toEqual(["bench", "row"]);
+  });
+
+  it("returns a standalone exercise on its own", () => {
+    expect(ids(groupContaining(day, "plank"))).toEqual(["plank"]);
+  });
+
+  it("returns nothing for no id or an unknown one", () => {
+    expect(groupContaining(day, null)).toEqual([]);
+    expect(groupContaining(day, "deadlift")).toEqual([]);
+  });
+});
+
+describe("restAfterSet", () => {
+  const rest = (restSeconds: number | null) => ({ restSeconds });
+
+  it("uses the coach's rest for a standalone exercise", () => {
+    expect(restAfterSet([rest(90)], 0)).toBe(90);
+  });
+
+  it("rests only after the last member of a superset", () => {
+    const group = [rest(60), rest(45)];
+    expect(restAfterSet(group, 0)).toBeNull();
+    expect(restAfterSet(group, 1)).toBe(45);
+  });
+
+  it("has no rest when none or zero was set", () => {
+    expect(restAfterSet([rest(null)], 0)).toBeNull();
+    expect(restAfterSet([rest(0)], 0)).toBeNull();
   });
 });

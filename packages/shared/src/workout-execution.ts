@@ -50,6 +50,17 @@ export const NOTHING_LOGGED_COPY = {
   error: 'Log at least one set before finishing.',
 } as const;
 
+/** Asked on Finish while some exercises are still open, worded once for web and app */
+export const FINISH_PARTIAL_COPY = {
+  title: 'Finish this workout?',
+  confirm: 'Finish workout',
+  cancel: 'Keep going',
+} as const;
+
+export function finishPartialMessage(exercisesDone: number, exercisesTotal: number): string {
+  return `You've completed ${exercisesDone} of ${exercisesTotal} exercises. The rest will be logged as skipped.`;
+}
+
 /** Compute exercisesDone / exercisesTotal from the exercise list */
 export function getCompletionStats(exercises: WorkoutExercise[]) {
   const exercisesTotal = exercises.length;
@@ -86,6 +97,21 @@ export function upsertLocalSet(
       ...patch,
     },
   ];
+}
+
+/**
+ * The weight logged on the nearest earlier set, stored lb: an untouched later
+ * set shows it in place of the prescription, since a load changed on set 1
+ * is almost always the load for the rest. Null when no earlier set has one.
+ */
+export function carriedWeight(sets: WorkoutSetCompletion[], setNumber: number): number | null {
+  let nearest: WorkoutSetCompletion | null = null;
+  for (const s of sets) {
+    if (s.setNumber < setNumber && s.actualWeight != null && (!nearest || s.setNumber > nearest.setNumber)) {
+      nearest = s;
+    }
+  }
+  return nearest?.actualWeight ?? null;
 }
 
 /** Highest number in the target ("6-8" → 8, 10 → 10): the top of the prescribed range. */

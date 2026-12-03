@@ -6,9 +6,11 @@ import { Feather } from '@expo/vector-icons';
 import { haptic } from '@/lib/haptics';
 import { format } from 'date-fns';
 import type { WorkoutExercise } from '@logbook/shared/types/api';
-import { exerciseLabel, groupBySuperset, isSuperset } from '@logbook/shared/superset';
+import { exerciseLabel, groupBySuperset, groupContaining, isSuperset, restAfterSet } from '@logbook/shared/superset';
 import { FLAG_ERROR, RESTART_WORKOUT_COPY } from '@logbook/shared/client-copy';
 import {
+  FINISH_PARTIAL_COPY,
+  finishPartialMessage,
   formatExercisePrescription,
   getCompletedSetsCount,
   getLoggedSetsCount,
@@ -36,6 +38,7 @@ import { AUTO_FINISHED_COPY } from '@logbook/shared/auto-finish';
 import { useAnnounce } from '@/lib/a11y';
 
 const FINISH_BAR_HEIGHT = 56 + 24;
+const LIST_PADDING_TOP = 16;
 
 /**
  * Workout execution: the web's ClientWorkoutExecution, one screen: sticky
@@ -80,7 +83,20 @@ export default function WorkoutScreen() {
   const [isSavingRating, setIsSavingRating] = useState(false);
 
   const scrollRef = useRef<ScrollView>(null);
-  const cardY = useRef<Map<string, number>>(new Map());
+  const listRef = useRef<View>(null);
+  // Keyed by each group's first exercise: a superset scrolls in label first
+  const groupRefs = useRef<Map<string, View>>(new Map());
+
+  // Measured when needed, against the list itself: an onLayout y is relative
+  // to the card's own wrapper, which put every card at the top of the list.
+  const scrollToGroup = useCallback((firstExerciseId: string) => {
+    const group = groupRefs.current.get(firstExerciseId);
+    const list = listRef.current;
+    if (!group || !list) return;
+    group.measureLayout(list, (_x, y) =>
+      scrollRef.current?.scrollTo({ y: Math.max(0, LIST_PADDING_TOP + y - 12), animated: true })
+    );
+  }, []);
 
   // Auto-expand the first incomplete exercise once. Viewing does not start
   // the workout; the first interaction does.
@@ -103,17 +119,33 @@ export default function WorkoutScreen() {
     }
     const prev = completeIds.current;
     completeIds.current = now;
-    if (expandedId && now.has(expandedId) && !prev.has(expandedId)) {
+    // A superset advances once all of it is done, since its sets alternate
+    const openGroup = groupContaining(exercises, expandedId);
+    if (
+      openGroup.length > 0 &&
+      openGroup.every((e) => now.has(e.workoutExerciseId)) &&
+      !openGroup.every((e) => prev.has(e.workoutExerciseId))
+    ) {
       const next = exercises.find((e) => !isExerciseComplete(e));
       if (next) {
         setExpandedId(next.workoutExerciseId);
-        const y = cardY.current.get(next.workoutExerciseId);
-        if (y != null) setTimeout(() => scrollRef.current?.scrollTo({ y: Math.max(0, y - 12), animated: true }), 50);
+        // A superset opens as one station: bring all of it into view, label included
+        const target = groupContaining(exercises, next.workoutExerciseId)[0] ?? next;
+        setTimeout(() => scrollToGroup(target.workoutExerciseId), 50);
       } else {
         setExpandedId(null);
       }
     }
-  }, [exercises, expandedId, isReadOnly]);
+  }, [exercises, expandedId, isReadOnly, scrollToGroup]);
+
+  const groupRef = (firstExerciseId: string) => (node: View | null) => {
+    if (node) groupRefs.current.set(firstExerciseId, node);
+    else groupRefs.current.delete(firstExerciseId);
+  };
+
+  // A superset opens and closes as one station: its sets alternate, so every
+  // member stays open while any of them is
+  const openIds = new Set(groupContaining(exercises, expandedId).map((e) => e.workoutExerciseId));
 
   const goBack = useCallback(() => {
     if (router.canGoBack()) router.back();
@@ -156,14 +188,10 @@ export default function WorkoutScreen() {
       void completeWorkout();
       return;
     }
-    Alert.alert(
-      'Finish this workout?',
-      `You've completed ${stats.exercisesDone} of ${stats.exercisesTotal} exercises. The rest will be logged as skipped.`,
-      [
-        { text: 'Keep going', style: 'cancel' },
-        { text: 'Finish workout', onPress: () => void completeWorkout() },
-      ]
-    );
+    Alert.alert(FINISH_PARTIAL_COPY.title, finishPartialMessage(stats.exercisesDone, stats.exercisesTotal), [
+      { text: FINISH_PARTIAL_COPY.cancel, style: 'cancel' },
+      { text: FINISH_PARTIAL_COPY.confirm, onPress: () => void completeWorkout() },
+    ]);
   };
 
   const onRestartPress = () => {
@@ -353,57 +381,60 @@ export default function WorkoutScreen() {
       <ScrollView
         ref={scrollRef}
         className="flex-1"
-        contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 16, paddingBottom: (isReadOnly ? 32 : FINISH_BAR_HEIGHT) + insets.bottom }}
+        contentContainerStyle={{ paddingHorizontal: 16, paddingTop: LIST_PADDING_TOP, paddingBottom: (isReadOnly ? 32 : FINISH_BAR_HEIGHT) + insets.bottom }}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
       >
-        {isReadOnly && completion?.autoFinishedAt ? (
-          <View className="mb-4 rounded-xl bg-muted px-3.5 py-3">
-            <Text className="font-sans text-sm leading-5 text-muted-foreground">
-              <Text className="font-sans-semibold text-foreground">{AUTO_FINISHED_COPY.label}.</Text> {AUTO_FINISHED_COPY.client}
+        <View ref={listRef}>
+          {isReadOnly && completion?.autoFinishedAt ? (
+            <View className="mb-4 rounded-xl bg-muted px-3.5 py-3">
+              <Text className="font-sans text-sm leading-5 text-muted-foreground">
+                <Text className="font-sans-semibold text-foreground">{AUTO_FINISHED_COPY.label}.</Text> {AUTO_FINISHED_COPY.client}
+              </Text>
+            </View>
+          ) : null}
+          <View className="mb-1 flex-row items-baseline justify-between px-1">
+            <Eyebrow>Exercises</Eyebrow>
+            <Text className="font-mono text-[11px] text-muted-foreground">
+              {stats.exercisesDone}/{exercises.length}
             </Text>
           </View>
-        ) : null}
-        <View className="mb-1 flex-row items-baseline justify-between px-1">
-          <Eyebrow>Exercises</Eyebrow>
-          <Text className="font-mono text-[11px] text-muted-foreground">
-            {stats.exercisesDone}/{exercises.length}
-          </Text>
-        </View>
-        {groupBySuperset(exercises).map((group, groupIndex) => {
-          const card = (exercise: WorkoutExercise, memberIndex: number) => (
-            <View key={exercise.workoutExerciseId} onLayout={(e) => cardY.current.set(exercise.workoutExerciseId, e.nativeEvent.layout.y)}>
-              <ExerciseCard
-                exercise={exercise}
-                exerciseLabel={exerciseLabel(groupIndex + 1, memberIndex, group.length)}
-                isExpanded={expandedId === exercise.workoutExerciseId}
-                onToggleExpand={() => setExpandedId((prev) => (prev === exercise.workoutExerciseId ? null : exercise.workoutExerciseId))}
-                onToggleSet={toggleSet}
-                onUpdateSet={updateSet}
-                onToggleFlag={() => void onToggleFlag(exercise.workoutExerciseId)}
-                onUpdateFlagNote={(note) => updateFlagNote(exercise.workoutExerciseId, note)}
-                onMessageCoach={() => setMessageExercise(exercise)}
-                isReadOnly={isReadOnly}
-              />
-            </View>
-          );
-          if (!isSuperset(group)) {
-            return (
-              <View key={group[0].workoutExerciseId} className="border-b border-border/50 py-1.5">
-                {card(group[0], 0)}
+          {groupBySuperset(exercises).map((group, groupIndex) => {
+            const card = (exercise: WorkoutExercise, memberIndex: number) => (
+              <View key={exercise.workoutExerciseId}>
+                <ExerciseCard
+                  exercise={exercise}
+                  exerciseLabel={exerciseLabel(groupIndex + 1, memberIndex, group.length)}
+                  isExpanded={openIds.has(exercise.workoutExerciseId)}
+                  onToggleExpand={() => setExpandedId(openIds.has(exercise.workoutExerciseId) ? null : exercise.workoutExerciseId)}
+                  onToggleSet={toggleSet}
+                  onUpdateSet={updateSet}
+                  onToggleFlag={() => void onToggleFlag(exercise.workoutExerciseId)}
+                  onUpdateFlagNote={(note) => updateFlagNote(exercise.workoutExerciseId, note)}
+                  onMessageCoach={() => setMessageExercise(exercise)}
+                  restSeconds={restAfterSet(group, memberIndex)}
+                  isReadOnly={isReadOnly}
+                />
               </View>
             );
-          }
-          return (
-            <View key={group[0].workoutExerciseId} className="border-b border-border/50 py-3.5">
-              <View className="mb-1 flex-row items-center gap-1.5">
-                <Feather name="link" size={12} color="#737373" />
-                <Eyebrow>Superset · Alternate sets</Eyebrow>
+            if (!isSuperset(group)) {
+              return (
+                <View key={group[0].workoutExerciseId} ref={groupRef(group[0].workoutExerciseId)} className="border-b border-border/50 py-1.5">
+                  {card(group[0], 0)}
+                </View>
+              );
+            }
+            return (
+              <View key={group[0].workoutExerciseId} ref={groupRef(group[0].workoutExerciseId)} className="border-b border-border/50 py-3.5">
+                <View className="mb-1 flex-row items-center gap-1.5">
+                  <Feather name="link" size={12} color="#737373" />
+                  <Eyebrow>Superset · Alternate sets</Eyebrow>
+                </View>
+                <View className="border-l-2 border-brand/60 pl-3">{group.map((exercise, i) => card(exercise, i))}</View>
               </View>
-              <View className="border-l-2 border-brand/60 pl-3">{group.map((exercise, i) => card(exercise, i))}</View>
-            </View>
-          );
-        })}
+            );
+          })}
+        </View>
       </ScrollView>
 
       {!isReadOnly ? (

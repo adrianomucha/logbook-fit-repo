@@ -9,7 +9,7 @@ import { ExerciseCard } from '@/components/client/execution/ExerciseCard';
 import { FinishWorkoutButton } from '@/components/client/execution/FinishWorkoutButton';
 import { FlagMessageSheet } from '@/components/client/execution/FlagMessageSheet';
 import type { WorkoutExercise } from '@/types/api';
-import { groupBySuperset, isSuperset, exerciseLabel } from '@/lib/superset';
+import { groupBySuperset, groupContaining, isSuperset, exerciseLabel, restAfterSet } from '@/lib/superset';
 import { Link2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
@@ -21,7 +21,13 @@ import { WORKOUT_LOAD_ERROR_COPY, WORKOUT_NOT_FOUND_COPY } from '@logbook/shared
 import { StateView } from '@/components/states/StateView';
 import { format } from 'date-fns';
 import { buildFlagMessageContent } from '@logbook/shared/flag-message';
-import { formatExercisePrescription, getLoggedSetsCount, NOTHING_LOGGED_COPY } from '@logbook/shared/workout-execution';
+import {
+  FINISH_PARTIAL_COPY,
+  finishPartialMessage,
+  formatExercisePrescription,
+  getLoggedSetsCount,
+  NOTHING_LOGGED_COPY,
+} from '@logbook/shared/workout-execution';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useWorkoutClock } from '@/hooks/useWorkoutClock';
 import { EffortPicker } from '@/components/client/EffortPicker';
@@ -117,21 +123,25 @@ export function ClientWorkoutExecution() {
     const prev = completeIdsRef.current;
     completeIdsRef.current = nowComplete;
 
-    // Only react when the exercise the user is looking at just got completed.
+    // Only react when what the user has open just got completed: the whole
+    // superset, not one of its members, since its sets alternate.
+    const openGroup = groupContaining(exercises, expandedExerciseId);
     if (
-      expandedExerciseId &&
-      nowComplete.has(expandedExerciseId) &&
-      !prev.has(expandedExerciseId)
+      openGroup.length > 0 &&
+      openGroup.every((e) => nowComplete.has(e.workoutExerciseId)) &&
+      !openGroup.every((e) => prev.has(e.workoutExerciseId))
     ) {
       const next = exercises.find((e) => !isExerciseComplete(e));
       if (next) {
         setExpandedExerciseId(next.workoutExerciseId);
+        // A superset opens as one station: bring all of it into view, label included
+        const target = groupContaining(exercises, next.workoutExerciseId)[0] ?? next;
         // Scroll the next exercise to just below the sticky header. Measure the
         // header height (it varies with the title) so the row never hides under it.
         // Two frames: let the collapse/expand reflow settle before measuring.
         requestAnimationFrame(() =>
           requestAnimationFrame(() => {
-            const el = document.getElementById(`exercise-${next.workoutExerciseId}`);
+            const el = document.getElementById(`exercise-group-${target.workoutExerciseId}`);
             if (!el) return;
             const headerH =
               document.querySelector('header')?.getBoundingClientRect().height ?? 0;
@@ -199,11 +209,13 @@ export function ClientWorkoutExecution() {
     [messageSheetExercise, completionId, weightUnit]
   );
 
-  // Handle exercise expand toggle
+  // A superset opens and closes as one station: its sets alternate, so
+  // every member stays open while any of them is
+  const openIds = new Set(
+    groupContaining(exercises, expandedExerciseId).map((e) => e.workoutExerciseId)
+  );
   const handleToggleExpand = (workoutExerciseId: string) => {
-    setExpandedExerciseId((prev) =>
-      prev === workoutExerciseId ? null : workoutExerciseId
-    );
+    setExpandedExerciseId(openIds.has(workoutExerciseId) ? null : workoutExerciseId);
   };
 
   // Handle finish workout
@@ -468,20 +480,21 @@ export function ClientWorkoutExecution() {
                 id={`exercise-${exercise.workoutExerciseId}`}
                 exercise={exercise}
                 exerciseLabel={exerciseLabel(groupIndex + 1, memberIndex, group.length)}
-                isExpanded={expandedExerciseId === exercise.workoutExerciseId}
+                isExpanded={openIds.has(exercise.workoutExerciseId)}
                 onToggleExpand={() => handleToggleExpand(exercise.workoutExerciseId)}
                 onToggleSet={toggleSet}
                 onUpdateSet={updateSet}
                 onToggleFlag={() => toggleFlag(exercise.workoutExerciseId)}
                 onUpdateFlagNote={(note) => updateFlagNote(exercise.workoutExerciseId, note)}
                 onMessageCoach={() => handleMessageCoach(exercise.workoutExerciseId)}
+                restSeconds={restAfterSet(group, memberIndex)}
                 isReadOnly={isReadOnly}
               />
             );
 
             if (!isSuperset(group)) {
               return (
-                <div key={group[0].workoutExerciseId} className="py-1.5">
+                <div key={group[0].workoutExerciseId} id={`exercise-group-${group[0].workoutExerciseId}`} className="py-1.5">
                   {renderCard(group[0], 0)}
                 </div>
               );
@@ -489,7 +502,7 @@ export function ClientWorkoutExecution() {
 
             // Superset: members share a volt left rail so they read as one station
             return (
-              <div key={group[0].workoutExerciseId} className="py-3.5">
+              <div key={group[0].workoutExerciseId} id={`exercise-group-${group[0].workoutExerciseId}`} className="py-3.5">
                 <div className="flex items-center gap-1.5 mb-1">
                   <Link2 className="w-3 h-3 text-muted-foreground/60" />
                   <span className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
@@ -546,10 +559,10 @@ export function ClientWorkoutExecution() {
         isOpen={showPartialConfirm}
         onClose={() => setShowPartialConfirm(false)}
         onConfirm={completeWorkout}
-        title="Finish this workout?"
-        message={`You've completed ${stats.exercisesDone} of ${stats.exercisesTotal} exercises. The rest will be logged as skipped.`}
-        confirmLabel="Finish workout"
-        cancelLabel="Keep going"
+        title={FINISH_PARTIAL_COPY.title}
+        message={finishPartialMessage(stats.exercisesDone, stats.exercisesTotal)}
+        confirmLabel={FINISH_PARTIAL_COPY.confirm}
+        cancelLabel={FINISH_PARTIAL_COPY.cancel}
         icon={Flag}
       />
     </div>

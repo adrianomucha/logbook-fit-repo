@@ -43,3 +43,34 @@ export function exerciseLabel(
   if (groupSize <= 1) return String(groupNumber);
   return `${groupNumber}${String.fromCharCode(65 + memberIndex)}`;
 }
+
+/**
+ * The group an exercise belongs to: its whole superset, or just itself when
+ * it stands alone. Empty when no exercise has that id. The workout screen
+ * opens a superset as one station, since its sets are done in alternation.
+ */
+export function groupContaining<T extends SupersetMember & { workoutExerciseId: string }>(
+  exercises: T[],
+  workoutExerciseId: string | null
+): T[] {
+  if (!workoutExerciseId) return [];
+  return (
+    groupBySuperset(exercises).find((group) =>
+      group.some((e) => e.workoutExerciseId === workoutExerciseId)
+    ) ?? []
+  );
+}
+
+/**
+ * Seconds to rest after a set of this exercise, or null for none. In a
+ * superset the rest comes once per round, after its last member: the members
+ * before it go straight on to the next exercise of the round.
+ */
+export function restAfterSet<T extends SupersetMember & { restSeconds?: number | null }>(
+  group: T[],
+  memberIndex: number
+): number | null {
+  if (memberIndex < group.length - 1) return null;
+  const seconds = group[memberIndex]?.restSeconds;
+  return seconds != null && seconds > 0 ? seconds : null;
+}
