@@ -13,7 +13,8 @@ import { deleteAvatarByUrl } from "@/lib/avatar-storage";
  * and the other party's history must not develop holes — but it stops being
  * a person: `deletedAt` is set (which refuses every sign-in and, through
  * getSession(), every existing session) and the personal fields are
- * scrubbed so nothing identifying remains on it. The other side of each
+ * scrubbed so nothing identifying remains on it (a coach's bio included).
+ * The other side of each
  * coaching relationship sees "Deleted account" in their history, the same
  * as any ended relationship.
  *
@@ -95,6 +96,11 @@ export async function deleteAccountIn(
       data: { status: "EXPIRED" },
     });
     invitesRevoked = revoked.count;
+    // The bio is the coach writing about themselves: as personal as the name
+    await tx.coachProfile.update({
+      where: { id: user.coachProfile.id },
+      data: { bio: null },
+    });
   }
 
   const clientRel = user.clientProfile?.coachRelationship;

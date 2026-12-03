@@ -8,6 +8,7 @@
  * in plan-import-xlsx.ts so this module stays dependency-free and testable.
  */
 
+import { exerciseNameKey } from "./exercise-library";
 import { parseDurationInput, parseRepsInput, TrackingType } from "./reps";
 import {
   DEFAULT_WEIGHT_UNIT,
@@ -367,6 +368,30 @@ export function parseImportRows(
   }
 
   return { plan: { durationWeeks, workoutsPerWeek, weeks }, errors: [] };
+}
+
+/**
+ * Finds a sheet's exercise in the coach's library. An exact name (any
+ * casing) wins; failing that, the same exercise spelled differently does
+ * ("Face Pulls" for the library's "Face Pull"), so an import does not fill
+ * the library with near-duplicates. The loose match skips exercises the
+ * coach has removed: a different spelling is not a request to bring one back.
+ */
+export function importExerciseLookup(
+  library: { id: string; name: string; deletedAt?: Date | null }[]
+): { find: (name: string) => string | undefined; add: (name: string, id: string) => void } {
+  const exact = new Map<string, string>();
+  const loose = new Map<string, string>();
+  const add = (name: string, id: string, removed = false) => {
+    if (!exact.has(name.toLowerCase())) exact.set(name.toLowerCase(), id);
+    const key = exerciseNameKey(name);
+    if (!removed && !loose.has(key)) loose.set(key, id);
+  };
+  for (const e of library) add(e.name, e.id, e.deletedAt != null);
+  return {
+    find: (name) => exact.get(name.toLowerCase()) ?? loose.get(exerciseNameKey(name)),
+    add: (name, id) => add(name, id),
+  };
 }
 
 /** Unique exercise names across the plan (first-seen casing and tracking type). */
