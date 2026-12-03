@@ -38,11 +38,15 @@ export function Button({ children, variant = 'primary', loading, disabled, class
         ? 'text-primary-foreground'
         : 'text-muted-foreground';
   const isDisabled = disabled || loading;
+  // A minimum, not a fixed height: with Dynamic Type turned up the label
+  // grows, and a fixed box would clip it. py-3 keeps it off the edges then.
+  // A caller's own min-h (min-h-11 on compact buttons) replaces the default.
+  const height = /(^|\s)min-h-/.test(className) ? '' : 'min-h-14';
   return (
     <PressableScale
       accessibilityRole="button"
       disabled={isDisabled}
-      className={`h-14 flex-row items-center justify-center rounded-xl ${shell} ${isDisabled ? 'opacity-60' : ''} ${className}`}
+      className={`${height} flex-row items-center justify-center rounded-xl py-3 ${shell} ${isDisabled ? 'opacity-60' : ''} ${className}`}
       {...rest}
     >
       {loading ? (

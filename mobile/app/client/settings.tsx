@@ -88,7 +88,7 @@ export default function SettingsScreen() {
               <View className="items-center py-12" accessibilityRole="alert">
                 <Text className="font-sans-semibold text-sm text-foreground">{SETTINGS_LOAD_ERROR_COPY.title}</Text>
                 <Text className="mb-4 mt-1 text-center font-sans text-sm text-muted-foreground">{SETTINGS_LOAD_ERROR_COPY.tail}</Text>
-                <Button variant="ghost" className="h-11 px-6" onPress={() => void refresh()}>
+                <Button variant="ghost" className="min-h-11 px-6" onPress={() => void refresh()}>
                   {SETTINGS_LOAD_ERROR_COPY.retry}
                 </Button>
               </View>

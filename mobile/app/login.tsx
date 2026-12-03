@@ -9,7 +9,7 @@ import { Button, Eyebrow, FormError } from '@/components/ui';
 import { haptic } from '@/lib/haptics';
 
 const inputClass =
-  'h-12 rounded-lg border border-border/60 bg-secondary/50 px-3.5 font-sans text-base text-foreground';
+  'min-h-12 rounded-lg border border-border/60 bg-secondary/50 px-3.5 font-sans text-base text-foreground';
 
 export default function LoginScreen() {
   const insets = useSafeAreaInsets();

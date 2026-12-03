@@ -10,7 +10,7 @@ export function PendingCheckInBanner({ onComplete }: { onComplete: () => void })
         <Text className="font-mono text-[10px] uppercase tracking-[1.6px] text-muted-foreground">Check-in</Text>
       </View>
       <Text className="font-sans-bold text-[15px] tracking-tight text-foreground">Your coach wants to hear how training is going</Text>
-      <Button variant="primary" className="mt-3 h-11" onPress={onComplete}>
+      <Button variant="primary" className="mt-3 min-h-11" onPress={onComplete}>
         Complete check-in
       </Button>
     </View>

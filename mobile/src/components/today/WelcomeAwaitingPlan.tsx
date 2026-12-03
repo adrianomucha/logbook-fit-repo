@@ -51,7 +51,7 @@ export function WelcomeAwaitingPlan({ clientName, coachName, onMessageCoach, has
       <View className="rounded-2xl border border-border/70 bg-card px-4 py-4">
         <Text className="font-sans-bold text-[15px] tracking-tight text-foreground">{WELCOME_COPY.sayHiTitle}</Text>
         <Text className="mt-1 font-sans text-sm leading-5 text-muted-foreground">{WELCOME_COPY.sayHiBody(coachName)}</Text>
-        <Button variant="primary" className="mt-3 h-11" onPress={onMessageCoach}>
+        <Button variant="primary" className="mt-3 min-h-11" onPress={onMessageCoach}>
           {WELCOME_COPY.sayHiCta(coachFirstName)}
         </Button>
       </View>
@@ -59,7 +59,7 @@ export function WelcomeAwaitingPlan({ clientName, coachName, onMessageCoach, has
       {!hasPhoto ? <PhotoNudge clientName={clientName} coachName={coachName} onAddPhoto={onAddPhoto} /> : null}
 
       {/* Quiet exit: wrong coach, or changed your mind before day one */}
-      <Pressable onPress={onLeaveCoach} accessibilityRole="button" className="h-11 flex-row items-center justify-center gap-1.5 self-center px-3 active:opacity-60">
+      <Pressable onPress={onLeaveCoach} accessibilityRole="button" className="min-h-11 flex-row items-center justify-center gap-1.5 self-center px-3 active:opacity-60">
         <Feather name="user-minus" size={14} color="#737373" />
         <Text className="font-sans-medium text-sm text-muted-foreground">{WELCOME_COPY.leave}</Text>
       </Pressable>

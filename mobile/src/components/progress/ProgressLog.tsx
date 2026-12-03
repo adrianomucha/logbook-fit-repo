@@ -143,7 +143,7 @@ export function ProgressLog({ weeks }: { weeks: LogWeek[] }) {
         </View>
       ))}
       {weeks.length > LOG_PAGE_WEEKS ? (
-        <Pressable onPress={() => setShowAll((v) => !v)} className="h-11 flex-row items-center justify-center gap-1 active:opacity-60">
+        <Pressable onPress={() => setShowAll((v) => !v)} className="min-h-11 flex-row items-center justify-center gap-1 active:opacity-60">
           <Feather name={showAll ? 'chevron-up' : 'chevron-down'} size={16} color="#737373" />
           <Text className="font-mono text-[11px] uppercase tracking-[1.4px] text-muted-foreground">{showAll ? 'Show less' : 'Show earlier weeks'}</Text>
         </Pressable>

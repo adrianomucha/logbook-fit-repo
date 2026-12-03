@@ -82,13 +82,13 @@ export function PlanCompleteCard({ plan, completions, coachName, onMessageCoach,
         <Text className="font-sans text-sm leading-5 text-muted-foreground">
           {coachFirst ?? 'Your coach'} will line up your next block. Tell them how this one went and what you want to chase next.
         </Text>
-        <Button onPress={onMessageCoach} className="mt-4 h-11">
+        <Button onPress={onMessageCoach} className="mt-4 min-h-11">
           {`Message ${coachFirst ?? 'coach'}`}
         </Button>
         <PressableScale
           accessibilityRole="button"
           onPress={onViewProgress}
-          className="mt-2 h-11 items-center justify-center rounded-xl border border-border"
+          className="mt-2 min-h-11 items-center justify-center rounded-xl border border-border"
         >
           <Text className="font-sans-semibold text-sm text-foreground">See your progress</Text>
         </PressableScale>

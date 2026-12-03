@@ -190,7 +190,7 @@ export default function TodayScreen() {
       <Screen withHeader onRefresh={refresh} refreshing={false}>
         {header}
         <EmptyState fill art={WEEK_NOT_BUILT_COPY.art} title={WEEK_NOT_BUILT_COPY.title} tail={WEEK_NOT_BUILT_COPY.tail(coach.user.name)}>
-          <Button variant="primary" className="h-11 w-full" onPress={() => router.push('/client/chat')}>
+          <Button variant="primary" className="min-h-11 w-full" onPress={() => router.push('/client/chat')}>
             {WEEK_NOT_BUILT_COPY.message(coach.user.name)}
           </Button>
         </EmptyState>
@@ -202,10 +202,10 @@ export default function TodayScreen() {
       <Screen withHeader onRefresh={refresh} refreshing={false}>
         {header}
         <EmptyState fill art={LOAD_ERROR_COPY.art} title={LOAD_ERROR_COPY.title} tail={LOAD_ERROR_COPY.tail}>
-          <Button variant="primary" className="h-11 w-full" onPress={refresh}>
+          <Button variant="primary" className="min-h-11 w-full" onPress={refresh}>
             {LOAD_ERROR_COPY.retry}
           </Button>
-          <Button variant="ghost" className="h-11 w-full" onPress={() => void signOut()}>
+          <Button variant="ghost" className="min-h-11 w-full" onPress={() => void signOut()}>
             {LOAD_ERROR_COPY.signOut}
           </Button>
         </EmptyState>
@@ -405,7 +405,7 @@ export default function TodayScreen() {
         )
       ) : (
         <EmptyState fill art={EMPTY_WEEK_COPY.art} title={EMPTY_WEEK_COPY.title} tail={EMPTY_WEEK_COPY.tail}>
-          <Button variant="primary" className="h-11 w-full" onPress={() => router.push('/client/chat')}>
+          <Button variant="primary" className="min-h-11 w-full" onPress={() => router.push('/client/chat')}>
             {EMPTY_WEEK_COPY.message(coach.user.name)}
           </Button>
         </EmptyState>

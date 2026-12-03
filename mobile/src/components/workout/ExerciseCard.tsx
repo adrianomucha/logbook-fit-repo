@@ -149,7 +149,7 @@ export function ExerciseCard({
               {!isReadOnly ? (
                 <>
                   <TextInput
-                    className="h-11 rounded-lg border border-input bg-background px-3 font-sans text-base text-foreground"
+                    className="min-h-11 rounded-lg border border-input bg-background px-3 font-sans text-base text-foreground"
                     placeholder="Sore left shoulder on the last set"
                     placeholderTextColor="#737373"
                     value={flagNote}

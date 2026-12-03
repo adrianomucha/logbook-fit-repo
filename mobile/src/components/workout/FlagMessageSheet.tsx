@@ -6,6 +6,7 @@ import { formatExercisePrescription, getCompletedSetsCount } from '@logbook/shar
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { Button, Eyebrow } from '@/components/ui';
 import { haptic } from '@/lib/haptics';
+import { FLAG_NOTE_PLACEHOLDER } from '@logbook/shared/flag-message';
 
 interface FlagMessageSheetProps {
   exercise: WorkoutExercise | null;
@@ -72,7 +73,7 @@ export function FlagMessageSheet({ exercise, onClose, onSend }: FlagMessageSheet
 
           <TextInput
             className="min-h-[120px] rounded-lg border border-input bg-background px-3 py-3 font-sans text-base text-foreground"
-            placeholder="Add more context for your coach..."
+            placeholder={FLAG_NOTE_PLACEHOLDER}
             placeholderTextColor="#737373"
             value={message}
             onChangeText={setMessage}
