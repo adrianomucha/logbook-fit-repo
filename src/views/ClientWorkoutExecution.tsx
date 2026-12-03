@@ -134,14 +134,14 @@ export function ClientWorkoutExecution() {
       const next = exercises.find((e) => !isExerciseComplete(e));
       if (next) {
         setExpandedExerciseId(next.workoutExerciseId);
-        // A superset opens as one station: bring its first member into view
+        // A superset opens as one station: bring all of it into view, label included
         const target = groupContaining(exercises, next.workoutExerciseId)[0] ?? next;
         // Scroll the next exercise to just below the sticky header. Measure the
         // header height (it varies with the title) so the row never hides under it.
         // Two frames: let the collapse/expand reflow settle before measuring.
         requestAnimationFrame(() =>
           requestAnimationFrame(() => {
-            const el = document.getElementById(`exercise-${target.workoutExerciseId}`);
+            const el = document.getElementById(`exercise-group-${target.workoutExerciseId}`);
             if (!el) return;
             const headerH =
               document.querySelector('header')?.getBoundingClientRect().height ?? 0;
@@ -494,7 +494,7 @@ export function ClientWorkoutExecution() {
 
             if (!isSuperset(group)) {
               return (
-                <div key={group[0].workoutExerciseId} className="py-1.5">
+                <div key={group[0].workoutExerciseId} id={`exercise-group-${group[0].workoutExerciseId}`} className="py-1.5">
                   {renderCard(group[0], 0)}
                 </div>
               );
@@ -502,7 +502,7 @@ export function ClientWorkoutExecution() {
 
             // Superset: members share a volt left rail so they read as one station
             return (
-              <div key={group[0].workoutExerciseId} className="py-3.5">
+              <div key={group[0].workoutExerciseId} id={`exercise-group-${group[0].workoutExerciseId}`} className="py-3.5">
                 <div className="flex items-center gap-1.5 mb-1">
                   <Link2 className="w-3 h-3 text-muted-foreground/60" />
                   <span className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground">

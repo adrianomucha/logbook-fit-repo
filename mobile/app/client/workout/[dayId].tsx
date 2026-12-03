@@ -84,15 +84,16 @@ export default function WorkoutScreen() {
 
   const scrollRef = useRef<ScrollView>(null);
   const listRef = useRef<View>(null);
-  const cardRefs = useRef<Map<string, View>>(new Map());
+  // Keyed by each group's first exercise: a superset scrolls in label first
+  const groupRefs = useRef<Map<string, View>>(new Map());
 
   // Measured when needed, against the list itself: an onLayout y is relative
   // to the card's own wrapper, which put every card at the top of the list.
-  const scrollToExercise = useCallback((workoutExerciseId: string) => {
-    const card = cardRefs.current.get(workoutExerciseId);
+  const scrollToGroup = useCallback((firstExerciseId: string) => {
+    const group = groupRefs.current.get(firstExerciseId);
     const list = listRef.current;
-    if (!card || !list) return;
-    card.measureLayout(list, (_x, y) =>
+    if (!group || !list) return;
+    group.measureLayout(list, (_x, y) =>
       scrollRef.current?.scrollTo({ y: Math.max(0, LIST_PADDING_TOP + y - 12), animated: true })
     );
   }, []);
@@ -128,14 +129,19 @@ export default function WorkoutScreen() {
       const next = exercises.find((e) => !isExerciseComplete(e));
       if (next) {
         setExpandedId(next.workoutExerciseId);
-        // A superset opens as one station: bring its first member into view
+        // A superset opens as one station: bring all of it into view, label included
         const target = groupContaining(exercises, next.workoutExerciseId)[0] ?? next;
-        setTimeout(() => scrollToExercise(target.workoutExerciseId), 50);
+        setTimeout(() => scrollToGroup(target.workoutExerciseId), 50);
       } else {
         setExpandedId(null);
       }
     }
-  }, [exercises, expandedId, isReadOnly, scrollToExercise]);
+  }, [exercises, expandedId, isReadOnly, scrollToGroup]);
+
+  const groupRef = (firstExerciseId: string) => (node: View | null) => {
+    if (node) groupRefs.current.set(firstExerciseId, node);
+    else groupRefs.current.delete(firstExerciseId);
+  };
 
   // A superset opens and closes as one station: its sets alternate, so every
   // member stays open while any of them is
@@ -395,13 +401,7 @@ export default function WorkoutScreen() {
           </View>
           {groupBySuperset(exercises).map((group, groupIndex) => {
             const card = (exercise: WorkoutExercise, memberIndex: number) => (
-              <View
-                key={exercise.workoutExerciseId}
-                ref={(node) => {
-                  if (node) cardRefs.current.set(exercise.workoutExerciseId, node);
-                  else cardRefs.current.delete(exercise.workoutExerciseId);
-                }}
-              >
+              <View key={exercise.workoutExerciseId}>
                 <ExerciseCard
                   exercise={exercise}
                   exerciseLabel={exerciseLabel(groupIndex + 1, memberIndex, group.length)}
@@ -419,13 +419,13 @@ export default function WorkoutScreen() {
             );
             if (!isSuperset(group)) {
               return (
-                <View key={group[0].workoutExerciseId} className="border-b border-border/50 py-1.5">
+                <View key={group[0].workoutExerciseId} ref={groupRef(group[0].workoutExerciseId)} className="border-b border-border/50 py-1.5">
                   {card(group[0], 0)}
                 </View>
               );
             }
             return (
-              <View key={group[0].workoutExerciseId} className="border-b border-border/50 py-3.5">
+              <View key={group[0].workoutExerciseId} ref={groupRef(group[0].workoutExerciseId)} className="border-b border-border/50 py-3.5">
                 <View className="mb-1 flex-row items-center gap-1.5">
                   <Feather name="link" size={12} color="#737373" />
                   <Eyebrow>Superset · Alternate sets</Eyebrow>
