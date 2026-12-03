@@ -58,7 +58,7 @@ export function CoachNav({
 
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-border bg-background/85 backdrop-blur-sm">
+      <header data-sticky-nav className="sticky top-0 z-40 border-b border-border bg-background/85 backdrop-blur-sm">
         <div className="max-w-7xl mx-auto px-3 sm:px-4 flex h-12 items-center justify-between">
           <div className="flex items-center self-stretch gap-4 sm:gap-6">
             {/* Logotype */}

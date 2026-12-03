@@ -17,7 +17,9 @@ export type UrgencyStyle = {
 // coach's move (as lime is the client's next step), amber needs attention
 // soon, red is a client slipping, grey is nothing to do.
 const COACHS_MOVE = { chip: 'bg-brand/25 text-brand-foreground dark:bg-brand/15 dark:text-brand', dot: 'bg-brand' };
-const NOTHING_TO_DO = { chip: 'bg-muted text-muted-foreground', dot: 'bg-muted-foreground/50' };
+// foreground/70, not muted-foreground: on bg-muted the latter measures
+// 4.34:1 at the chip's 11px, under the 4.5:1 text minimum
+const NOTHING_TO_DO = { chip: 'bg-muted text-foreground/70', dot: 'bg-muted-foreground/50' };
 const URGENCY_TINT: Record<Urgency, { chip: string; dot: string }> = {
   NEEDS_PLAN: COACHS_MOVE,
   AWAITING_RESPONSE: COACHS_MOVE,
