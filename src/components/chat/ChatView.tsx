@@ -6,7 +6,7 @@ import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { stripFlagContext } from '@logbook/shared/flag-message';
 import { toast } from 'sonner';
-import { LOAD_EARLIER_FAILED } from '@logbook/shared/chat-rows';
+import { chatPlaceholder, LOAD_EARLIER_FAILED } from '@logbook/shared/chat-rows';
 import { COACH_CHAT_EMPTY_COPY } from '@logbook/shared/state-copy';
 import { StateArt } from '@/components/states/StateArt';
 
@@ -521,7 +521,7 @@ export function ChatView({
                 id="chat-message-input"
                 ref={inputRef}
                 rows={1}
-                placeholder={`Message ${peerFirst}...`}
+                placeholder={chatPlaceholder(peerFirst)}
                 value={newMessage}
                 maxLength={MAX_MESSAGE_LENGTH}
                 onChange={(e) => setNewMessage(e.target.value)}

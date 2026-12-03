@@ -3,6 +3,9 @@ import type { Message } from './types';
 /** Said by both chat views when "Show earlier" comes back with nothing */
 export const LOAD_EARLIER_FAILED = "Couldn't load earlier messages. Try again.";
 
+/** The composer's placeholder in both chat views. A real ellipsis, not three dots */
+export const chatPlaceholder = (peerFirstName: string) => `Message ${peerFirstName}…`;
+
 export interface ChatRow {
   message: Message;
   showDateSep: boolean;
