@@ -43,6 +43,7 @@ import {
   type SettingsSectionId,
 } from '@logbook/shared/settings-sections';
 import { cn } from '@/lib/utils';
+import { DELETE_ACCOUNT_WARNING } from '@logbook/shared/client-copy';
 
 /**
  * The settings panes, shared between the coach page (/coach/settings) and
@@ -702,9 +703,7 @@ export function AccountSection({ role }: { role: SettingsRole }) {
           Danger zone
         </p>
         <p className="text-xs text-muted-foreground leading-relaxed mt-1.5">
-          {isCoach
-            ? 'Deleting your account ends every client relationship, takes your plans and exercise library with it, and can’t be undone.'
-            : 'Deleting your account removes your name and email everywhere. Your coach keeps their history under “Deleted account”. This can’t be undone.'}
+          {DELETE_ACCOUNT_WARNING[isCoach ? 'COACH' : 'CLIENT']}
         </p>
         <Button
           variant="outline"
