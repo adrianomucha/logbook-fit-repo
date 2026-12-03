@@ -9,7 +9,7 @@ import { ExerciseCard } from '@/components/client/execution/ExerciseCard';
 import { FinishWorkoutButton } from '@/components/client/execution/FinishWorkoutButton';
 import { FlagMessageSheet } from '@/components/client/execution/FlagMessageSheet';
 import type { WorkoutExercise } from '@/types/api';
-import { groupBySuperset, isSuperset, exerciseLabel } from '@/lib/superset';
+import { groupBySuperset, groupContaining, isSuperset, exerciseLabel } from '@/lib/superset';
 import { Link2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
@@ -117,21 +117,25 @@ export function ClientWorkoutExecution() {
     const prev = completeIdsRef.current;
     completeIdsRef.current = nowComplete;
 
-    // Only react when the exercise the user is looking at just got completed.
+    // Only react when what the user has open just got completed: the whole
+    // superset, not one of its members, since its sets alternate.
+    const openGroup = groupContaining(exercises, expandedExerciseId);
     if (
-      expandedExerciseId &&
-      nowComplete.has(expandedExerciseId) &&
-      !prev.has(expandedExerciseId)
+      openGroup.length > 0 &&
+      openGroup.every((e) => nowComplete.has(e.workoutExerciseId)) &&
+      !openGroup.every((e) => prev.has(e.workoutExerciseId))
     ) {
       const next = exercises.find((e) => !isExerciseComplete(e));
       if (next) {
         setExpandedExerciseId(next.workoutExerciseId);
+        // A superset opens as one station: bring its first member into view
+        const target = groupContaining(exercises, next.workoutExerciseId)[0] ?? next;
         // Scroll the next exercise to just below the sticky header. Measure the
         // header height (it varies with the title) so the row never hides under it.
         // Two frames: let the collapse/expand reflow settle before measuring.
         requestAnimationFrame(() =>
           requestAnimationFrame(() => {
-            const el = document.getElementById(`exercise-${next.workoutExerciseId}`);
+            const el = document.getElementById(`exercise-${target.workoutExerciseId}`);
             if (!el) return;
             const headerH =
               document.querySelector('header')?.getBoundingClientRect().height ?? 0;
@@ -199,11 +203,13 @@ export function ClientWorkoutExecution() {
     [messageSheetExercise, completionId, weightUnit]
   );
 
-  // Handle exercise expand toggle
+  // A superset opens and closes as one station: its sets alternate, so
+  // every member stays open while any of them is
+  const openIds = new Set(
+    groupContaining(exercises, expandedExerciseId).map((e) => e.workoutExerciseId)
+  );
   const handleToggleExpand = (workoutExerciseId: string) => {
-    setExpandedExerciseId((prev) =>
-      prev === workoutExerciseId ? null : workoutExerciseId
-    );
+    setExpandedExerciseId(openIds.has(workoutExerciseId) ? null : workoutExerciseId);
   };
 
   // Handle finish workout
@@ -468,7 +474,7 @@ export function ClientWorkoutExecution() {
                 id={`exercise-${exercise.workoutExerciseId}`}
                 exercise={exercise}
                 exerciseLabel={exerciseLabel(groupIndex + 1, memberIndex, group.length)}
-                isExpanded={expandedExerciseId === exercise.workoutExerciseId}
+                isExpanded={openIds.has(exercise.workoutExerciseId)}
                 onToggleExpand={() => handleToggleExpand(exercise.workoutExerciseId)}
                 onToggleSet={toggleSet}
                 onUpdateSet={updateSet}

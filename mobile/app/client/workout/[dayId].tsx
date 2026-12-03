@@ -6,7 +6,7 @@ import { Feather } from '@expo/vector-icons';
 import { haptic } from '@/lib/haptics';
 import { format } from 'date-fns';
 import type { WorkoutExercise } from '@logbook/shared/types/api';
-import { exerciseLabel, groupBySuperset, isSuperset } from '@logbook/shared/superset';
+import { exerciseLabel, groupBySuperset, groupContaining, isSuperset } from '@logbook/shared/superset';
 import { FLAG_ERROR, RESTART_WORKOUT_COPY } from '@logbook/shared/client-copy';
 import {
   formatExercisePrescription,
@@ -116,16 +116,28 @@ export default function WorkoutScreen() {
     }
     const prev = completeIds.current;
     completeIds.current = now;
-    if (expandedId && now.has(expandedId) && !prev.has(expandedId)) {
+    // A superset advances once all of it is done, since its sets alternate
+    const openGroup = groupContaining(exercises, expandedId);
+    if (
+      openGroup.length > 0 &&
+      openGroup.every((e) => now.has(e.workoutExerciseId)) &&
+      !openGroup.every((e) => prev.has(e.workoutExerciseId))
+    ) {
       const next = exercises.find((e) => !isExerciseComplete(e));
       if (next) {
         setExpandedId(next.workoutExerciseId);
-        setTimeout(() => scrollToExercise(next.workoutExerciseId), 50);
+        // A superset opens as one station: bring its first member into view
+        const target = groupContaining(exercises, next.workoutExerciseId)[0] ?? next;
+        setTimeout(() => scrollToExercise(target.workoutExerciseId), 50);
       } else {
         setExpandedId(null);
       }
     }
   }, [exercises, expandedId, isReadOnly, scrollToExercise]);
+
+  // A superset opens and closes as one station: its sets alternate, so every
+  // member stays open while any of them is
+  const openIds = new Set(groupContaining(exercises, expandedId).map((e) => e.workoutExerciseId));
 
   const goBack = useCallback(() => {
     if (router.canGoBack()) router.back();
@@ -395,8 +407,8 @@ export default function WorkoutScreen() {
                 <ExerciseCard
                   exercise={exercise}
                   exerciseLabel={exerciseLabel(groupIndex + 1, memberIndex, group.length)}
-                  isExpanded={expandedId === exercise.workoutExerciseId}
-                  onToggleExpand={() => setExpandedId((prev) => (prev === exercise.workoutExerciseId ? null : exercise.workoutExerciseId))}
+                  isExpanded={openIds.has(exercise.workoutExerciseId)}
+                  onToggleExpand={() => setExpandedId(openIds.has(exercise.workoutExerciseId) ? null : exercise.workoutExerciseId)}
                   onToggleSet={toggleSet}
                   onUpdateSet={updateSet}
                   onToggleFlag={() => void onToggleFlag(exercise.workoutExerciseId)}

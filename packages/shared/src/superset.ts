@@ -43,3 +43,20 @@ export function exerciseLabel(
   if (groupSize <= 1) return String(groupNumber);
   return `${groupNumber}${String.fromCharCode(65 + memberIndex)}`;
 }
+
+/**
+ * The group an exercise belongs to: its whole superset, or just itself when
+ * it stands alone. Empty when no exercise has that id. The workout screen
+ * opens a superset as one station, since its sets are done in alternation.
+ */
+export function groupContaining<T extends SupersetMember & { workoutExerciseId: string }>(
+  exercises: T[],
+  workoutExerciseId: string | null
+): T[] {
+  if (!workoutExerciseId) return [];
+  return (
+    groupBySuperset(exercises).find((group) =>
+      group.some((e) => e.workoutExerciseId === workoutExerciseId)
+    ) ?? []
+  );
+}
