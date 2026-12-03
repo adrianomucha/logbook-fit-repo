@@ -85,7 +85,8 @@ export function TabBar({ state, navigation }: BottomTabBarProps) {
 
   return (
     <View className="border-t border-border/60 bg-background/95" style={{ paddingBottom: insets.bottom }}>
-      <View className="flex-row" style={{ height: TAB_BAR_HEIGHT }}>
+      {/* tablist: VoiceOver then says "tab, 1 of 3" on each, as on a system tab bar */}
+      <View accessibilityRole="tablist" className="flex-row" style={{ height: TAB_BAR_HEIGHT }}>
         <Animated.View
           pointerEvents="none"
           className="absolute rounded-full bg-brand"

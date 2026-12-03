@@ -5,6 +5,7 @@ import { Feather } from '@expo/vector-icons';
 import { ApiError, apiFetch } from '@/lib/api';
 import { Button, Eyebrow } from '@/components/ui';
 import { haptic } from '@/lib/haptics';
+import { useAnnounce } from '@/lib/a11y';
 
 const MESSAGE_MAX_LENGTH = 2000;
 const CATEGORIES = [
@@ -22,6 +23,7 @@ export function FeedbackSheet({ visible, onClose, pageUrl }: { visible: boolean;
   const [isSending, setIsSending] = useState(false);
   const [isSent, setIsSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  useAnnounce(error);
 
   useEffect(() => {
     if (!visible) return;
@@ -49,13 +51,16 @@ export function FeedbackSheet({ visible, onClose, pageUrl }: { visible: boolean;
     }
   };
 
+  // The question over the message field, and the field's spoken name
+  const prompt = category === 'BUG' ? 'What happened?' : category === 'IDEA' ? 'What should Logbook do?' : 'What’s on your mind?';
+
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
       <KeyboardAvoidingView className="flex-1 bg-background" behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View className="flex-1 px-5" style={{ paddingTop: 20, paddingBottom: insets.bottom + 16 }}>
           <View className="mb-1 flex-row items-center justify-between">
-            <Text className="font-sans-bold text-lg tracking-tight text-foreground">Send feedback</Text>
-            <Pressable onPress={onClose} hitSlop={12} disabled={isSending}>
+            <Text accessibilityRole="header" className="font-sans-bold text-lg tracking-tight text-foreground">Send feedback</Text>
+            <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" hitSlop={12} disabled={isSending}>
               <Feather name="x" size={20} color="#737373" />
             </Pressable>
           </View>
@@ -94,10 +99,9 @@ export function FeedbackSheet({ visible, onClose, pageUrl }: { visible: boolean;
                 </View>
               </View>
               <View>
-                <Text className="mb-2 font-sans-medium text-sm text-foreground">
-                  {category === 'BUG' ? 'What happened?' : category === 'IDEA' ? 'What should Logbook do?' : 'What’s on your mind?'}
-                </Text>
+                <Text className="mb-2 font-sans-medium text-sm text-foreground">{prompt}</Text>
                 <TextInput
+                  accessibilityLabel={prompt}
                   className="min-h-[120px] rounded-md border border-input bg-background px-3 py-2 font-sans text-base text-foreground"
                   placeholder={category === 'BUG' ? 'What did you do, and what went wrong?' : 'The rough shape is plenty, no need to polish it.'}
                   placeholderTextColor="#737373"

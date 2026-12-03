@@ -61,7 +61,7 @@ export function WeekOverview({
             Week {step.viewed} of {durationWeeks}
             {step.isEarlier ? ` · ${WEEK_STEP_COPY.earlier}` : ''}
           </Eyebrow>
-          <Text className="font-sans-bold text-2xl tracking-tight text-foreground" numberOfLines={2}>
+          <Text accessibilityRole="header" className="font-sans-bold text-2xl tracking-tight text-foreground" numberOfLines={2}>
             {planName}
           </Text>
         </View>

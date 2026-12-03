@@ -154,7 +154,7 @@ export default function TodayScreen() {
   const header = (
     <View className="pt-2">
       <Eyebrow>{format(new Date(), 'EEEE, MMMM d')}</Eyebrow>
-      <Text className="mt-1.5 font-sans-bold text-2xl leading-7 tracking-tight text-foreground" numberOfLines={1}>
+      <Text accessibilityRole="header" className="mt-1.5 font-sans-bold text-2xl leading-7 tracking-tight text-foreground" numberOfLines={1}>
         {firstName ? `${greeting()}, ${firstName}` : greeting()}
       </Text>
     </View>
@@ -354,7 +354,7 @@ export default function TodayScreen() {
         // Set to start next Monday: say when, and let them look ahead
         <View className="items-center py-12">
           <Eyebrow className="mb-2">{PLAN_STARTS_COPY.eyebrow}</Eyebrow>
-          <Text className="text-center font-sans-bold text-lg text-foreground">{PLAN_STARTS_COPY.title(weekOverview.startsOn)}</Text>
+          <Text accessibilityRole="header" className="text-center font-sans-bold text-lg text-foreground">{PLAN_STARTS_COPY.title(weekOverview.startsOn)}</Text>
           <Text className="mb-5 mt-1 text-center font-sans text-sm text-muted-foreground">
             {PLAN_STARTS_COPY.body(coach.user.name, weekDays.length)}
           </Text>

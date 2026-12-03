@@ -7,6 +7,7 @@ import { Button, Eyebrow } from '@/components/ui';
 import { PressableScale } from '@/components/motion';
 import { haptic } from '@/lib/haptics';
 import { DELETE_ACCOUNT_EFFECTS } from '@logbook/shared/client-copy';
+import { useAnnounce } from '@/lib/a11y';
 
 /** The typed phrase that arms the delete button. Exact, case-sensitive. */
 const CONFIRM_PHRASE = 'DELETE';
@@ -23,6 +24,7 @@ export function DeleteAccountSheet({ visible, onClose, role, onDeleted }: { visi
   const [confirmText, setConfirmText] = useState('');
   const [isDeleting, setIsDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  useAnnounce(error);
 
   useEffect(() => {
     if (!visible) return;
@@ -55,8 +57,8 @@ export function DeleteAccountSheet({ visible, onClose, role, onDeleted }: { visi
       <KeyboardAvoidingView className="flex-1 bg-background" behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View className="flex-1 px-5" style={{ paddingTop: 20, paddingBottom: insets.bottom + 16 }}>
           <View className="mb-1 flex-row items-center justify-between">
-            <Text className="font-sans-bold text-lg tracking-tight text-foreground">Delete your account</Text>
-            <Pressable onPress={onClose} hitSlop={12} disabled={isDeleting}>
+            <Text accessibilityRole="header" className="font-sans-bold text-lg tracking-tight text-foreground">Delete your account</Text>
+            <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" hitSlop={12} disabled={isDeleting}>
               <Feather name="x" size={20} color="#737373" />
             </Pressable>
           </View>
@@ -91,6 +93,7 @@ export function DeleteAccountSheet({ visible, onClose, role, onDeleted }: { visi
           <View className="mt-4">
             <Eyebrow className="mb-2">Your password</Eyebrow>
             <TextInput
+              accessibilityLabel="Your password"
               className="min-h-12 rounded-lg border border-input bg-background px-3.5 font-sans text-base text-foreground"
               value={password}
               onChangeText={setPassword}

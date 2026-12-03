@@ -160,10 +160,10 @@ export function ExerciseCard({
                   <View className="mt-2 flex-row items-center justify-between">
                     <Text className="font-mono text-xs text-muted-foreground">{flagNote.length}/200</Text>
                     <View className="flex-row items-center gap-4">
-                      <Pressable onPress={onToggleFlag} hitSlop={8} className="min-h-[44px] justify-center">
+                      <Pressable onPress={onToggleFlag} hitSlop={8} accessibilityRole="button" className="min-h-[44px] justify-center">
                         <Text className="font-sans text-sm text-muted-foreground">Remove flag</Text>
                       </Pressable>
-                      <Pressable onPress={onMessageCoach} hitSlop={8} className="min-h-[44px] justify-center">
+                      <Pressable onPress={onMessageCoach} hitSlop={8} accessibilityRole="button" className="min-h-[44px] justify-center">
                         <Text className="font-sans-medium text-sm text-primary">Message coach</Text>
                       </Pressable>
                     </View>
@@ -218,7 +218,7 @@ export function ExerciseCard({
           </View>
 
           {!isFlagged && !isReadOnly ? (
-            <Pressable onPress={onToggleFlag} hitSlop={8} className="flex-row items-center gap-1.5 py-2">
+            <Pressable onPress={onToggleFlag} hitSlop={8} accessibilityRole="button" className="flex-row items-center gap-1.5 py-2">
               <Feather name="flag" size={14} color="#737373" />
               <Eyebrow>Flag for coach</Eyebrow>
             </Pressable>

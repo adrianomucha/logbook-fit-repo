@@ -48,7 +48,7 @@ export function SessionCard({ workoutDay, coachName, state, completionPct = 0, i
     <View className="gap-6">
       <Card>
         <Eyebrow>{eyebrow}</Eyebrow>
-        <Text className="mt-2.5 font-sans-bold text-[26px] leading-[30px] text-foreground">{title}</Text>
+        <Text accessibilityRole="header" className="mt-2.5 font-sans-bold text-[26px] leading-[30px] text-foreground">{title}</Text>
         {subtitle || categories.length > 0 ? (
           <Text className="mt-1.5 font-sans text-[15px] text-muted-foreground">
             {subtitle ?? categories.join(' · ')}

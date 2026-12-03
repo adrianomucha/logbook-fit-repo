@@ -30,7 +30,7 @@ export function WelcomeAwaitingPlan({ clientName, coachName, onMessageCoach, has
     <View className="gap-5">
       <View className="pt-2">
         <Eyebrow className="mb-1.5">{WELCOME_COPY.eyebrow}</Eyebrow>
-        <Text className="font-sans-bold text-2xl tracking-tight text-foreground">{WELCOME_COPY.title(firstName)}</Text>
+        <Text accessibilityRole="header" className="font-sans-bold text-2xl tracking-tight text-foreground">{WELCOME_COPY.title(firstName)}</Text>
         <Text className="mt-1.5 font-sans text-sm leading-5 text-muted-foreground">{WELCOME_COPY.body(coachName)}</Text>
       </View>
 

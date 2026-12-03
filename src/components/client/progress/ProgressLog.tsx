@@ -96,7 +96,8 @@ function Entry({ entry, first }: { entry: LogEntry; first: boolean }) {
       </div>
       {entry.kind === 'coach' ? (
         <div className="min-w-0 flex-1 rounded-xl bg-muted px-3.5 py-3">
-          <p className="text-xs font-semibold text-muted-foreground">{entry.title}</p>
+          {/* foreground/70, not muted-foreground: on bg-muted that measures 4.34:1, under 4.5 */}
+          <p className="text-xs font-semibold text-foreground/70">{entry.title}</p>
           <p className="mt-1 text-sm leading-5 text-foreground whitespace-pre-line">{entry.note}</p>
         </div>
       ) : (

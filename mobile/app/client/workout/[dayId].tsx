@@ -33,6 +33,7 @@ import { buildFlagMessageContent } from '@logbook/shared/flag-message';
 import { workoutTitle } from '@logbook/shared/progress';
 import { parseSessionName } from '@logbook/shared/parse-session-name';
 import { AUTO_FINISHED_COPY } from '@logbook/shared/auto-finish';
+import { useAnnounce } from '@/lib/a11y';
 
 const FINISH_BAR_HEIGHT = 56 + 24;
 
@@ -64,6 +65,7 @@ export default function WorkoutScreen() {
     updateFlagNote,
     finishWorkout,
   } = useWorkoutExecution(dayId ?? null);
+  useAnnounce(saveError);
   const clockSec = useWorkoutClock({
     startedAt: completion?.startedAt,
     durationSec: completion?.durationSec,
@@ -258,7 +260,7 @@ export default function WorkoutScreen() {
             <Feather name="check" size={40} color="#1e2702" />
           </PopIn>
           <Eyebrow className="mb-1.5">Workout complete</Eyebrow>
-          <Text className="text-center font-sans-bold text-2xl tracking-tight text-foreground">{workoutTitle(day.name ?? 'Workout')}</Text>
+          <Text accessibilityRole="header" className="text-center font-sans-bold text-2xl tracking-tight text-foreground">{workoutTitle(day.name ?? 'Workout')}</Text>
         </View>
         <FadeInUp delay={80} className="mb-10 w-full max-w-xs flex-row gap-3">
           <View className="flex-1 items-center rounded-xl bg-muted/60 px-3 py-6">
@@ -278,7 +280,7 @@ export default function WorkoutScreen() {
             <EffortPicker onPick={(rating) => void rateEffort(rating)} disabled={isSavingRating} />
           </View>
         </FadeInUp>
-        <Pressable onPress={() => router.replace('/client')} disabled={isSavingRating} className="mt-8 min-h-[44px] justify-center px-4">
+        <Pressable onPress={() => router.replace('/client')} disabled={isSavingRating} accessibilityRole="button" className="mt-8 min-h-[44px] justify-center px-4">
           <Eyebrow>Skip for now</Eyebrow>
         </Pressable>
       </View>
@@ -329,7 +331,7 @@ export default function WorkoutScreen() {
           </View>
         </View>
         {eyebrow ? <Eyebrow>{eyebrow}</Eyebrow> : null}
-        <Text className="mt-1 font-sans-bold text-2xl leading-7 tracking-tight text-foreground">
+        <Text accessibilityRole="header" className="mt-1 font-sans-bold text-2xl leading-7 tracking-tight text-foreground">
           {stripDayPrefix(day.name ?? 'Workout')}
         </Text>
         <View
