@@ -355,3 +355,9 @@
 html:has([data-sticky-nav]) {
   scroll-padding-top: 4rem;
 }
+
+/* A heading that takes focus only to give a keyboard user a place to land
+   (after a dialog removed what opened it) is not a control: no ring */
+h1[tabindex="-1"]:focus {
+  outline: none;
+}
