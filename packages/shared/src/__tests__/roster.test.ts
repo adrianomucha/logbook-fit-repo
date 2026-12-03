@@ -120,4 +120,12 @@ describe('clientSignal', () => {
       rest: ['4-Week Strength Foundation', 'trained yesterday'],
     });
   });
+
+  it('counts calendar days, so last night is yesterday the next morning', () => {
+    const now = new Date(2026, 8, 30, 9, 0).getTime();
+    const lastNight = client({ lastWorkoutAt: new Date(2026, 8, 29, 20, 0).toISOString() });
+    expect(clientSignal(lastNight, now).rest).toContain('trained yesterday');
+    const earlyToday = client({ lastWorkoutAt: new Date(2026, 8, 30, 0, 30).toISOString() });
+    expect(clientSignal(earlyToday, now).rest).toContain('trained today');
+  });
 });

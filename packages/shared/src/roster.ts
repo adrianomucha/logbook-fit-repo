@@ -1,4 +1,4 @@
-import { startOfWeek } from 'date-fns';
+import { differenceInCalendarDays, startOfWeek } from 'date-fns';
 import type { DashboardClient } from './types/api';
 import { newPlanHint } from './urgency';
 import { CHECKIN_ACTION, CHECKIN_STATUS } from './coach-copy';
@@ -102,8 +102,13 @@ export function rosterSummary(clients: DashboardClient[], now: Date = new Date()
   return `${count} · ${trainedThisWeek(clients, now)} trained this week`;
 }
 
-function daysSince(iso: string, now: number): number {
-  return Math.floor((now - new Date(iso).getTime()) / (1000 * 60 * 60 * 24));
+/**
+ * Whole calendar days between a moment and now, on the viewer's clock: a
+ * workout at 8pm last night is "yesterday" at 9am, not "today" for being
+ * under 24 hours old.
+ */
+export function daysSince(iso: string | Date, now: number = Date.now()): number {
+  return Math.max(0, differenceInCalendarDays(now, new Date(iso)));
 }
 
 export type ClientSignal = { lead?: string; rest: string[] };
