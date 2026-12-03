@@ -348,3 +348,10 @@
     --tw-exit-scale: 1 !important;
   }
 }
+
+/* The coach nav is sticky (h-12). Without this, a control the keyboard
+   reaches while tabbing back up the page scrolls to the very top and sits
+   fully behind the nav (WCAG 2.4.11). 4rem clears it with room to spare. */
+html:has([data-sticky-nav]) {
+  scroll-padding-top: 4rem;
+}

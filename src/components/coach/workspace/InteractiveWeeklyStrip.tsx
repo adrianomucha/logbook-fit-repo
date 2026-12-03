@@ -310,6 +310,8 @@ function InteractiveDayRow({ day, flagCount, isExpanded, onClick }: InteractiveD
     <button
       onClick={onClick}
       disabled={!isClickable}
+      // The row opens the day's exercises in place: say whether it's open
+      aria-expanded={isClickable ? isExpanded : undefined}
       className={cn(
         'flex items-center gap-3 px-3 py-3 w-full text-start transition-[background-color,transform] duration-150 min-h-[52px]',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
