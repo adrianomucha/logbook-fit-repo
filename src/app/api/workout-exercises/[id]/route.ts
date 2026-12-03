@@ -3,7 +3,7 @@ import { withCoach } from "@/lib/middleware/withAuth";
 import prisma from "@/lib/prisma";
 import { markPlanEdited } from "@/lib/plan-edits";
 import { verifyCoachOwnership } from "@/lib/scoping";
-import { REPLACE_EXERCISE } from "@logbook/shared/coach-copy";
+import { REMOVE_EXERCISE, REPLACE_EXERCISE } from "@logbook/shared/coach-copy";
 import { Session } from "next-auth";
 import { parseBody } from "@/lib/validations/parseBody";
 import { updateWorkoutExerciseSchema } from "@/lib/validations/schemas";
@@ -34,6 +34,15 @@ async function verifyWorkoutExerciseOwnership(
     return null;
   }
   return we;
+}
+
+/** Whether the client has ticked a set or raised a flag on this row. */
+async function hasClientHistory(workoutExerciseId: string) {
+  const [loggedSets, flags] = await Promise.all([
+    prisma.setCompletion.count({ where: { workoutExerciseId, completed: true } }),
+    prisma.exerciseFlag.count({ where: { workoutExerciseId } }),
+  ]);
+  return loggedSets > 0 || flags > 0;
 }
 
 /**
@@ -67,11 +76,7 @@ export const PUT = withCoach(
       if (!owned) {
         return NextResponse.json({ error: "Exercise not found" }, { status: 404 });
       }
-      const [loggedSets, flags] = await Promise.all([
-        prisma.setCompletion.count({ where: { workoutExerciseId: weId, completed: true } }),
-        prisma.exerciseFlag.count({ where: { workoutExerciseId: weId } }),
-      ]);
-      if (loggedSets > 0 || flags > 0) {
+      if (await hasClientHistory(weId)) {
         return NextResponse.json({ error: REPLACE_EXERCISE.logged, code: "EXERCISE_LOGGED" }, { status: 409 });
       }
     }
@@ -105,7 +110,9 @@ export const PUT = withCoach(
 
 /**
  * DELETE /api/workout-exercises/[id]
- * Removes a workout exercise from a day.
+ * Removes a workout exercise from a day, unless the client has trained it:
+ * their sets and flags cascade with the row, so removing it would erase
+ * work they logged.
  */
 export const DELETE = withCoach(
   async (
@@ -118,6 +125,10 @@ export const DELETE = withCoach(
     const we = await verifyWorkoutExerciseOwnership(weId, coachProfileId);
     if (!we) {
       return NextResponse.json({ error: "Workout exercise not found" }, { status: 404 });
+    }
+
+    if (await hasClientHistory(weId)) {
+      return NextResponse.json({ error: REMOVE_EXERCISE.logged, code: "EXERCISE_LOGGED" }, { status: 409 });
     }
 
     await prisma.workoutExercise.delete({

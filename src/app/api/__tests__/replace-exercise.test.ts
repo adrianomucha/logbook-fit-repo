@@ -1,10 +1,11 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { REPLACE_EXERCISE } from "@logbook/shared/coach-copy";
+import { REMOVE_EXERCISE, REPLACE_EXERCISE } from "@logbook/shared/coach-copy";
 
-const { getSession, weFindUnique, weUpdate, exerciseCount, setCount, flagCount, planUpdateMany } = vi.hoisted(() => ({
+const { getSession, weFindUnique, weUpdate, weDelete, exerciseCount, setCount, flagCount, planUpdateMany } = vi.hoisted(() => ({
   getSession: vi.fn(),
   weFindUnique: vi.fn(),
   weUpdate: vi.fn(),
+  weDelete: vi.fn(),
   exerciseCount: vi.fn(),
   setCount: vi.fn(),
   flagCount: vi.fn(),
@@ -18,7 +19,7 @@ vi.mock("@/lib/scoping", async (orig) => ({
 }));
 vi.mock("@/lib/prisma", () => ({
   default: {
-    workoutExercise: { findUnique: weFindUnique, update: weUpdate },
+    workoutExercise: { findUnique: weFindUnique, update: weUpdate, delete: weDelete },
     exercise: { count: exerciseCount },
     setCompletion: { count: setCount },
     exerciseFlag: { count: flagCount },
@@ -26,7 +27,7 @@ vi.mock("@/lib/prisma", () => ({
   },
 }));
 
-import { PUT as updateWorkoutExercise } from "../workout-exercises/[id]/route";
+import { PUT as updateWorkoutExercise, DELETE as removeWorkoutExercise } from "../workout-exercises/[id]/route";
 
 const NEW_EXERCISE = "3f2b8c1e-7a4d-4e9b-9c55-0d6a1b2c3d4e";
 const params = (id: string) => ({ params: Promise.resolve({ id }) });
@@ -93,5 +94,31 @@ describe("PUT /api/workout-exercises/[id]: replacing the exercise", () => {
     expect(res.status).toBe(400);
     expect(exerciseCount).not.toHaveBeenCalled();
     expect(weUpdate).not.toHaveBeenCalled();
+  });
+});
+
+describe("DELETE /api/workout-exercises/[id]: removing the exercise", () => {
+  const del = () => new Request("http://x", { method: "DELETE" });
+
+  it("removes a row nobody has trained", async () => {
+    const res = await removeWorkoutExercise(del(), params("we-1"));
+    expect(res.status).toBe(200);
+    expect(weDelete).toHaveBeenCalledWith({ where: { id: "we-1" } });
+    expect(planUpdateMany).toHaveBeenCalledWith({ where: { id: "plan-1" }, data: { editedAt: expect.any(Date) } });
+  });
+
+  it("refuses once the client has logged sets on the row, and says why", async () => {
+    setCount.mockResolvedValue(3);
+    const res = await removeWorkoutExercise(del(), params("we-1"));
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({ error: REMOVE_EXERCISE.logged, code: "EXERCISE_LOGGED" });
+    expect(weDelete).not.toHaveBeenCalled();
+  });
+
+  it("refuses when the client flagged the exercise, even with no sets ticked", async () => {
+    flagCount.mockResolvedValue(1);
+    const res = await removeWorkoutExercise(del(), params("we-1"));
+    expect(res.status).toBe(409);
+    expect(weDelete).not.toHaveBeenCalled();
   });
 });

@@ -272,7 +272,9 @@ export function PlanEditorDrawer({
       });
     } catch (err) {
       console.error('Failed to delete exercise:', err);
-      toast.error(PLAN_SAVE_ERROR.removeExercise);
+      toast.error(
+        err instanceof ApiError && err.status === 409 ? err.message : PLAN_SAVE_ERROR.removeExercise
+      );
       return false;
     } finally {
       setIsSaving(false);

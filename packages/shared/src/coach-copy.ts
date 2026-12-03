@@ -122,3 +122,10 @@ export const REPLACE_EXERCISE = {
     "This exercise already has logged sets on this day, so it can't be swapped: their history would change. Edit a day they haven't trained yet, or add the new exercise alongside.",
   failed: "The exercise wasn't replaced. Check your connection and try again.",
 } as const;
+
+/** Taking an exercise off a day ("Remove exercise" in the builder). */
+export const REMOVE_EXERCISE = {
+  /** The server's refusal once the client has trained that row */
+  logged:
+    "This exercise already has logged sets on this day, so it can't be removed: their history would go with it. Remove it from the days they haven't trained yet.",
+} as const;
