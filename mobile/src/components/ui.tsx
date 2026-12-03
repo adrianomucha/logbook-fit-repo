@@ -4,6 +4,7 @@ import type { StateArtId } from '@logbook/shared/state-art';
 import { Feather } from '@expo/vector-icons';
 import { FadeInUp, PressableScale } from './motion';
 import { StateArt } from './StateArt';
+import { useAnnounce } from '@/lib/a11y';
 
 /** Mono, uppercase, tracked: the brand's eyebrow/label voice. */
 export function Eyebrow({ children, className = '' }: { children: ReactNode; className?: string }) {
@@ -120,6 +121,7 @@ export function EmptyState({
  * icon, fading up into place, not a bare red line.
  */
 export function FormError({ children }: { children: ReactNode }) {
+  useAnnounce(typeof children === 'string' ? children : null);
   return (
     <FadeInUp>
       <View accessibilityRole="alert" className="flex-row items-start gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-3.5">

@@ -26,6 +26,7 @@ import { DURATION } from '@logbook/shared/motion';
 import { FormError } from '@/components/ui';
 import { EASE_OUT, FadeInUp, PressableScale } from '@/components/motion';
 import { haptic } from '@/lib/haptics';
+import { useAnnounce } from '@/lib/a11y';
 
 /**
  * The settings panes: the web's components/settings/sections.tsx for the
@@ -59,7 +60,7 @@ function SectionHeader({ section }: { section: SettingsSectionId }) {
   const description = descriptions.client;
   return (
     <View className="mb-5">
-      <Text className="font-sans-bold text-lg tracking-tight text-foreground">{title}</Text>
+      <Text accessibilityRole="header" className="font-sans-bold text-lg tracking-tight text-foreground">{title}</Text>
       <Text className="mt-0.5 font-sans text-sm text-muted-foreground">{description}</Text>
       <View className="mt-4 h-px bg-border" />
     </View>
@@ -101,6 +102,7 @@ function useFlash(): [string | null, (message: string) => void] {
 }
 
 function Flash({ message }: { message: string | null }) {
+  useAnnounce(message);
   // The last message stays in place while the line fades out; without it the
   // text would vanish the moment `message` clears and there would be nothing
   // left to fade.
@@ -262,7 +264,7 @@ export function ProfileSection() {
           <View className="flex-row items-baseline justify-between gap-2">
             <FieldHint>JPG, PNG, or WebP, up to 4MB.</FieldHint>
             {avatarUrl ? (
-              <Pressable onPress={() => void handlePhotoRemove()} disabled={isPhotoBusy} hitSlop={8} className="min-h-[32px] justify-center active:opacity-60">
+              <Pressable onPress={() => void handlePhotoRemove()} disabled={isPhotoBusy} hitSlop={8} accessibilityRole="button" className="min-h-[32px] justify-center active:opacity-60">
                 <Text className="font-sans text-xs text-muted-foreground">Remove photo</Text>
               </Pressable>
             ) : null}

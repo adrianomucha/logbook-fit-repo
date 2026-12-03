@@ -16,6 +16,7 @@ import {
 } from '@/components/settings/sections';
 import { HOME_TAB } from '@logbook/shared/client-copy';
 import { haptic } from '@/lib/haptics';
+import { useAnnounce } from '@/lib/a11y';
 
 /**
  * The client's settings: the web's /client/settings: one column under the
@@ -26,6 +27,7 @@ export default function SettingsScreen() {
   const router = useRouter();
   const { section: requested } = useLocalSearchParams<{ section?: string }>();
   const { user, error, isLoading, refresh } = useCurrentUser();
+  useAnnounce(error && !user ? `${SETTINGS_LOAD_ERROR_COPY.title} ${SETTINGS_LOAD_ERROR_COPY.tail}` : null);
   // Old ?section=password / =notifications links land on the tab that now holds them
   const [section, setSection] = useState<SettingsSectionId>(resolveSettingsSection(requested));
 
@@ -54,7 +56,7 @@ export default function SettingsScreen() {
                 <Feather name="chevron-left" size={14} color="#737373" />
                 <Text className="font-mono-medium text-[11px] uppercase tracking-[1.3px] text-muted-foreground">{HOME_TAB}</Text>
               </Pressable>
-              <Text className="font-sans-bold text-2xl tracking-tight text-foreground">Settings</Text>
+              <Text accessibilityRole="header" className="font-sans-bold text-2xl tracking-tight text-foreground">Settings</Text>
             </View>
 
             {/* Section tabs: brand underline, matching the nav's own tabs.

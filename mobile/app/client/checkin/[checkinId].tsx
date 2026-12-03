@@ -12,6 +12,7 @@ import { ChoiceGrid, type Choice } from '@/components/checkin/ChoiceGrid';
 import { BACK_HOME, CHECKIN_ALREADY_SENT, CHECKIN_EXPIRED, CHECKIN_LOAD_ERROR, CHECKIN_NOT_FOUND, checkInReplyNote } from '@logbook/shared/client-copy';
 import { PressableScale } from '@/components/motion';
 import { haptic } from '@/lib/haptics';
+import { useAnnounce } from '@/lib/a11y';
 
 const EFFORT_OPTIONS: Choice[] = [
   { value: 'EASY', label: 'Too Easy', emoji: '😴', tone: 'success' },
@@ -39,7 +40,7 @@ function Terminal({ icon, tone, title, body, onBack, onRetry }: { icon: 'alert-t
         ) : (
           <Feather name={icon} size={40} color="#a3a3a3" />
         )}
-        <Text className="mt-4 font-sans-bold text-lg tracking-tight text-foreground">{title}</Text>
+        <Text accessibilityRole="header" className="mt-4 font-sans-bold text-lg tracking-tight text-foreground">{title}</Text>
         <Text className="mb-5 mt-1.5 text-center font-sans text-sm text-muted-foreground">{body}</Text>
         {onRetry ? (
           <Button variant="primary" className="mb-2 min-h-11 px-6" onPress={onRetry}>
@@ -145,6 +146,8 @@ export default function CheckInScreen() {
   const [clientFeeling, setClientFeeling] = useState<string | null>(null);
   const [painBlockers, setPainBlockers] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
+  // The first problem, said aloud: the errors sit under their questions, out of VoiceOver's way
+  useAnnounce(Object.values(errors).find(Boolean));
   const [showSuccess, setShowSuccess] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -234,11 +237,11 @@ export default function CheckInScreen() {
       >
         <View className="gap-8">
           <View className="py-4">
-            <Pressable onPress={goHome} hitSlop={8} className="mb-3 self-start">
+            <Pressable onPress={goHome} hitSlop={8} accessibilityRole="button" accessibilityLabel="Back" className="mb-3 self-start">
               <Text className="font-mono-medium text-[11px] uppercase tracking-[1.6px] text-muted-foreground">← Back</Text>
             </Pressable>
             <Eyebrow className="mb-1">Check-in</Eyebrow>
-            <Text className="font-sans-bold text-2xl tracking-tight text-foreground">Time to check in</Text>
+            <Text accessibilityRole="header" className="font-sans-bold text-2xl tracking-tight text-foreground">Time to check in</Text>
           </View>
 
           <View>
@@ -274,6 +277,7 @@ export default function CheckInScreen() {
           <View>
             <Text className="mb-3 font-mono-medium text-[11px] uppercase tracking-[1.6px] text-muted-foreground">Anything else for your coach?</Text>
             <TextInput
+              accessibilityLabel="Anything else for your coach?"
               className="min-h-[88px] rounded-md border border-input bg-background px-3 py-2 font-sans text-base text-foreground"
               placeholder="Right knee twinged on squats Wednesday"
               placeholderTextColor="#737373"

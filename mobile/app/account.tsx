@@ -55,7 +55,7 @@ export default function AccountScreen() {
       <View className="flex-row items-center gap-3 px-5 pb-6">
         <UserAvatar name={name || email} avatarUrl={user?.avatarUrl} size={48} textSize={16} />
         <View className="flex-1">
-          <Text className="font-sans-bold text-lg tracking-tight text-foreground" numberOfLines={1}>{name || 'Account'}</Text>
+          <Text accessibilityRole="header" className="font-sans-bold text-lg tracking-tight text-foreground" numberOfLines={1}>{name || 'Account'}</Text>
           {email ? <Text className="font-sans text-sm text-muted-foreground" numberOfLines={1}>{email}</Text> : null}
         </View>
       </View>

@@ -72,7 +72,7 @@ export default function ProgressScreen() {
     >
       <View className="py-4">
         <Eyebrow className="mb-1">Your training</Eyebrow>
-        <Text className="font-sans-bold text-2xl tracking-tight text-foreground">Progress</Text>
+        <Text accessibilityRole="header" className="font-sans-bold text-2xl tracking-tight text-foreground">Progress</Text>
       </View>
 
       {!planDetail && !completions.some((c) => c.status === 'COMPLETED') ? (

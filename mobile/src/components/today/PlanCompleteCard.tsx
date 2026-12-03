@@ -39,7 +39,7 @@ export function PlanCompleteCard({ plan, completions, coachName, onMessageCoach,
           <Eyebrow>
             Plan complete · {weekCount} {weekCount === 1 ? 'week' : 'weeks'}
           </Eyebrow>
-          <Text className="mt-2.5 font-sans-bold text-[26px] leading-[30px] tracking-tight text-foreground">{plan.name}</Text>
+          <Text accessibilityRole="header" className="mt-2.5 font-sans-bold text-[26px] leading-[30px] tracking-tight text-foreground">{plan.name}</Text>
         </View>
         <PopIn className="h-11 w-11 items-center justify-center rounded-full bg-brand">
           <Feather name="flag" size={20} color="#1e2702" />

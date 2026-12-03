@@ -5,6 +5,7 @@ import { formatClock } from '@logbook/shared/set-timer';
 import { formatDuration } from '@logbook/shared/reps';
 import { useSetTimer } from '@/hooks/useSetTimer';
 import { PressableScale } from '@/components/motion';
+import { useAnnounce } from '@/lib/a11y';
 
 interface SetTimerProps {
   setNumber: number;
@@ -63,6 +64,8 @@ export function SetTimer({ setNumber, targetSeconds, onFinish, onStop }: SetTime
       onFinish(seconds);
     },
   });
+  // The buzzer for VoiceOver: the clock's live region only reaches Android
+  useAnnounce(timer.status === 'done' ? `Set ${setNumber} timer done` : null);
 
   if (timer.status === 'idle') {
     return (

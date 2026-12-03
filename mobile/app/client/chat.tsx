@@ -55,7 +55,7 @@ export default function ChatScreen() {
             </View>
             <View className="flex-1">
               <Text className="mb-0.5 font-mono text-[10px] uppercase tracking-[1.6px] text-muted-foreground">Your coach</Text>
-              <Text className="font-sans-bold text-xl leading-6 tracking-tight text-foreground" numberOfLines={1}>{coachName}</Text>
+              <Text accessibilityRole="header" className="font-sans-bold text-xl leading-6 tracking-tight text-foreground" numberOfLines={1}>{coachName}</Text>
             </View>
             <NotificationToggle />
           </View>
