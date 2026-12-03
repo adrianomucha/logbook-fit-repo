@@ -51,6 +51,14 @@ describe('buildLibraryRows', () => {
     expect(exerciseNameKey('Barbell Row')).toBe(exerciseNameKey('Barbell Rows'));
     expect(exerciseNameKey('Overhead Press')).not.toBe(exerciseNameKey('Overhead Pres'));
     expect(exerciseNameKey('Leg Press')).not.toBe(exerciseNameKey('Leg Curl'));
+    // Plurals that take more than an "s"
+    expect(exerciseNameKey('bench presses')).toBe(exerciseNameKey('Bench Press'));
+    expect(exerciseNameKey('Zercher Carries')).toBe(exerciseNameKey('Zercher Carry'));
+    expect(exerciseNameKey('Crunches')).toBe(exerciseNameKey('Crunch'));
+    expect(exerciseNameKey('Sled Pushes')).toBe(exerciseNameKey('Sled Push'));
+    expect(exerciseNameKey('Box Jumps')).toBe(exerciseNameKey('Boxes Jump'));
+    expect(exerciseNameKey('Lateral Raises')).toBe(exerciseNameKey('Lateral Raise'));
+    expect(exerciseNameKey('Lunges')).toBe(exerciseNameKey('Lunge'));
     const rows = buildLibraryRows([own({ id: 'x', name: 'Deadlifts' })], starters);
     expect(rows.map((r) => r.name)).toEqual(['Deadlifts', 'Barbell Bench Press']);
     expect(rows[0]).toMatchObject({ ownId: 'x', category: 'back' });
