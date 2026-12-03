@@ -265,11 +265,14 @@ export function ChatView({
 
       <View className="border-t border-border/50 px-4 py-2.5">
         {sendError ? <Text className="mb-1.5 font-sans text-xs text-destructive-text">{sendError}</Text> : null}
-        <View className="flex-row items-center gap-2">
-          <View className="min-h-[44px] flex-1 justify-center rounded-full bg-muted/40 px-4">
+        <View className="flex-row items-end gap-2">
+          <View className="min-h-[44px] flex-1 justify-center rounded-[22px] bg-muted/40 px-4">
+            {/* Wraps and grows like the web composer; return still sends */}
             <TextInput
               ref={inputRef}
-              className="py-2.5 font-sans text-base text-foreground"
+              multiline
+              submitBehavior="submit"
+              className="max-h-[132px] py-2.5 font-sans text-base text-foreground"
               placeholder={`Message ${peerFirst}...`}
               placeholderTextColor="#737373"
               value={draft}
@@ -277,7 +280,6 @@ export function ChatView({
               maxLength={MAX_MESSAGE_LENGTH}
               returnKeyType="send"
               onSubmitEditing={send}
-              blurOnSubmit={false}
               accessibilityLabel={`Message to ${peerName}`}
             />
           </View>
@@ -286,7 +288,7 @@ export function ChatView({
             disabled={!hasInput}
             accessibilityRole="button"
             accessibilityLabel="Send message"
-            className={`h-10 w-10 items-center justify-center rounded-full ${hasInput ? 'bg-brand active:opacity-80' : 'bg-muted/40'}`}
+            className={`mb-0.5 h-10 w-10 items-center justify-center rounded-full ${hasInput ? 'bg-brand active:opacity-80' : 'bg-muted/40'}`}
             style={{ transform: [{ scale: hasInput ? 1 : 0.9 }] }}
           >
             <Feather name="send" size={16} color={hasInput ? '#1e2702' : '#c4c4c4'} />
