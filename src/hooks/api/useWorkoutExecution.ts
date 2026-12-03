@@ -310,6 +310,14 @@ export function useWorkoutExecution(dayId: string | null) {
     [isReadOnly, data, mutate, enqueueSetWrite]
   );
 
+  // Debounce timers and latest unsaved note text, one per exercise. Saving
+  // per keystroke hammers the API and lets out-of-order responses persist a
+  // truncated note; the text ref lets unmount flush what's still pending.
+  const noteDebounceRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(
+    new Map()
+  );
+  const pendingNotesRef = useRef<Map<string, string>>(new Map());
+
   /** Flag/update an exercise */
   const flagExercise = useCallback(
     async (workoutExerciseId: string, note?: string) => {
@@ -374,6 +382,11 @@ export function useWorkoutExecution(dayId: string | null) {
   const unflagExercise = useCallback(
     async (workoutExerciseId: string) => {
       if (isReadOnly) return;
+      // A note still waiting to be saved would put the flag straight back
+      const pendingNoteTimer = noteDebounceRef.current.get(workoutExerciseId);
+      if (pendingNoteTimer) clearTimeout(pendingNoteTimer);
+      noteDebounceRef.current.delete(workoutExerciseId);
+      pendingNotesRef.current.delete(workoutExerciseId);
 
       mutate(
         (prev) => {
@@ -424,13 +437,6 @@ export function useWorkoutExecution(dayId: string | null) {
     [data, flagExercise, unflagExercise]
   );
 
-  // Debounce timers and latest unsaved note text, one per exercise. Saving
-  // per keystroke hammers the API and lets out-of-order responses persist a
-  // truncated note; the text ref lets unmount flush what's still pending.
-  const noteDebounceRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(
-    new Map()
-  );
-  const pendingNotesRef = useRef<Map<string, string>>(new Map());
   const flagExerciseRef = useRef<(id: string, note?: string) => Promise<void>>();
   useEffect(() => {
     flagExerciseRef.current = flagExercise;
