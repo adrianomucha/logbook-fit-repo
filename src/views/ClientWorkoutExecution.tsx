@@ -21,8 +21,7 @@ import { WORKOUT_LOAD_ERROR_COPY, WORKOUT_NOT_FOUND_COPY } from '@logbook/shared
 import { StateView } from '@/components/states/StateView';
 import { format } from 'date-fns';
 import { buildFlagMessageContent } from '@logbook/shared/flag-message';
-import { getLoggedSetsCount, NOTHING_LOGGED_COPY } from '@logbook/shared/workout-execution';
-import { formatWeight } from '@logbook/shared/weight-units';
+import { formatExercisePrescription, getLoggedSetsCount, NOTHING_LOGGED_COPY } from '@logbook/shared/workout-execution';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useWorkoutClock } from '@/hooks/useWorkoutClock';
 import { EffortPicker } from '@/components/client/EffortPicker';
@@ -166,14 +165,8 @@ export function ClientWorkoutExecution() {
 
       const setsCompleted = getCompletedSetsCount(messageSheetExercise);
 
-      // Build prescription text
-      const parts: string[] = [`${messageSheetExercise.sets}x`];
-      if (messageSheetExercise.reps) parts.push(messageSheetExercise.reps);
-      // In the sender's unit, labelled — the text is frozen once sent
-      if (messageSheetExercise.weight) {
-        parts.push(`@ ${formatWeight(messageSheetExercise.weight, weightUnit)}`);
-      }
-      const prescription = parts.join(' ');
+      // In the sender's unit, labelled: the text is frozen once sent
+      const prescription = formatExercisePrescription(messageSheetExercise, weightUnit);
 
       // Exercise context travels inside the message text so the coach sees it
       // in any chat surface; the reference ids link it to the workout data
