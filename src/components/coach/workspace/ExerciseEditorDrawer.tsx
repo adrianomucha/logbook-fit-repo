@@ -52,6 +52,10 @@ interface ExerciseEditorContentProps {
   dayName?: string | null;
 }
 
+// The plan API's limits (addWorkoutExerciseSchema)
+const MAX_SETS = 20;
+const MAX_REST_SECONDS = 600;
+
 /**
  * Exercise editor content — renders inline (no Sheet wrapper).
  * Used inside PlanEditorDrawer as a view swap.
@@ -203,10 +207,12 @@ export function ExerciseEditorContent({
       id: exercise?.id || `ex-${Date.now()}`,
       name: name.trim(),
       trackingType,
-      sets: Math.max(1, parseInt(sets) || 3),
+      // The inputs' max only limits the stepper, not typing: keep to what the
+      // server accepts so "25 sets" saves as 20 and doesn't fail outright
+      sets: Math.min(MAX_SETS, Math.max(1, parseInt(sets) || 3)),
       reps,
       weight: savedWeight,
-      restSeconds: restSeconds ? Math.max(0, parseInt(restSeconds)) : undefined,
+      restSeconds: restSeconds ? Math.min(MAX_REST_SECONDS, Math.max(0, parseInt(restSeconds))) : undefined,
       notes: notes.trim() || undefined,
       supersetWithPrevious: previousExerciseName ? supersetWithPrevious : false,
     };
@@ -482,7 +488,7 @@ export function ExerciseEditorContent({
                   value={sets}
                   onChange={(e) => setSets(e.target.value)}
                   min={1}
-                  max={20}
+                  max={MAX_SETS}
                   className={numberInput}
                 />
               </FieldShell>
@@ -542,7 +548,7 @@ export function ExerciseEditorContent({
                     onChange={(e) => setRestSeconds(e.target.value)}
                     placeholder="60"
                     min={0}
-                    max={600}
+                    max={MAX_REST_SECONDS}
                     aria-label="Rest in seconds"
                     className={cn(numberInput, 'pr-10')}
                   />
