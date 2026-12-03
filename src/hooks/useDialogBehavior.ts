@@ -112,7 +112,18 @@ export function useDialogBehavior({
       document.removeEventListener('keydown', handleKeyDown);
       document.removeEventListener('focusin', handleFocusIn);
       document.body.style.overflow = previousOverflow;
-      if (previouslyFocusedRef.current?.isConnected) previouslyFocusedRef.current.focus();
+      if (previouslyFocusedRef.current?.isConnected) {
+        previouslyFocusedRef.current.focus();
+      } else {
+        // The dialog removed what opened it (a deleted plan's menu, the
+        // sample strip's "Remove sample"): land on the page's heading rather
+        // than back at the top of the document
+        const heading = document.querySelector<HTMLElement>('main h1');
+        if (heading) {
+          heading.tabIndex = -1;
+          heading.focus({ preventScroll: true });
+        }
+      }
     };
   }, [isOpen]);
 

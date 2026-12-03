@@ -76,6 +76,12 @@ export function PlanEditorDrawer({
   // Prevent double-submit on async operations
   const [isSaving, setIsSaving] = useState(false);
 
+  // The editor opens from a plan row or a menu item, never from a Radix
+  // trigger, and Radix then sends focus to the top of the page on close.
+  // Remember what opened it and go back there; for a menu item (gone by
+  // then) that's the button the menu hangs off.
+  const returnFocusRef = useRef<HTMLElement | null>(null);
+
   // Clamp week index to valid range
   const clampedWeek = plan ? Math.min(selectedWeek, Math.max(0, plan.weeks.length - 1)) : 0;
   const currentWeek = plan?.weeks[clampedWeek];
@@ -359,17 +365,33 @@ export function PlanEditorDrawer({
       if (!o) closeExerciseEditor();
       onOpenChange(o);
     }}>
-      <SheetContent side="right" className="w-full sm:max-w-[880px] p-0 gap-0 flex flex-col pb-[env(safe-area-inset-bottom)] overflow-visible [&>button[data-radix-collection-item]]:hidden [&>.absolute]:hidden">
+      <SheetContent
+        onOpenAutoFocus={() => {
+          const active = document.activeElement as HTMLElement | null;
+          const menu = active?.closest<HTMLElement>('[role="menu"]');
+          returnFocusRef.current = menu?.id
+            ? document.querySelector<HTMLElement>(`[aria-controls="${menu.id}"]`)
+            : active;
+        }}
+        onCloseAutoFocus={(e) => {
+          const el = returnFocusRef.current;
+          if (el?.isConnected) {
+            e.preventDefault();
+            el.focus();
+          }
+        }}
+        side="right" className="w-full sm:max-w-[880px] p-0 gap-0 flex flex-col pb-[env(safe-area-inset-bottom)] overflow-visible [&>button[data-radix-collection-item]]:hidden [&>.absolute]:hidden">
         {/* Loading state: skeleton */}
         {isLoading && !plan && (
           <>
             <div className="p-4 border-b space-y-3">
               <SheetHeader>
                 <SheetTitle className="flex items-center gap-2.5">
+                  <span className="sr-only">Loading plan</span>
                   <div className="w-8 h-8 rounded-lg bg-muted animate-pulse" />
                   <div className="h-6 w-40 rounded-md bg-muted animate-pulse" />
                 </SheetTitle>
-                <SheetDescription className="sr-only">Loading plan</SheetDescription>
+                <SheetDescription className="sr-only">Plan editor</SheetDescription>
               </SheetHeader>
               <div className="h-10 rounded-xl bg-muted animate-pulse" />
               <div className="flex gap-1.5">
