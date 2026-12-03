@@ -228,7 +228,7 @@ export function ExerciseCard({
                     weightUnit={weightUnit}
                     actualReps={sc?.actualReps ?? null}
                     actualWeight={sc?.actualWeight ?? null}
-                    carriedWeight={carriedWeight(exercise.setCompletions, setNumber)}
+                    carriedWeight={isReadOnly ? null : carriedWeight(exercise.setCompletions, setNumber)}
                     previous={exercise.lastPerformance ? formatLastCompact(exercise.lastPerformance, isTime, weightUnit) : undefined}
                     completed={!!sc?.completed}
                     onToggle={() => toggleSet(setNumber)}
