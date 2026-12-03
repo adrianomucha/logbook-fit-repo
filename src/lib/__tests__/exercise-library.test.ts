@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { buildLibraryRows, filterLibraryRows, type ExerciseTemplate, type OwnExercise } from '../exercise-library';
+import { buildLibraryRows, exerciseNameKey, exerciseLibrary, filterLibraryRows, type ExerciseTemplate, type OwnExercise } from '../exercise-library';
+import { QUICK_START_EXERCISES } from '../quick-start-exercises';
 
 const starters: ExerciseTemplate[] = [
   { id: 'bench-press', name: 'Barbell Bench Press', category: 'chest', equipment: 'Barbell', defaultSets: 4, defaultReps: '8-10' },
@@ -43,6 +44,22 @@ describe('buildLibraryRows', () => {
       starters
     );
     expect(row).toMatchObject({ category: 'full body', trackingType: 'TIME', defaultReps: '1m 30s' });
+  });
+
+  it('treats a plural or a hyphen as the same exercise', () => {
+    expect(exerciseNameKey('Pull-Up')).toBe(exerciseNameKey('Pull-ups'));
+    expect(exerciseNameKey('Barbell Row')).toBe(exerciseNameKey('Barbell Rows'));
+    expect(exerciseNameKey('Overhead Press')).not.toBe(exerciseNameKey('Overhead Pres'));
+    expect(exerciseNameKey('Leg Press')).not.toBe(exerciseNameKey('Leg Curl'));
+    const rows = buildLibraryRows([own({ id: 'x', name: 'Deadlifts' })], starters);
+    expect(rows.map((r) => r.name)).toEqual(['Deadlifts', 'Barbell Bench Press']);
+    expect(rows[0]).toMatchObject({ ownId: 'x', category: 'back' });
+  });
+
+  it('shows a brand-new coach no exercise twice', () => {
+    const fresh = QUICK_START_EXERCISES.map((ex, i) => own({ id: `q${i}`, name: ex.name }));
+    const keys = buildLibraryRows(fresh, exerciseLibrary).map((r) => exerciseNameKey(r.name));
+    expect(new Set(keys).size).toBe(keys.length);
   });
 
   it('gives every row a unique key', () => {

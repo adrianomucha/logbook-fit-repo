@@ -97,6 +97,8 @@ export interface PastClient {
   joinedAt: string;
   endedAt: string | null;
   endedBy: 'COACH' | 'CLIENT' | null;
+  /** The client has since deleted their account, so they cannot come back */
+  deleted?: boolean;
 }
 
 // GET /api/coach/clients/[id]/archive

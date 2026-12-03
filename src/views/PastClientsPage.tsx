@@ -52,12 +52,16 @@ function PastClientRow({
             leftThemselves,
             client.endedAt ? format(new Date(client.endedAt), 'MMM d, yyyy') : null
           )}
-          {leftThemselves ? ` · ${PAST_CLIENT.canRejoin}` : ''}
+          {client.deleted
+            ? ` · ${PAST_CLIENT.accountDeleted}`
+            : leftThemselves
+              ? ` · ${PAST_CLIENT.canRejoin}`
+              : ''}
         </p>
       </div>
       <ChevronRight className="w-4 h-4 shrink-0 text-muted-foreground/60 transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden="true" />
       </button>
-      {!leftThemselves && (
+      {!leftThemselves && !client.deleted && (
         <Button
           size="sm"
           variant="outline"

@@ -9,6 +9,7 @@ import { usePastClients } from '@/hooks/api/useCoachClients';
 import { Search } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { NO_MATCH_COPY } from '@logbook/shared/state-copy';
+import { PAST_CLIENT } from '@logbook/shared/coach-copy';
 import { StateView } from '@/components/states/StateView';
 import {
   ROSTER_COPY,
@@ -262,7 +263,7 @@ export function ClientRoster({ clients }: ClientRosterProps) {
             onClick={() => router.push('/coach/clients/past')}
             className="text-xs text-muted-foreground/70 hover:text-foreground transition-colors tap-target antialiased"
           >
-            Past clients ({pastClients.length})
+            {PAST_CLIENT.listLink(pastClients.length)}
           </button>
         </div>
       )}

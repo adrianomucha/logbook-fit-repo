@@ -23,7 +23,7 @@ export const GET = withCoach(
           client: {
             include: {
               user: {
-                select: { id: true, name: true, email: true, avatarUrl: true },
+                select: { id: true, name: true, email: true, avatarUrl: true, deletedAt: true },
               },
             },
           },
@@ -32,13 +32,17 @@ export const GET = withCoach(
       });
 
       return NextResponse.json(
-        ended.map((rel) => ({
-          clientProfileId: rel.client.id,
-          user: rel.client.user,
-          joinedAt: rel.createdAt,
-          endedAt: rel.endedAt,
-          endedBy: rel.endedBy,
-        }))
+        ended.map(({ client, ...rel }) => {
+          const { deletedAt, ...user } = client.user;
+          return {
+            clientProfileId: client.id,
+            user,
+            deleted: deletedAt !== null,
+            joinedAt: rel.createdAt,
+            endedAt: rel.endedAt,
+            endedBy: rel.endedBy,
+          };
+        })
       );
     }
 
