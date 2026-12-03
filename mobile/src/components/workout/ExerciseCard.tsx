@@ -214,8 +214,10 @@ export function ExerciseCard({
               return (
                 <View
                   // weightUnit re-seeds the inputs if the unit resolves after
-                  // first paint: the cell text must match how it's read back
-                  key={`${setNumber}-${exercise.setCompletions.length === 0 ? 'fresh' : 'logged'}-${weightUnit}`}
+                  // first paint: the cell text must match how it's read back.
+                  // Nothing that changes while typing may go in this key: a
+                  // new key remounts the row and closes the keyboard.
+                  key={`${setNumber}-${weightUnit}`}
                 >
                   <SetRow
                     setNumber={setNumber}
