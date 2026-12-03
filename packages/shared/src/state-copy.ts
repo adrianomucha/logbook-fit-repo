@@ -80,6 +80,13 @@ export const PAST_CLIENTS_LOAD_ERROR_COPY = {
   tail: 'The signal dropped. Try again.',
 } as const;
 
+/** Settings, coach and client: shown inside the page, so no art */
+export const SETTINGS_LOAD_ERROR_COPY = {
+  title: "Couldn't load your settings.",
+  tail: 'Check your connection and try again.',
+  retry: 'Try again',
+} as const;
+
 export const CLIENT_PLAN_LOAD_ERROR_COPY = {
   art: 'unplugged' satisfies StateArtId,
   title: (clientName: string) => `Couldn't load ${firstName(clientName, 'their')}'s plan.`,
