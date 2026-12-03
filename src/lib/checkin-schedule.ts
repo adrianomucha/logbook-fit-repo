@@ -4,11 +4,13 @@ import { notifyCheckInSent } from "@/lib/push";
 import { weekdayInTimeZone } from "@/lib/timezone";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+/** How far short of a full interval an un-anchored cadence may fire. */
+const SWEEP_GRACE_MS = 12 * 60 * 60 * 1000;
 const DEFAULT_INTERVAL_DAYS = 7;
 
 /**
  * A PENDING check-in the client never answered goes stale after two full
- * cadences — late responders still get a whole extra cycle to answer; after
+ * cadences: late responders still get a whole extra cycle to answer; after
  * that the check-in expires so it stops blocking the schedule forever. Never
  * shorter than two weeks: a 3-day cadence shouldn't expire a check-in the
  * client would still plausibly answer. (Anchored cadences take a day off
@@ -21,7 +23,7 @@ function stalePendingMs(intervalDays: number) {
 /**
  * Close out PENDING check-ins the client never answered.
  *
- * Without this, one ignored check-in blocks the scheduler indefinitely —
+ * Without this, one ignored check-in blocks the scheduler indefinitely:
  * exactly the quiet client the product exists to surface would stop being
  * checked on. Expired check-ins are hidden from history on both sides.
  *
@@ -115,7 +117,7 @@ async function scheduledCheckInDue(
     return false;
   }
 
-  // This pair's latest — a previous coach's check-ins don't set the new
+  // This pair's latest: a previous coach's check-ins don't set the new
   // coach's cadence
   const latest = await prisma.checkIn.findFirst({
     where: {
@@ -127,14 +129,14 @@ async function scheduledCheckInDue(
     select: { status: true, createdAt: true },
   });
 
-  // One at a time — never stack a scheduled check-in on an open one
+  // One at a time: never stack a scheduled check-in on an open one
   if (latest && (latest.status === "PENDING" || latest.status === "CLIENT_RESPONDED")) {
     return false;
   }
 
   // The cadence runs from whichever came later: the last check-in or the
   // start of the current plan. Asking how training is going before the
-  // client has had a cycle on the plan is premature — a fresh plan would
+  // client has had a cycle on the plan is premature: a fresh plan would
   // otherwise get a check-in seconds after it was assigned. A client with
   // neither has nothing to check in on yet.
   const anchorMs = Math.max(
@@ -146,10 +148,15 @@ async function scheduledCheckInDue(
   }
   // Anchored cadences get a one-day grace: the sweep fires at a fixed hour,
   // so demanding a full interval to the millisecond would skip the anchor
-  // day whenever the last check-in (or plan start) was later in the day —
+  // day whenever the last check-in (or plan start) was later in the day:
   // turning "every Monday" into "every other Monday".
+  // Un-anchored cadences get half a day for the same reason. The sweep is
+  // the only sender for a client who never opens the app, and it runs at
+  // 09:00 UTC while plan starts are stored at noon and its own check-ins
+  // land a few seconds either side of the hour. To the millisecond, "every
+  // 7 days" kept coming out a day late for exactly the clients it is for.
   const requiredMs =
-    dayOfWeek !== null ? (intervalDays - 1) * DAY_MS : intervalDays * DAY_MS;
+    dayOfWeek !== null ? (intervalDays - 1) * DAY_MS : intervalDays * DAY_MS - SWEEP_GRACE_MS;
   return Date.now() - anchorMs >= requiredMs;
 }
 
@@ -282,7 +289,7 @@ export type ScheduleSweepResult = {
  * true.
  *
  * Before this existed, scheduling was materialized only when someone loaded
- * check-in data — so the quiet client the product exists to catch, who by
+ * check-in data: so the quiet client the product exists to catch, who by
  * definition isn't opening the app, was never checked on, and their coach's
  * dashboard showed "all clear". Run from the nightly cron
  * (POST /api/cron/check-ins).

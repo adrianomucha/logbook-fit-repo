@@ -12,17 +12,17 @@ import { AuthShell, AuthDivider, AuthFieldLabel } from '@/components/auth/AuthSh
 import { FormError } from '@/components/ui/form-error';
 import { isDemoModeEnabled } from '@/lib/demo';
 import { LOGIN_ERROR_DEMO_LOCKED, LOGIN_ERROR_RATE_LIMITED } from '@/lib/auth-errors';
+import { SIGN_IN_ERROR } from '@logbook/shared/auth-copy';
 
 const LOGIN_ERROR_MESSAGES: Record<string, string> = {
-  [LOGIN_ERROR_RATE_LIMITED]:
-    'Too many sign-in attempts. Wait 15 minutes and try again — or reset your password below.',
-  [LOGIN_ERROR_DEMO_LOCKED]: 'Demo access is switched off on this deployment.',
+  [LOGIN_ERROR_RATE_LIMITED]: SIGN_IN_ERROR.rateLimited,
+  [LOGIN_ERROR_DEMO_LOCKED]: SIGN_IN_ERROR.demoLocked,
 };
 
 /**
  * The deep link to return to after sign-in, from ?callbackUrl (written by the
  * middleware when it bounces an unauthenticated visitor). Only same-origin
- * paths survive — anything else (absolute URLs to other hosts, protocol-
+ * paths survive: anything else (absolute URLs to other hosts, protocol-
  * relative //evil.com) is discarded so login can't be an open redirect.
  */
 function callbackPathFromLocation(): string | null {
@@ -31,7 +31,7 @@ function callbackPathFromLocation(): string | null {
   try {
     const url = new URL(raw, window.location.origin);
     if (url.origin !== window.location.origin) return null;
-    // "/" just re-enters the role bounce in the middleware — let the
+    // "/" just re-enters the role bounce in the middleware: let the
     // role-based redirect below pick the right home instead.
     if (url.pathname === '/') return null;
     return url.pathname + url.search;
@@ -51,7 +51,7 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState<string | null>(null);
-  // Sent here from an invite link by a returning client — say why. Read after
+  // Sent here from an invite link by a returning client: say why. Read after
   // mount: the URL isn't known while prerendering.
   const [acceptingInvite, setAcceptingInvite] = useState(false);
   // Arrived straight from deleting an account: confirm it happened
@@ -65,21 +65,29 @@ export default function LoginPage() {
     setError('');
     setLoading(loadingKey);
 
-    const result = await signIn('credentials', {
-      email: loginEmail,
-      password: loginPassword,
-      redirect: false,
-    });
-
-    setLoading(null);
+    // signIn rejects when the request never gets an answer; without the
+    // catch the button would spin forever with nothing said
+    let result: Awaited<ReturnType<typeof signIn>>;
+    try {
+      result = await signIn('credentials', {
+        email: loginEmail,
+        password: loginPassword,
+        redirect: false,
+      });
+    } catch {
+      setError(SIGN_IN_ERROR.network);
+      return;
+    } finally {
+      setLoading(null);
+    }
 
     if (result?.error) {
-      setError(LOGIN_ERROR_MESSAGES[result.error] ?? 'Invalid email or password');
+      setError(LOGIN_ERROR_MESSAGES[result.error] ?? SIGN_IN_ERROR.invalid);
       return;
     }
 
     // Return to the page that bounced us here, if any. A wrong-role deep
-    // link is harmless — the middleware bounces it to the right app home.
+    // link is harmless: the middleware bounces it to the right app home.
     const callbackPath = callbackPathFromLocation();
     if (callbackPath) {
       router.push(callbackPath);
@@ -87,13 +95,17 @@ export default function LoginPage() {
     }
 
     // Fetch the user's role to redirect correctly
-    const meRes = await fetch('/api/me');
-    if (meRes.ok) {
-      const user = await meRes.json();
-      router.push(user.role === 'COACH' ? '/coach' : '/client');
-    } else {
-      router.push('/');
+    try {
+      const meRes = await fetch('/api/me');
+      if (meRes.ok) {
+        const user = await meRes.json();
+        router.push(user.role === 'COACH' ? '/coach' : '/client');
+        return;
+      }
+    } catch {
+      // Signed in all the same: the home page sends them to the right app
     }
+    router.push('/');
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -185,7 +197,7 @@ export default function LoginPage() {
         </Button>
       </form>
 
-      {/* Quick demo login — locked server-side too (see src/lib/demo.ts) */}
+      {/* Quick demo login: locked server-side too (see src/lib/demo.ts) */}
       {isDemoModeEnabled() && (
         <div className="mt-9 rounded-xl border border-dashed border-border p-4">
           <p className="mb-3 flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground antialiased">

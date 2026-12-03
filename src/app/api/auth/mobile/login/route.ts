@@ -1,3 +1,4 @@
+import { SIGN_IN_ERROR } from "@logbook/shared/auth-copy";
 import { NextResponse } from "next/server";
 import { verifyCredentials } from "@/lib/credentials";
 import { createMobileToken } from "@/lib/mobile-token";
@@ -13,7 +14,7 @@ import {
 export const dynamic = "force-dynamic";
 
 /**
- * POST /api/auth/mobile/login — sign-in for the native app.
+ * POST /api/auth/mobile/login: sign-in for the native app.
  *
  * Same checks as the web's credentials provider (lib/credentials.ts), but
  * the result is a bearer token instead of a cookie:
@@ -41,7 +42,7 @@ export async function POST(req: Request) {
       case "rate_limited":
         return NextResponse.json(
           {
-            error: "Too many sign-in attempts. Try again in a few minutes.",
+            error: SIGN_IN_ERROR.rateLimited,
             code: LOGIN_ERROR_RATE_LIMITED,
           },
           { status: 429 }
@@ -49,14 +50,14 @@ export async function POST(req: Request) {
       case "demo_locked":
         return NextResponse.json(
           {
-            error: "Demo sign-in is switched off on this deployment.",
+            error: SIGN_IN_ERROR.demoLocked,
             code: LOGIN_ERROR_DEMO_LOCKED,
           },
           { status: 403 }
         );
       default:
         return NextResponse.json(
-          { error: "Invalid email or password" },
+          { error: SIGN_IN_ERROR.invalid },
           { status: 401 }
         );
     }
@@ -64,8 +65,8 @@ export async function POST(req: Request) {
 
   const minted = await createMobileToken(check.user, Date.now(), check.sessionVersion);
   if (!minted) {
-    console.error("[AUTH_ALERT] NEXTAUTH_SECRET unset — cannot mint mobile token");
-    return NextResponse.json({ error: "Sign-in unavailable" }, { status: 500 });
+    console.error("[AUTH_ALERT] NEXTAUTH_SECRET unset: cannot mint mobile token");
+    return NextResponse.json({ error: SIGN_IN_ERROR.unavailable }, { status: 500 });
   }
 
   await recordNativeAppUse(check.user.id);

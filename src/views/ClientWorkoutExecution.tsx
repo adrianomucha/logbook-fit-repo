@@ -14,14 +14,14 @@ import { Link2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import { ConfirmationModal } from '@/components/coach/ConfirmationModal';
+import { RESTART_WORKOUT_COPY } from '@logbook/shared/client-copy';
 import { Button } from '@/components/ui/button';
 import { Check, Flag, Loader2, RotateCcw } from 'lucide-react';
 import { WORKOUT_LOAD_ERROR_COPY, WORKOUT_NOT_FOUND_COPY } from '@logbook/shared/state-copy';
 import { StateView } from '@/components/states/StateView';
 import { format } from 'date-fns';
 import { buildFlagMessageContent } from '@logbook/shared/flag-message';
-import { getLoggedSetsCount, NOTHING_LOGGED_COPY } from '@logbook/shared/workout-execution';
-import { formatWeight } from '@logbook/shared/weight-units';
+import { formatExercisePrescription, getLoggedSetsCount, NOTHING_LOGGED_COPY } from '@logbook/shared/workout-execution';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useWorkoutClock } from '@/hooks/useWorkoutClock';
 import { EffortPicker } from '@/components/client/EffortPicker';
@@ -71,10 +71,10 @@ export function ClientWorkoutExecution() {
     durationMin: number;
   } | null>(null);
 
-  // Auto-expand first incomplete exercise on load — once. Re-running whenever
+  // Auto-expand first incomplete exercise on load: once. Re-running whenever
   // expandedExerciseId goes null would make collapsing a card impossible (it
   // snaps back open) and pop the first card open after the last one completes.
-  // Viewing the page does NOT start the workout — the completion is created
+  // Viewing the page does NOT start the workout: the completion is created
   // on the first interaction.
   const didAutoExpandRef = useRef(false);
   useEffect(() => {
@@ -165,14 +165,8 @@ export function ClientWorkoutExecution() {
 
       const setsCompleted = getCompletedSetsCount(messageSheetExercise);
 
-      // Build prescription text
-      const parts: string[] = [`${messageSheetExercise.sets}x`];
-      if (messageSheetExercise.reps) parts.push(messageSheetExercise.reps);
-      // In the sender's unit, labelled — the text is frozen once sent
-      if (messageSheetExercise.weight) {
-        parts.push(`@ ${formatWeight(messageSheetExercise.weight, weightUnit)}`);
-      }
-      const prescription = parts.join(' ');
+      // In the sender's unit, labelled: the text is frozen once sent
+      const prescription = formatExercisePrescription(messageSheetExercise, weightUnit);
 
       // Exercise context travels inside the message text so the coach sees it
       // in any chat surface; the reference ids link it to the workout data
@@ -185,7 +179,7 @@ export function ClientWorkoutExecution() {
         question: content,
       });
 
-      // Send via messages API — recipient (the coach) is resolved server-side
+      // Send via messages API: recipient (the coach) is resolved server-side
       try {
         await apiFetch('/api/messages', {
           method: 'POST',
@@ -228,7 +222,7 @@ export function ClientWorkoutExecution() {
 
   // Complete the workout (starts it first if the user hasn't logged anything).
   // Ref guard: isFinishing state is stale within the same tick, so a fast
-  // double-tap would finish twice — the second call 400s after the first
+  // double-tap would finish twice: the second call 400s after the first
   // succeeds and used to toast an error over a successful finish.
   const finishingRef = useRef(false);
   const completeWorkout = async () => {
@@ -319,7 +313,7 @@ export function ClientWorkoutExecution() {
           body: JSON.stringify({ effortRating: rating }),
         });
       } catch {
-        // Non-critical — effort rating can be given from dashboard later
+        // Non-critical: effort rating can be given from dashboard later
       }
     }
 
@@ -366,7 +360,7 @@ export function ClientWorkoutExecution() {
       <div
         className="fixed inset-0 z-50 bg-background flex flex-col items-center justify-center p-6 pt-[env(safe-area-inset-top)] pb-[max(1.5rem,env(safe-area-inset-bottom))]"
       >
-        {/* Celebration Header — volt burst, mono eyebrow */}
+        {/* Celebration Header: volt burst, mono eyebrow */}
         <div className="text-center mb-8">
           <div className="w-20 h-20 mx-auto mb-5 rounded-full bg-brand flex items-center justify-center animate-completion-pop">
             <Check className="w-10 h-10 text-brand-foreground" strokeWidth={3} />
@@ -379,7 +373,7 @@ export function ClientWorkoutExecution() {
           </h1>
         </div>
 
-        {/* Workout Summary — flat stat blocks, mono data voice */}
+        {/* Workout Summary: flat stat blocks, mono data voice */}
         <div
           className="flex gap-2 sm:gap-3 mb-8 sm:mb-10 w-full max-w-xs animate-fade-in-up"
           style={{ animationDelay: '80ms' }}
@@ -444,7 +438,7 @@ export function ClientWorkoutExecution() {
         clockSec={clockSec}
       />
 
-      {/* Exercise list — open and full-width: bigger tap targets mid-workout */}
+      {/* Exercise list: open and full-width: bigger tap targets mid-workout */}
       <div
         className={cn(
           'px-4 pt-4 max-w-2xl mx-auto w-full flex-1',
@@ -540,10 +534,10 @@ export function ClientWorkoutExecution() {
         isOpen={showRestartConfirm}
         onClose={() => setShowRestartConfirm(false)}
         onConfirm={handleRestartConfirm}
-        title="Restart this workout?"
-        message="You'll start again from the first set."
-        warningMessage="All progress, flags, and notes from this workout are cleared."
-        confirmLabel="Restart workout"
+        title={RESTART_WORKOUT_COPY.title}
+        message={RESTART_WORKOUT_COPY.message}
+        warningMessage={RESTART_WORKOUT_COPY.warning}
+        confirmLabel={RESTART_WORKOUT_COPY.confirm}
         confirmVariant="destructive"
         icon={RotateCcw}
       />

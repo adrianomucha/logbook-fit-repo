@@ -9,7 +9,7 @@ interface SignupPageProps {
 
 /**
  * The invite link's first impression happens in the message thread, before
- * the click — a shared link unfurls as "{Coach} invited you to train on
+ * the click: a shared link unfurls as "{Coach} invited you to train on
  * Logbook" with the coach's note as the description and a branded card
  * image, instead of a bare URL.
  */
@@ -18,7 +18,8 @@ export async function generateMetadata({ searchParams }: SignupPageProps): Promi
 
   if (!invite) {
     return {
-      title: 'Create your coach account · Logbook',
+      // Bare: the root template adds the brand, so it isn't named twice
+      title: 'Create your coach account',
       description: 'Know who needs you today, before they go quiet.',
     };
   }
@@ -30,10 +31,10 @@ export async function generateMetadata({ searchParams }: SignupPageProps): Promi
     })
     .catch(() => null);
 
-  // Invalid/expired/used links unfurl generically — no coach data leaks
+  // Invalid/expired/used links unfurl generically: no coach data leaks
   // beyond what the public token endpoint would already return
   if (!found || found.status !== 'PENDING' || found.expiresAt < new Date()) {
-    return { title: 'Join Logbook', description: 'Train with your coach on Logbook.' };
+    return { title: { absolute: 'Join Logbook' }, description: 'Train with your coach on Logbook.' };
   }
 
   const coachName = found.coach.user.name ?? 'Your coach';
@@ -42,7 +43,8 @@ export async function generateMetadata({ searchParams }: SignupPageProps): Promi
   const ogImage = `/api/og/invite?token=${encodeURIComponent(invite)}`;
 
   return {
-    title,
+    // Already ends in the product's name: skip the template's brand suffix
+    title: { absolute: title },
     description,
     openGraph: {
       title,

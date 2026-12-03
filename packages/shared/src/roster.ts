@@ -1,4 +1,4 @@
-import { startOfWeek } from 'date-fns';
+import { differenceInCalendarDays, startOfWeek } from 'date-fns';
 import type { DashboardClient } from './types/api';
 import { newPlanHint } from './urgency';
 import { CHECKIN_ACTION, CHECKIN_STATUS } from './coach-copy';
@@ -43,7 +43,7 @@ export interface RosterAction {
  */
 export function rosterAction(client: DashboardClient, unreadCount = 0): RosterAction | null {
   // A submitted response always deserves a review, even when the client is
-  // also at risk — their answer is the coach's opening to re-engage them
+  // also at risk: their answer is the coach's opening to re-engage them
   if (client.pendingCheckIn?.status === 'CLIENT_RESPONDED') {
     return { label: CHECKIN_ACTION.review, target: 'check-in' };
   }
@@ -102,15 +102,20 @@ export function rosterSummary(clients: DashboardClient[], now: Date = new Date()
   return `${count} · ${trainedThisWeek(clients, now)} trained this week`;
 }
 
-function daysSince(iso: string, now: number): number {
-  return Math.floor((now - new Date(iso).getTime()) / (1000 * 60 * 60 * 24));
+/**
+ * Whole calendar days between a moment and now, on the viewer's clock: a
+ * workout at 8pm last night is "yesterday" at 9am, not "today" for being
+ * under 24 hours old.
+ */
+export function daysSince(iso: string | Date, now: number = Date.now()): number {
+  return Math.max(0, differenceInCalendarDays(now, new Date(iso)));
 }
 
 export type ClientSignal = { lead?: string; rest: string[] };
 
 // The "signal": names *why* a client is flagged. An emphasized lead token
 // carries the reason to act; the rest is quiet context. Built only from data
-// that actually exists on DashboardClient — never invented. It never repeats
+// that actually exists on DashboardClient: never invented. It never repeats
 // the status chip beside it.
 export function clientSignal(client: DashboardClient, now: number = Date.now()): ClientSignal {
   const rest: string[] = [];
@@ -119,7 +124,7 @@ export function clientSignal(client: DashboardClient, now: number = Date.now()):
 
   switch (client.urgency) {
     case 'NEEDS_PLAN': {
-      // The first message matters more than the first plan — greet them
+      // The first message matters more than the first plan: greet them
       // while joining is still news, then get them training
       if (client.awaitingHello) {
         return { lead: 'Say hello while it’s warm', rest: ['waiting on their first plan'] };
@@ -127,7 +132,7 @@ export function clientSignal(client: DashboardClient, now: number = Date.now()):
       return { lead: 'Waiting on their first plan', rest };
     }
     case 'PLAN_ENDED': {
-      // The chip already says the plan ended — name which one
+      // The chip already says the plan ended: name which one
       return plan ? { lead: `${plan} finished`, rest } : { lead: 'Ready for their next block', rest };
     }
     case 'AT_RISK': {
@@ -155,7 +160,7 @@ export function clientSignal(client: DashboardClient, now: number = Date.now()):
     case 'ON_TRACK': {
       if (plan) rest.push(plan);
       if (finalWeek) rest.push('final week, line up the next block');
-      // Inside the grace window of a plan they haven't trained on yet —
+      // Inside the grace window of a plan they haven't trained on yet:
       // say so, or a client with no recent workouts reads as a mistake
       const justStarted = newPlanHint(client.planStartDate, client.lastWorkoutAt, now, client.planStatus);
       if (justStarted) {

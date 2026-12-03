@@ -16,6 +16,8 @@ import {
 } from '@/components/settings/sections';
 import { SETTINGS_SUMMARY } from '@logbook/shared/settings-sections';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
+import { SETTINGS_LOAD_ERROR_COPY } from '@logbook/shared/state-copy';
+import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
 const SECTION_PANES: Record<SettingsSectionId, () => React.JSX.Element> = {
@@ -27,7 +29,7 @@ const SECTION_PANES: Record<SettingsSectionId, () => React.JSX.Element> = {
 export function CoachSettingsPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { user, isLoading } = useCurrentUser();
+  const { user, error, isLoading, refresh } = useCurrentUser();
 
   // Old ?section=password / =notifications links land on the tab that now holds them
   const section = resolveSettingsSection(searchParams?.get('section'));
@@ -53,7 +55,7 @@ export function CoachSettingsPage() {
 
         <div className="flex flex-col lg:flex-row gap-4 sm:gap-5 lg:gap-8 animate-enter">
           {/* Section rail: underline tabs on mobile (the nav's idiom), a
-              side-rail list on desktop. Fixed segments below lg — three tabs
+              side-rail list on desktop. Fixed segments below lg: three tabs
               share the row, so nothing scrolls or pans under a thumb; icons
               yield below 400px so the labels always fit. */}
           <nav aria-label="Settings sections" className="lg:w-44 shrink-0">
@@ -90,7 +92,15 @@ export function CoachSettingsPage() {
           </nav>
 
           <main className="flex-1 min-w-0">
-            {isLoading || !user ? (
+            {error && !user ? (
+              <div className="py-12 text-center" role="alert">
+                <p className="text-sm font-semibold antialiased">{SETTINGS_LOAD_ERROR_COPY.title}</p>
+                <p className="mt-1 mb-4 text-sm text-muted-foreground antialiased">{SETTINGS_LOAD_ERROR_COPY.tail}</p>
+                <Button variant="outline" onClick={() => refresh()}>
+                  {SETTINGS_LOAD_ERROR_COPY.retry}
+                </Button>
+              </div>
+            ) : isLoading || !user ? (
               <div className="flex items-center justify-center py-12" role="status">
                 <Loader2
                   className="w-6 h-6 animate-spin text-muted-foreground"
@@ -100,7 +110,7 @@ export function CoachSettingsPage() {
               </div>
             ) : (
               // The page wrapper already animates in once; section switches
-              // swap instantly — repeated interactions get instant feedback
+              // swap instantly: repeated interactions get instant feedback
               <div className={settingsCardClass}>
                 <Pane />
               </div>

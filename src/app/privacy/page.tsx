@@ -21,7 +21,7 @@ const CONTACT_EMAIL = SUPPORT_EMAIL;
 /**
  * Plain-English privacy policy for the beta. Written to satisfy
  * CalOPPA (conspicuous policy, categories collected, Do Not Track disclosure)
- * without GDPR apparatus — the beta is US-only. Keep this page in sync with
+ * without GDPR apparatus: the beta is US-only. Keep this page in sync with
  * what the app actually collects; it deliberately names specifics (check-in
  * ratings, waitlist attribution) rather than boilerplate categories.
  */
@@ -30,7 +30,7 @@ export default function PrivacyPage() {
     <LegalPage
       kicker="Legal"
       title="Privacy Policy"
-      updated="October 20, 2026"
+      updated="December 3, 2026"
       toc={[
         'The short version',
         'What we collect',
@@ -47,8 +47,8 @@ export default function PrivacyPage() {
       <LegalSection title="The short version">
         <p>
           Logbook.fit is a workspace shared by a coach and their clients. We
-          collect what the product needs to work — your account details, the
-          training plans and check-ins you create — and almost nothing else. We{' '}
+          collect what the product needs to work (your account details, the
+          training plans and check-ins you create) and almost nothing else. We{' '}
           <Strong>don&rsquo;t sell your data</Strong>, we don&rsquo;t run ad
           trackers, and the only people who see your training data are you and
           the coach or clients you&rsquo;re connected to. A few service
@@ -64,17 +64,17 @@ export default function PrivacyPage() {
         <LegalList
           items={[
             <>
-              <Strong>Account information</Strong> — your name, email address,
+              <Strong>Account information</Strong>: your name, email address,
               and password. Passwords are stored only as a salted hash; we
               never see or store the password itself.
             </>,
             <>
-              <Strong>Coaching and training data</Strong> — workout plans,
+              <Strong>Coaching and training data</Strong>: workout plans,
               exercises, completed sets (weight, reps, notes), and exercises
               you flag to your coach.
             </>,
             <>
-              <Strong>Check-in responses</Strong> — effort ratings, how your
+              <Strong>Check-in responses</Strong>: effort ratings, how your
               body feels, and any notes you write. This is wellness
               information, and we treat it as the most sensitive data in the
               product: it is visible only to you and your connected coach.
@@ -84,14 +84,14 @@ export default function PrivacyPage() {
               inside the app.
             </>,
             <>
-              <Strong>Waitlist details</Strong> — if you join the waitlist, we
+              <Strong>Waitlist details</Strong>: if you join the waitlist, we
               store your email, your answer to the client-count question if
               you give one, and basic &ldquo;how you found us&rdquo; context
               (campaign tags from the link you clicked, or the referring
               site).
             </>,
             <>
-              <Strong>Push notification tokens</Strong> — if you turn on
+              <Strong>Push notification tokens</Strong>: if you turn on
               notifications, your browser gives us a delivery address for
               them. It contains no personal information and is deleted when
               you turn notifications off.
@@ -126,8 +126,8 @@ export default function PrivacyPage() {
           items={[
             <>
               <Strong>Your coach</Strong> (if you&rsquo;re a client) can see
-              your training data, check-in responses, flags, and messages —
-              that&rsquo;s the point of the product.
+              your training data, check-in responses, flags, and messages.
+              That&rsquo;s the point of the product.
             </>,
             <>
               <Strong>Your clients</Strong> (if you&rsquo;re a coach) can see
@@ -135,8 +135,8 @@ export default function PrivacyPage() {
               profile details on their invite.
             </>,
             <>
-              <Strong>Service providers</Strong> that run our infrastructure —
-              hosting, database, and analytics (including Vercel) — process
+              <Strong>Service providers</Strong> that run our infrastructure,
+              such as hosting, database, and analytics (including Vercel), process
               data on our behalf to operate the service, and for no other
               purpose.
             </>,
@@ -151,7 +151,7 @@ export default function PrivacyPage() {
               removing client names and health details from the file.
             </>,
             <>
-              <Strong>Legal requirements</Strong> — we&rsquo;ll disclose data
+              <Strong>Legal requirements</Strong>: we&rsquo;ll disclose data
               if a law, court order, or government request genuinely requires
               it.
             </>,
@@ -168,7 +168,10 @@ export default function PrivacyPage() {
           We keep your data while your account is active. You can delete your
           account yourself from the account menu (your name and email are
           removed; workouts and check-ins you shared with a coach stay in
-          their history as “Deleted account”). If you&rsquo;d rather we do it,
+          their history as “Deleted account”). When a coach deletes their
+          account, their plans and exercise library are deleted too, except
+          the workouts their clients already logged, which stay in each
+          client&rsquo;s history. If you&rsquo;d rather we do it,
           or want everything gone, email us at{' '}
           <a
             href={`mailto:${CONTACT_EMAIL}`}
@@ -191,7 +194,7 @@ export default function PrivacyPage() {
           All traffic is encrypted in transit over HTTPS, passwords are
           hashed, and access to production data is limited to what operating
           the service requires. No system is perfectly secure, and during a
-          beta the honest promise is care, not perfection — if we ever learn
+          beta the honest promise is care, not perfection. If we ever learn
           of a breach affecting your data, we&rsquo;ll tell you promptly.
         </p>
       </LegalSection>
@@ -208,7 +211,7 @@ export default function PrivacyPage() {
       <LegalSection title="California residents">
         <p>
           You can ask us what personal information we hold about you, ask us
-          to delete it, or ask questions about this policy — same email as
+          to delete it, or ask questions about this policy, at the same email as
           below, and we don&rsquo;t treat you differently for asking. We
           don&rsquo;t sell personal information, so there is nothing to opt
           out of.

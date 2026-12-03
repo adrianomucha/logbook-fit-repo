@@ -6,12 +6,13 @@ import { ApiError, apiFetch } from '@/lib/api';
 import { Button, Eyebrow } from '@/components/ui';
 import { PressableScale } from '@/components/motion';
 import { haptic } from '@/lib/haptics';
+import { DELETE_ACCOUNT_EFFECTS } from '@logbook/shared/client-copy';
 
 /** The typed phrase that arms the delete button. Exact, case-sensitive. */
 const CONFIRM_PHRASE = 'DELETE';
 
 /**
- * "Delete account" — the web's DeleteAccountDialog, reached from the danger
+ * "Delete account": the web's DeleteAccountDialog, reached from the danger
  * zone in Settings → Account. Two proofs of intent: typing DELETE (can't be
  * muscle memory) and the password (can't be someone else holding the
  * phone). On success the caller ends the session.
@@ -64,9 +65,7 @@ export function DeleteAccountSheet({ visible, onClose, role, onDeleted }: { visi
           <View className="gap-2">
             <Text className="font-sans text-sm leading-5 text-muted-foreground">You’ll be signed out everywhere and won’t be able to sign in again.</Text>
             <Text className="font-sans text-sm leading-5 text-muted-foreground">
-              {role === 'COACH'
-                ? 'Your clients lose their assigned plans and the chat with you, and any open invite links stop working. Your plans and exercise library go with the account.'
-                : 'Your coach loses their plan assignment and the chat with you. Your name and email are removed; the workouts and check-ins you completed stay in your coach’s history under “Deleted account”.'}
+              {DELETE_ACCOUNT_EFFECTS[role === 'COACH' ? 'COACH' : 'CLIENT']}
             </Text>
           </View>
 

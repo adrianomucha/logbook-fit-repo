@@ -6,6 +6,7 @@ import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { stripFlagContext } from '@logbook/shared/flag-message';
 import { toast } from 'sonner';
+import { LOAD_EARLIER_FAILED } from '@logbook/shared/chat-rows';
 import { COACH_CHAT_EMPTY_COPY } from '@logbook/shared/state-copy';
 import { StateArt } from '@/components/states/StateArt';
 
@@ -38,7 +39,7 @@ interface ChatViewProps {
    * Visual voice. 'default' is the quiet monochrome chat the coach dashboard
    * uses. 'brand' is the client-facing treatment: ink outgoing bubbles, the
    * peer's avatar beside incoming groups, a warmer empty state, and a "Seen"
-   * receipt — the conversation reads as the product's own, not a generic
+   * receipt: the conversation reads as the product's own, not a generic
    * messenger.
    */
   variant?: 'default' | 'brand';
@@ -47,7 +48,7 @@ interface ChatViewProps {
 /**
  * Compute Messenger-style bubble rounding.
  * Full rounding = 1.25rem (20px). Flattened corner = 0.25rem (4px).
- * The "tail" side is the trailing edge for outgoing, leading for incoming —
+ * The "tail" side is the trailing edge for outgoing, leading for incoming:
  * logical corner properties keep the tails on the correct side under RTL.
  * First-in-group gets full top, last-in-group gets full bottom on the tail side.
  */
@@ -92,7 +93,7 @@ export function ChatView({
   const [unseenCount, setUnseenCount] = useState(0);
   const [isLoadingEarlier, setIsLoadingEarlier] = useState(false);
   const suppressAutoScrollRef = useRef(false);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const isNearBottomRef = useRef(true);
@@ -149,7 +150,7 @@ export function ChatView({
     isNearBottomRef.current = true;
   }, []);
 
-  // Initial load — pin to bottom before paint
+  // Initial load: pin to bottom before paint
   useLayoutEffect(() => {
     if (initialLoadRef.current && clientMessages.length > 0) {
       initialLoadRef.current = false;
@@ -161,7 +162,7 @@ export function ChatView({
     }
   }, [clientMessages.length]);
 
-  // Subsequent messages — smart auto-scroll
+  // Subsequent messages: smart auto-scroll
   useEffect(() => {
     const count = clientMessages.length;
     const prevCount = prevCountRef.current;
@@ -200,12 +201,14 @@ export function ChatView({
     suppressAutoScrollRef.current = true;
     try {
       await onLoadEarlier();
-      // Keep the same messages in view — prepended content grows scrollHeight
+      // Keep the same messages in view: prepended content grows scrollHeight
       requestAnimationFrame(() => {
         if (viewport) {
           viewport.scrollTop = viewport.scrollHeight - prevHeight + prevTop;
         }
       });
+    } catch {
+      toast.error(LOAD_EARLIER_FAILED);
     } finally {
       setIsLoadingEarlier(false);
     }
@@ -224,6 +227,15 @@ export function ChatView({
       toast.error('Message failed to send. Please try again.');
     }
   }, [newMessage, onSendMessage]);
+
+  // The composer grows with what is typed, up to about five lines, and
+  // shrinks back once the message is sent
+  useEffect(() => {
+    const el = inputRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${Math.min(el.scrollHeight, 132)}px`;
+  }, [newMessage]);
 
   const handleKeyPress = useCallback(
     (e: React.KeyboardEvent) => {
@@ -305,7 +317,7 @@ export function ChatView({
                 )}>
                   <div className="space-y-2">
                     {isBrand ? (
-                      /* The person, not a pictogram — this thread is the
+                      /* The person, not a pictogram: this thread is the
                          coaching relationship, so lead with the coach */
                       <div className="relative w-14 h-14 mx-auto mb-3" aria-hidden="true">
                         <UserAvatar
@@ -313,7 +325,7 @@ export function ChatView({
                           avatarUrl={peerAvatarUrl}
                           className="w-14 h-14 text-lg"
                         />
-                        {/* Volt presence dot — same accent the avatars in the
+                        {/* Volt presence dot: same accent the avatars in the
                             coach empty states carry */}
                         <span className="absolute -bottom-0.5 -end-0.5 w-3 h-3 rounded-full bg-brand ring-2 ring-card animate-bounce-once" />
                       </div>
@@ -381,7 +393,7 @@ export function ChatView({
                         isFirstInGroup ? 'mt-4' : 'mt-[5px]'
                       )}
                     >
-                      {/* Peer avatar — anchors incoming groups to the coach.
+                      {/* Peer avatar: anchors incoming groups to the coach.
                           The gutter stays on every incoming row so grouped
                           bubbles keep a straight left edge. */}
                       {isBrand && !isCurrentUser && (
@@ -442,7 +454,7 @@ export function ChatView({
                           style={bubbleRadius(isCurrentUser, isFirstInGroup && !message.exerciseContext, isLastInGroup)}
                         >
                           {/* The card above already carries the flag context the
-                              text repeats at its top — show only the question */}
+                              text repeats at its top: show only the question */}
                           <p className="font-prose text-[15px] leading-[1.55] whitespace-pre-wrap">
                             {message.exerciseContext ? stripFlagContext(message.content) : message.content}
                           </p>
@@ -450,7 +462,7 @@ export function ChatView({
                       </div>
                     </div>
 
-                    {/* Timestamp — only after last message in a group */}
+                    {/* Timestamp: only after last message in a group */}
                     {isLastInGroup && (
                       <p className={cn(
                         'font-mono text-[10px] text-muted-foreground mt-1.5',
@@ -461,7 +473,7 @@ export function ChatView({
                             : 'px-0.5 text-start'
                       )}>
                         {format(msgDate, 'h:mm a')}
-                        {/* Read receipt — only on the newest message, and only
+                        {/* Read receipt: only on the newest message, and only
                             when the other side has actually opened it */}
                         {isBrand &&
                           isCurrentUser &&
@@ -496,19 +508,19 @@ export function ChatView({
           </div>
         )}
 
-        {/* Input bar — hairline separator anchors the composer, like card footers elsewhere */}
+        {/* Input bar: hairline separator anchors the composer, like card footers elsewhere */}
         <div className="px-4 py-2.5 border-t border-border/50">
-          <div className="flex gap-2 items-center">
+          <div className="flex gap-2 items-end">
             <label htmlFor="chat-message-input" className="sr-only">
               Message to {client.name}
             </label>
-            {/* The bg-muted/40 → /60 tint measures 1.02:1 — invisible as a focus
+            {/* The bg-muted/40 → /60 tint measures 1.02:1: invisible as a focus
                 indicator on its own, so the ring carries it. */}
-            <div className="flex-1 flex items-center bg-muted/40 rounded-full px-4 min-h-[44px] transition-colors duration-150 focus-within:bg-muted/60 focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 focus-within:ring-offset-background">
-              <input
+            <div className="flex-1 flex items-center bg-muted/40 rounded-[22px] px-4 min-h-[44px] transition-colors duration-150 focus-within:bg-muted/60 focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 focus-within:ring-offset-background">
+              <textarea
                 id="chat-message-input"
                 ref={inputRef}
-                type="text"
+                rows={1}
                 placeholder={`Message ${peerFirst}...`}
                 value={newMessage}
                 maxLength={MAX_MESSAGE_LENGTH}
@@ -516,14 +528,14 @@ export function ChatView({
                 onKeyDown={handleKeyPress}
                 // text-base (16px) on mobile keeps iOS from zooming the page in
                 // on focus; the composer keeps its 15px prose size from sm up
-                className="flex-1 bg-transparent font-prose text-base sm:text-[15px] placeholder:font-prose placeholder:text-muted-foreground focus:outline-none py-2.5"
+                className="flex-1 resize-none bg-transparent font-prose text-base sm:text-[15px] leading-6 placeholder:font-prose placeholder:text-muted-foreground focus:outline-none py-2.5"
               />
             </div>
             <button
               onClick={handleSend}
               disabled={!hasInput}
               className={cn(
-                'shrink-0 w-10 h-10 rounded-full flex items-center justify-center transition-[background-color,color,transform] duration-150 ease-out touch-manipulation tap-target',
+                'shrink-0 mb-0.5 w-10 h-10 rounded-full flex items-center justify-center transition-[background-color,color,transform] duration-150 ease-out touch-manipulation tap-target',
                 hasInput
                   ? isBrand
                     // Volt = "go", same as the workout CTA

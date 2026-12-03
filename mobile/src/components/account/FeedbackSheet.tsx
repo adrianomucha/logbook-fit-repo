@@ -14,7 +14,7 @@ const CATEGORIES = [
 ] as const;
 type Category = (typeof CATEGORIES)[number]['value'];
 
-/** "Send feedback" — the web's FeedbackDialog: category, message, done. */
+/** "Send feedback": the web's FeedbackDialog: category, message, done. */
 export function FeedbackSheet({ visible, onClose, pageUrl }: { visible: boolean; onClose: () => void; pageUrl: string }) {
   const insets = useSafeAreaInsets();
   const [category, setCategory] = useState<Category>('IDEA');

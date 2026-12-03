@@ -1,7 +1,7 @@
 /**
  * Split a coach-authored session name into typographic roles:
- * a "Day N —" prefix is metadata (goes to the eyebrow), and a trailing
- * "(...)" is a subtitle trapped in parentheses. "Day 1 — Chest + Lats
+ * a "Day N: " prefix is metadata (goes to the eyebrow), and a trailing
+ * "(...)" is a subtitle trapped in parentheses. "Day 1: Chest + Lats
  * (Posture Focus)" → day "1", title "Chest + Lats", subtitle "Posture Focus".
  * Names without these patterns pass through untouched.
  */

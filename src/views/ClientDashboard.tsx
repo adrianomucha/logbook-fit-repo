@@ -38,8 +38,9 @@ import { PlanCompleteCard } from '@/components/client/PlanCompleteCard';
 import { WorkoutViewToggle } from '@/components/client/WorkoutViewToggle';
 import { PlanStartsCard } from '@/components/client/today/PlanStartsCard';
 import { ConfirmationModal } from '@/components/coach/ConfirmationModal';
+import { RESTART_WORKOUT_COPY } from '@logbook/shared/client-copy';
 import { Button } from '@/components/ui/button';
-import { Loader2, UserMinus } from 'lucide-react';
+import { Loader2, RotateCcw, UserMinus } from 'lucide-react';
 import { LEAVE_COACH_COPY } from '@logbook/shared/leave-coach';
 import {
   LOAD_ERROR_COPY,
@@ -70,7 +71,7 @@ export function ClientDashboard() {
 
   // On mobile the chat is a fixed full-screen column. Left anchored to the
   // layout viewport it would keep reserving the full screen height once the
-  // keyboard is up — iOS doesn't shrink that viewport — and the composer
+  // keyboard is up, iOS doesn't shrink that viewport, and the composer
   // would float above the keys with a band of blank page between them. Pin
   // the column to the area that's actually visible instead, and drop the
   // tab-bar clearance for as long as the bar is hiding itself.
@@ -97,7 +98,7 @@ export function ClientDashboard() {
     hasMore: hasEarlierMessages,
     loadOlder: loadEarlierMessages,
   } = useMessages(coachUserId, {
-    // Only the chat tab counts as "read" — the poll runs from every tab
+    // Only the chat tab counts as "read": the poll runs from every tab
     markRead: currentView === 'chat',
     // …and only the chat tab polls at conversation speed
     active: currentView === 'chat',
@@ -106,7 +107,7 @@ export function ClientDashboard() {
   // Fetch full plan detail for sub-components that need the full plan structure
   const { plan: planDetail, error: planError, isLoading: isLoadingPlan } = useClientPlan();
 
-  // A 404 from the plan endpoints means "no plan assigned yet" — an expected
+  // A 404 from the plan endpoints means "no plan assigned yet": an expected
   // state, not a failure. Anything else is a real error.
   const isNotFound = (e: unknown): boolean =>
     e instanceof ApiError && e.status === 404;
@@ -214,7 +215,7 @@ export function ClientDashboard() {
   }, [progress, clientWorkoutCompletions]);
 
   // Today's workout data for TodayFocusView. The server's week-overview is
-  // the single source of truth for which week the client is in — recomputing
+  // the single source of truth for which week the client is in: recomputing
   // it here with the browser clock can disagree with the server (timezones),
   // which would break the completion join below for the whole plan.
   const { todayWorkout, todayCompletion, todayCoachNote, currentWeek } = useMemo(() => {
@@ -250,7 +251,7 @@ export function ClientDashboard() {
     };
   }, [client, plan, weekOverview, clientWorkoutCompletions]);
 
-  // "New plan" pill — on while the client is in week 1 and hasn't started
+  // "New plan" pill: on while the client is in week 1 and hasn't started
   // anything yet; off the moment they begin (so it can't claim "updated"
   // week-round on a plan nobody touched changed)
   const showNewPlan = useMemo(() => {
@@ -265,7 +266,7 @@ export function ClientDashboard() {
     [apiMessages, client]
   );
 
-  // Plan has run its course — celebrate instead of replaying the last week.
+  // Plan has run its course: celebrate instead of replaying the last week.
   // Server-computed only: deriving it locally can disagree across timezones.
   const planEnded = weekOverview?.planEnded ?? false;
 
@@ -282,7 +283,7 @@ export function ClientDashboard() {
   // the coach and the history all see. Opening a day from the week view is
   // still just a look and starts nothing. Idempotent on the server, so a
   // second click (or a day started on the phone) is harmless; if the request
-  // fails, open the workout anyway — the first logged set still starts it.
+  // fails, open the workout anyway: the first logged set still starts it.
   const [isStartingWorkout, setIsStartingWorkout] = useState(false);
   const handleStartWorkout = async () => {
     if (!todayWorkout?.workoutDay || !currentWeek) return;
@@ -319,7 +320,7 @@ export function ClientDashboard() {
         try {
           await sendMessage(`Workout feedback: ${rating.toLowerCase()}. ${notes}`);
         } catch {
-          // The rating itself saved — only the note failed
+          // The rating itself saved: only the note failed
           toast.error('Feedback saved, but your note failed to send.');
         }
       }
@@ -333,6 +334,7 @@ export function ClientDashboard() {
   };
 
   const [isRestartingWorkout, setIsRestartingWorkout] = useState(false);
+  const [showRestartConfirm, setShowRestartConfirm] = useState(false);
 
   const handleRestartWorkout = async () => {
     if (!todayCompletion?.id || !todayWorkout?.workoutDay || !currentWeek) return;
@@ -345,6 +347,7 @@ export function ClientDashboard() {
     } catch {
       toast.error('Failed to restart workout. Please try again.');
       setIsRestartingWorkout(false);
+      setShowRestartConfirm(false);
     }
   };
 
@@ -358,7 +361,7 @@ export function ClientDashboard() {
       await apiFetch('/api/client/coach', { method: 'DELETE' });
       setShowLeaveConfirm(false);
       toast.success(LEAVE_COACH_COPY.done);
-      // Refetch the profile — the dashboard re-renders into the no-coach state
+      // Refetch the profile: the dashboard re-renders into the no-coach state
       await mutate('/api/me');
     } catch {
       toast.error(`${LEAVE_COACH_COPY.failedTitle}. ${LEAVE_COACH_COPY.failed}`);
@@ -382,7 +385,7 @@ export function ClientDashboard() {
   );
 
   // ---- Loading/Empty States ----
-  // Wait for the plan too — otherwise a client with a plan briefly sees the
+  // Wait for the plan too: otherwise a client with a plan briefly sees the
   // "awaiting plan" welcome screen on every cold load while the plan loads
   if (isLoadingUser || isLoadingWeek || isLoadingPlan) {
     return (
@@ -407,7 +410,7 @@ export function ClientDashboard() {
     );
   }
 
-  // No coach — either side ended the relationship (or there's no client
+  // No coach: either side ended the relationship (or there's no client
   // profile to hang one on, which the app treats the same way). History
   // stays on the account; there's nothing coached to show.
   if (!client || !coach) {
@@ -433,7 +436,7 @@ export function ClientDashboard() {
     );
   }
 
-  // Signed up, no plan assigned yet — welcome them and keep chat open so the
+  // Signed up, no plan assigned yet: welcome them and keep chat open so the
   // wait isn't a dead end (and the coach gets nudged)
   if (!plan) {
     const isChat = currentView === 'chat' && !!coachUserId;
@@ -517,7 +520,7 @@ export function ClientDashboard() {
                 hasPhoto={!!user?.avatarUrl}
                 onAddPhoto={() => router.push('/client/settings?section=profile')}
               />
-              {/* Quiet exit — wrong coach or changed your mind before day one */}
+              {/* Quiet exit: wrong coach or changed your mind before day one */}
               <div className="flex justify-center">
                 <Button
                   variant="ghost"
@@ -587,7 +590,7 @@ export function ClientDashboard() {
             arrives as CoachFeedbackCard on Today. A card that only says "waiting" sat
             at the top of the dashboard for days with nothing to act on. */}
 
-        {/* Plan complete — the last week must not replay as if un-started */}
+        {/* Plan complete: the last week must not replay as if un-started */}
         {currentView === 'workout' && planEnded && (
           <PlanCompleteCard
             plan={plan}
@@ -598,7 +601,7 @@ export function ClientDashboard() {
           />
         )}
 
-        {/* This week couldn't be loaded — say so instead of rendering a blank
+        {/* This week couldn't be loaded: say so instead of rendering a blank
             Today tab or a mislabeled week (chat and progress still work) */}
         {currentView === 'workout' && !planEnded && !weekOverview && (
           <section aria-label="Week unavailable">
@@ -649,7 +652,7 @@ export function ClientDashboard() {
             onStartWorkout={handleStartWorkout}
             isStartingWorkout={isStartingWorkout}
             onResumeWorkout={handleResumeWorkout}
-            onRestartWorkout={handleRestartWorkout}
+            onRestartWorkout={() => setShowRestartConfirm(true)}
             isRestarting={isRestartingWorkout}
             onSendFeedback={handleSendFeedback}
             onViewWeekly={() => setWorkoutViewMode('weekly')}
@@ -657,6 +660,20 @@ export function ClientDashboard() {
             checkInReply={checkInReply}
           />
         )}
+
+        {/* Restart wipes the logged sets, so it asks first: the same dialog
+            the workout screen shows */}
+        <ConfirmationModal
+          isOpen={showRestartConfirm}
+          onClose={() => setShowRestartConfirm(false)}
+          onConfirm={handleRestartWorkout}
+          title={RESTART_WORKOUT_COPY.title}
+          message={RESTART_WORKOUT_COPY.message}
+          warningMessage={RESTART_WORKOUT_COPY.warning}
+          confirmLabel={RESTART_WORKOUT_COPY.confirm}
+          confirmVariant="destructive"
+          icon={RotateCcw}
+        />
 
         {currentView === 'workout' && !planEnded && !!weekOverview && workoutViewMode === 'weekly' && (
           <>

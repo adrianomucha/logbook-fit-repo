@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 import { SWRConfig } from 'swr';
+import { SIGN_IN_ERROR } from '@logbook/shared/auth-copy';
 import { ApiError, apiFetch, fetcher } from './api';
 import { clearSession, loadSession, saveSession, type StoredSession } from './session-store';
 import { disablePush } from './push';
@@ -22,7 +23,7 @@ let syncedTimezone: string | null = null;
 export class SignInError extends Error {
   constructor(
     message: string,
-    public code: 'invalid' | 'rate_limited' | 'demo_locked' | 'network'
+    public code: 'invalid' | 'rate_limited' | 'demo_locked' | 'unavailable' | 'network'
   ) {
     super(message);
     this.name = 'SignInError';
@@ -37,7 +38,7 @@ interface LoginResponse {
 
 /**
  * Owns the session: restores it from the keychain on launch, refreshes it
- * on every cold start (sliding 30-day expiry — a client who opens the app
+ * on every cold start (sliding 30-day expiry: a client who opens the app
  * even monthly is never signed out), signs in and out, and turns any 401
  * from the API into a sign-out so a dead token can't leave a frozen screen.
  *
@@ -69,7 +70,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setStatus('signed-in');
 
       // Refresh in the background. A 401 means the account is gone or the
-      // token expired — sign out. Anything else (offline) keeps the stored
+      // token expired: sign out. Anything else (offline) keeps the stored
       // session; the API will say 401 later if it really is dead.
       try {
         const fresh = await apiFetch<LoginResponse>('/api/auth/mobile/refresh', { method: 'POST' });
@@ -96,9 +97,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (e instanceof ApiError) {
         if (e.status === 429) throw new SignInError(e.message, 'rate_limited');
         if (e.status === 403) throw new SignInError(e.message, 'demo_locked');
-        throw new SignInError('Invalid email or password', 'invalid');
+        if (e.status === 401) throw new SignInError(SIGN_IN_ERROR.invalid, 'invalid');
+        // A 5xx is the server's trouble, not a wrong password
+        throw new SignInError(SIGN_IN_ERROR.unavailable, 'unavailable');
       }
-      throw new SignInError("Couldn't reach Logbook. Check your connection and try again.", 'network');
+      throw new SignInError(SIGN_IN_ERROR.network, 'network');
     }
     await saveSession(res);
     setSession(res);
@@ -134,7 +137,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         value={{
           fetcher,
           // SWR's default focus/visibility providers read `document`, which
-          // React Native doesn't have — drive revalidation from AppState
+          // React Native doesn't have: drive revalidation from AppState
           // instead (the native equivalent of the web's visibilitychange fix).
           isVisible: () => true,
           initFocus(callback) {

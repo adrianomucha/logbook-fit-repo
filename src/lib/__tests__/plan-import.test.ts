@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   collectImportExercises,
+  importExerciseLookup,
   applyImportChoices,
   defaultImportPick,
   importErrorBody,
@@ -90,7 +91,7 @@ describe('parseImportRows', () => {
       coachNotes: 'Pause on the chest',
     });
 
-    // Week 2 only listed day 1 — the grid still scaffolds day 2 empty,
+    // Week 2 only listed day 1: the grid still scaffolds day 2 empty,
     // matching the shape POST /api/plans creates
     expect(plan!.weeks[1].days).toHaveLength(2);
     expect(plan!.weeks[1].days[1].exercises).toEqual([]);
@@ -229,7 +230,7 @@ describe('applyImportChoices', () => {
   const rows = [
     row({ rowNumber: 3, week: '1', exercise: 'Bench Press', rest: '120' }),
     row({ rowNumber: 3, week: '2', exercise: 'bench press', rest: '120' }),
-    // Same exercise, a value the sheet stated plainly — must not be touched
+    // Same exercise, a value the sheet stated plainly: must not be touched
     row({ rowNumber: 3, week: '3', exercise: 'Bench Press', rest: '90' }),
     row({ rowNumber: 4, exercise: 'Back Squat', rest: '120' }),
   ];
@@ -298,5 +299,42 @@ describe('settleAiRows', () => {
   it('still fails on what the review can’t fix', () => {
     const { errors } = settleAiRows([row({ rowNumber: 6, week: 'all', reps: 'AMRAP' })], []);
     expect(errors).toEqual([{ row: 6, message: expect.stringContaining('Week') }]);
+  });
+});
+
+describe('importExerciseLookup', () => {
+  const library = [
+    { id: 'face', name: 'Face Pull' },
+    { id: 'bench', name: 'Bench Press' },
+    { id: 'pullup', name: 'Pull-Up' },
+    { id: 'gone', name: 'Back Squat', deletedAt: new Date() },
+  ];
+
+  it('finds an exercise by name in any casing', () => {
+    expect(importExerciseLookup(library).find('bench press')).toBe('bench');
+  });
+
+  it('finds the same exercise spelled as a plural or without the hyphen', () => {
+    const lookup = importExerciseLookup(library);
+    expect(lookup.find('Face Pulls')).toBe('face');
+    expect(lookup.find('pull ups')).toBe('pullup');
+  });
+
+  it('only brings back a removed exercise on its exact name', () => {
+    const lookup = importExerciseLookup(library);
+    expect(lookup.find('back squat')).toBe('gone');
+    expect(lookup.find('Back Squats')).toBeUndefined();
+  });
+
+  it('does not match a different exercise', () => {
+    expect(importExerciseLookup(library).find('Incline Bench Press')).toBeUndefined();
+  });
+
+  it('finds an exercise added during the import, under either spelling', () => {
+    const lookup = importExerciseLookup(library);
+    lookup.add('Sled Push', 'sled');
+    expect(lookup.find('sled pushes')).toBeUndefined();
+    expect(lookup.find('Sled push')).toBe('sled');
+    expect(lookup.find('Sled-Push')).toBe('sled');
   });
 });

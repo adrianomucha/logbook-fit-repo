@@ -9,7 +9,7 @@ import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useCheckIn } from '@/hooks/useCheckIns';
 import { Button, Eyebrow, LoadingScreen } from '@/components/ui';
 import { ChoiceGrid, type Choice } from '@/components/checkin/ChoiceGrid';
-import { BACK_HOME, CHECKIN_ALREADY_SENT, CHECKIN_EXPIRED, checkInReplyNote } from '@logbook/shared/client-copy';
+import { BACK_HOME, CHECKIN_ALREADY_SENT, CHECKIN_EXPIRED, CHECKIN_LOAD_ERROR, CHECKIN_NOT_FOUND, checkInReplyNote } from '@logbook/shared/client-copy';
 import { PressableScale } from '@/components/motion';
 import { haptic } from '@/lib/haptics';
 
@@ -26,8 +26,8 @@ const FEELING_OPTIONS: Choice[] = [
   { value: 'RUN_DOWN', label: 'Run Down', emoji: '🥴', tone: 'destructive' },
 ];
 
-/** A centred card with an icon, title, body and the way back — the form's terminal states. */
-function Terminal({ icon, tone, title, body, onBack }: { icon: 'alert-triangle' | 'check-circle'; tone: 'muted' | 'success'; title: string; body: string; onBack: () => void }) {
+/** A centred card with an icon, title, body and the way back: the form's terminal states. */
+function Terminal({ icon, tone, title, body, onBack, onRetry }: { icon: 'alert-triangle' | 'check-circle'; tone: 'muted' | 'success'; title: string; body: string; onBack: () => void; onRetry?: () => void }) {
   return (
     <View className="flex-1 items-center justify-center bg-background px-4">
       <View className="w-full max-w-md items-center rounded-xl border border-border/70 bg-card px-6 py-12">
@@ -41,7 +41,12 @@ function Terminal({ icon, tone, title, body, onBack }: { icon: 'alert-triangle' 
         )}
         <Text className="mt-4 font-sans-bold text-lg tracking-tight text-foreground">{title}</Text>
         <Text className="mb-5 mt-1.5 text-center font-sans text-sm text-muted-foreground">{body}</Text>
-        <Button variant="primary" className="h-11 px-6" onPress={onBack}>
+        {onRetry ? (
+          <Button variant="primary" className="mb-2 h-11 px-6" onPress={onRetry}>
+            {CHECKIN_LOAD_ERROR.retry}
+          </Button>
+        ) : null}
+        <Button variant={onRetry ? 'ghost' : 'primary'} className="h-11 px-6" onPress={onBack}>
           {BACK_HOME}
         </Button>
       </View>
@@ -50,7 +55,7 @@ function Terminal({ icon, tone, title, body, onBack }: { icon: 'alert-triangle' 
 }
 
 /**
- * The success screen replaces the form — the web's redesigned confirmation:
+ * The success screen replaces the form: the web's redesigned confirmation:
  * volt check, "Sent to <coach>", and a receipt of what was sent so the
  * moment isn't a void. Two ways onward: back to today, or the chat.
  */
@@ -81,7 +86,7 @@ function SentScreen({
       contentContainerStyle={{ paddingTop: insets.top + 40, paddingBottom: insets.bottom + 40, paddingHorizontal: 16 }}
     >
       <View className="gap-6">
-        {/* Volt check — the same celebration mark the workout-complete state carries */}
+        {/* Volt check: the same celebration mark the workout-complete state carries */}
         <View className="h-16 w-16 items-center justify-center rounded-full bg-brand">
           <Feather name="check" size={32} color="#1e2702" />
         </View>
@@ -114,7 +119,7 @@ function SentScreen({
         ) : null}
 
         <View className="gap-1.5 pt-1">
-          {/* Same volt CTA the today card uses — one clear way onward */}
+          {/* Same volt CTA the today card uses: one clear way onward */}
           <Button variant="brand" onPress={onHome}>
             {BACK_HOME}
           </Button>
@@ -127,12 +132,12 @@ function SentScreen({
   );
 }
 
-/** The client's check-in form — the web's ClientCheckInForm, one to one. */
+/** The client's check-in form: the web's ClientCheckInForm, one to one. */
 export default function CheckInScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { checkinId } = useLocalSearchParams<{ checkinId: string }>();
-  const { checkIn, isLoading, submitClientResponse, refresh } = useCheckIn(checkinId ?? null);
+  const { checkIn, error, isLoading, submitClientResponse, refresh } = useCheckIn(checkinId ?? null);
   const { coach } = useCurrentUser();
   const coachFirstName = coach?.user.name?.split(' ')[0] ?? null;
 
@@ -147,7 +152,20 @@ export default function CheckInScreen() {
 
   if (isLoading) return <LoadingScreen />;
   if (!checkIn) {
-    return <Terminal icon="alert-triangle" tone="muted" title="Check-in not found" body="This check-in doesn't exist or has expired." onBack={goHome} />;
+    // A failed request is not a missing check-in: say so and offer a retry
+    const missing = !error || (error instanceof ApiError && (error.status === 404 || error.status === 403));
+    return missing ? (
+      <Terminal icon="alert-triangle" tone="muted" title={CHECKIN_NOT_FOUND.title} body={CHECKIN_NOT_FOUND.body} onBack={goHome} />
+    ) : (
+      <Terminal
+        icon="alert-triangle"
+        tone="muted"
+        title={CHECKIN_LOAD_ERROR.title}
+        body={CHECKIN_LOAD_ERROR.body}
+        onBack={goHome}
+        onRetry={() => void refresh()}
+      />
+    );
   }
   // Checked before the status gate: the post-submit revalidation flips the
   // status, and the person must see "Sent" rather than a cold "Already sent".
@@ -193,7 +211,7 @@ export default function CheckInScreen() {
     } catch (err) {
       haptic.error();
       if (err instanceof ApiError && err.status === 404) {
-        // Answered elsewhere or expired while the form sat open — refetch so
+        // Answered elsewhere or expired while the form sat open: refetch so
         // the right terminal screen renders instead of a dead end.
         await refresh();
         setErrors({ submit: 'This check-in is no longer open. It may have been answered already or expired.' });

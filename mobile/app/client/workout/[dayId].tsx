@@ -7,6 +7,7 @@ import { haptic } from '@/lib/haptics';
 import { format } from 'date-fns';
 import type { WorkoutExercise } from '@logbook/shared/types/api';
 import { exerciseLabel, groupBySuperset, isSuperset } from '@logbook/shared/superset';
+import { FLAG_ERROR, RESTART_WORKOUT_COPY } from '@logbook/shared/client-copy';
 import {
   formatExercisePrescription,
   getCompletedSetsCount,
@@ -36,7 +37,7 @@ import { AUTO_FINISHED_COPY } from '@logbook/shared/auto-finish';
 const FINISH_BAR_HEIGHT = 56 + 24;
 
 /**
- * Workout execution — the web's ClientWorkoutExecution, one screen: sticky
+ * Workout execution: the web's ClientWorkoutExecution, one screen: sticky
  * header with progress, the exercise list (expand → set table), flags and
  * "message coach", a finish bar, and the celebration with an effort rating.
  * All the saving logic is in useWorkoutExecution; this file is the chrome.
@@ -165,10 +166,10 @@ export default function WorkoutScreen() {
 
   const onRestartPress = () => {
     haptic.warning();
-    Alert.alert('Restart this workout?', "You'll start again from the first set. All progress, flags and notes from this workout are cleared.", [
+    Alert.alert(RESTART_WORKOUT_COPY.title, `${RESTART_WORKOUT_COPY.message} ${RESTART_WORKOUT_COPY.warning}`, [
       { text: 'Cancel', style: 'cancel' },
       {
-        text: 'Restart workout',
+        text: RESTART_WORKOUT_COPY.confirm,
         style: 'destructive',
         onPress: async () => {
           if (isRestarting) return;
@@ -191,10 +192,11 @@ export default function WorkoutScreen() {
 
   const onToggleFlag = async (workoutExerciseId: string) => {
     haptic.tap();
+    const wasFlagged = Boolean(exercises.find((e) => e.workoutExerciseId === workoutExerciseId)?.flag);
     const ok = await toggleFlag(workoutExerciseId);
     if (!ok) {
       haptic.error();
-      Alert.alert("Couldn't save the flag", 'Please try again.');
+      Alert.alert(wasFlagged ? FLAG_ERROR.remove : FLAG_ERROR.save);
     }
   };
 
@@ -229,7 +231,7 @@ export default function WorkoutScreen() {
           body: JSON.stringify({ effortRating: rating }),
         });
       } catch {
-        // Non-critical — the rating can be given from Today later
+        // Non-critical: the rating can be given from Today later
       }
     }
     router.replace('/client');
@@ -294,7 +296,7 @@ export default function WorkoutScreen() {
 
   return (
     <KeyboardAvoidingView className="flex-1 bg-background" behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      {/* Header — the web's WorkoutHeader: back + count row, eyebrow, full title, volt progress bar */}
+      {/* Header: the web's WorkoutHeader: back + count row, eyebrow, full title, volt progress bar */}
       <View className="border-b border-border bg-background px-4 pb-4" style={{ paddingTop: insets.top }}>
         <View className="h-12 flex-row items-center justify-between">
           <Pressable onPress={goBack} hitSlop={12} accessibilityRole="button" accessibilityLabel="Back" className="-ml-2 h-11 w-11 items-center justify-center active:opacity-70">

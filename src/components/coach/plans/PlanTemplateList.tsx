@@ -9,7 +9,7 @@ import { StateView } from '@/components/states/StateView';
 interface PlanTemplateListProps {
   templates: WorkoutPlan[];
   getClientCount: (planId: string) => number;
-  /** Clients on a plan — rendered as a mini-avatar stack on live rows */
+  /** Clients on a plan: rendered as a mini-avatar stack on live rows */
   getClients?: (planId: string) => { name: string; avatarUrl: string | null }[];
   onEdit: (planId: string) => void;
   onDelete: (planId: string) => void;

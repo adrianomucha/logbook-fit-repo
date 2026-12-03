@@ -12,7 +12,7 @@ import { Send, Loader2 } from 'lucide-react';
 import type { WorkoutExercise } from '@/types/api';
 import { getCompletedSetsCount } from '@/hooks/api/useWorkoutExecution';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
-import { formatWeight } from '@logbook/shared/weight-units';
+import { formatExercisePrescription } from '@logbook/shared/workout-execution';
 
 interface FlagMessageSheetProps {
   isOpen: boolean;
@@ -31,14 +31,8 @@ export function FlagMessageSheet({
   const [isSending, setIsSending] = useState(false);
   const { weightUnit } = useCurrentUser();
 
-  // Build prescription text
-  const getPrescription = () => {
-    if (!exercise) return '';
-    const parts: string[] = [`${exercise.sets}x`];
-    if (exercise.reps) parts.push(exercise.reps);
-    if (exercise.weight) parts.push(`@ ${formatWeight(exercise.weight, weightUnit)}`);
-    return parts.join(' ');
-  };
+  // The same line the exercise card shows above it: "3×10-12 · 22.5 kg"
+  const getPrescription = () => (exercise ? formatExercisePrescription(exercise, weightUnit) : '');
 
   // Reset state when sheet opens
   useEffect(() => {
@@ -55,7 +49,7 @@ export function FlagMessageSheet({
       await onSend(message);
       setMessage('');
     } catch {
-      // Parent surfaced the error — keep the draft so nothing is lost
+      // Parent surfaced the error: keep the draft so nothing is lost
     } finally {
       setIsSending(false);
     }
