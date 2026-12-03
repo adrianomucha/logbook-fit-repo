@@ -19,7 +19,7 @@ const LANDING_UPDATED = new Date('2026-10-23');
 // Bump when /spreadsheet-migration's content changes meaningfully.
 const MIGRATION_UPDATED = new Date('2026-10-23');
 // Each matches the "updated" date shown on that page (and on the legal index).
-const PRIVACY_UPDATED = new Date('2026-10-20');
+const PRIVACY_UPDATED = new Date('2026-12-03');
 const TERMS_UPDATED = new Date('2026-12-02');
 // Bump when /support's content changes meaningfully.
 const SUPPORT_UPDATED = new Date('2026-12-02');

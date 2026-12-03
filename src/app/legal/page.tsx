@@ -23,7 +23,7 @@ const DOCUMENTS = [
     title: 'Privacy Policy',
     description:
       'What we collect, why we collect it, who can see it, and how to reach us about your data.',
-    updated: 'October 20, 2026',
+    updated: 'December 3, 2026',
   },
   {
     href: '/terms',
