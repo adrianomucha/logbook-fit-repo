@@ -88,6 +88,21 @@ export function upsertLocalSet(
   ];
 }
 
+/**
+ * The weight logged on the nearest earlier set, stored lb: an untouched later
+ * set shows it in place of the prescription, since a load changed on set 1
+ * is almost always the load for the rest. Null when no earlier set has one.
+ */
+export function carriedWeight(sets: WorkoutSetCompletion[], setNumber: number): number | null {
+  let nearest: WorkoutSetCompletion | null = null;
+  for (const s of sets) {
+    if (s.setNumber < setNumber && s.actualWeight != null && (!nearest || s.setNumber > nearest.setNumber)) {
+      nearest = s;
+    }
+  }
+  return nearest?.actualWeight ?? null;
+}
+
 /** Highest number in the target ("6-8" → 8, 10 → 10): the top of the prescribed range. */
 export function parseTargetReps(target?: string | number): number | undefined {
   if (target == null) return undefined;

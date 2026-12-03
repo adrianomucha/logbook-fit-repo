@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { TrackingType } from '@/lib/reps';
@@ -26,6 +26,8 @@ interface SetRowProps {
   actualReps?: number | null;
   /** Logged weight for this set, stored lb (null if not logged yet) */
   actualWeight?: number | null;
+  /** Weight logged on an earlier set, stored lb: shown in place of the target until this cell is edited */
+  carriedWeight?: number | null;
   /** Last session's result, compact ("52.5×8"): rendered as the LAST column */
   previous?: string;
   completed: boolean;
@@ -54,6 +56,7 @@ export function SetRow({
   weightUnit,
   actualReps,
   actualWeight,
+  carriedWeight,
   previous,
   completed,
   onToggle,
@@ -70,8 +73,9 @@ export function SetRow({
   const targetWeight = parseTargetWeight(weightTarget);
   const defaultWeight = targetWeight != null ? toDisplayWeight(targetWeight, weightUnit) : undefined;
   const loggedWeight = actualWeight != null ? toDisplayWeight(actualWeight, weightUnit) : undefined;
+  const carried = carriedWeight != null ? toDisplayWeight(carriedWeight, weightUnit) : undefined;
   const logWeight = (typed: number) =>
-    onChangeWeight?.(fromDisplayWeight(typed, weightUnit, [actualWeight, targetWeight]));
+    onChangeWeight?.(fromDisplayWeight(typed, weightUnit, [actualWeight, carriedWeight, targetWeight]));
 
   // Local input state seeded from the logged value, falling back to the
   // prescribed target. SetRows unmount when their exercise collapses, so this
@@ -80,8 +84,21 @@ export function SetRow({
     actualReps != null ? String(actualReps) : defaultReps != null ? String(defaultReps) : ''
   );
   const [weight, setWeight] = useState<string>(
-    loggedWeight != null ? String(loggedWeight) : defaultWeight != null ? String(defaultWeight) : ''
+    loggedWeight != null
+      ? String(loggedWeight)
+      : carried != null
+        ? String(carried)
+        : defaultWeight != null
+          ? String(defaultWeight)
+          : ''
   );
+
+  // Follow a weight changed on an earlier set until this set has its own
+  const weightEditedRef = useRef(false);
+  useEffect(() => {
+    if (weightEditedRef.current || actualWeight != null || completed || carried == null) return;
+    setWeight(String(carried));
+  }, [carried, actualWeight, completed]);
 
   const commitReps = (raw: string) => {
     const v = raw.replace(/[^\d]/g, '');
@@ -91,6 +108,7 @@ export function SetRow({
   };
 
   const commitWeight = (raw: string) => {
+    weightEditedRef.current = true;
     const v = raw.replace(/[^\d.]/g, '');
     setWeight(v);
     const n = parseFloat(v);

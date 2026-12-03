@@ -3,6 +3,7 @@ import { Pressable, Text, TextInput, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import type { WorkoutExercise } from '@logbook/shared/types/api';
 import {
+  carriedWeight,
   formatExercisePrescription,
   formatLastCompact,
   getCompletedSetsCount,
@@ -227,6 +228,7 @@ export function ExerciseCard({
                     weightUnit={weightUnit}
                     actualReps={sc?.actualReps ?? null}
                     actualWeight={sc?.actualWeight ?? null}
+                    carriedWeight={carriedWeight(exercise.setCompletions, setNumber)}
                     previous={exercise.lastPerformance ? formatLastCompact(exercise.lastPerformance, isTime, weightUnit) : undefined}
                     completed={!!sc?.completed}
                     onToggle={() => toggleSet(setNumber)}

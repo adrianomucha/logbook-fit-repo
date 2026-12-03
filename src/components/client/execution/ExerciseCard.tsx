@@ -3,7 +3,7 @@ import { Input } from '@/components/ui/input';
 import { Check, Flag } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { WorkoutExercise } from '@/types/api';
-import { formatExercisePrescription, formatLastCompact } from '@logbook/shared/workout-execution';
+import { carriedWeight, formatExercisePrescription, formatLastCompact } from '@logbook/shared/workout-execution';
 import { weightUnitLabel } from '@logbook/shared/weight-units';
 import { FLAG_COPY, flagNoteLabel } from '@logbook/shared/client-copy';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
@@ -318,6 +318,7 @@ export function ExerciseCard({
                     weightUnit={weightUnit}
                     actualReps={sc?.actualReps ?? null}
                     actualWeight={sc?.actualWeight ?? null}
+                    carriedWeight={carriedWeight(exercise.setCompletions, setNumber)}
                     previous={
                       exercise.lastPerformance
                         ? formatLastCompact(
