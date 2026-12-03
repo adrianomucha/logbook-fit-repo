@@ -1120,8 +1120,13 @@ export function UnifiedClientProfile() {
         ) && (
         <section ref={checkInRef} className="scroll-mt-16 animate-enter" style={{ animationDelay: '90ms' }}>
           {/* scroll-mt clears the sticky nav (h-12) when "Review check-in" scrolls here */}
-          {/* The flags list titles itself; a "Check-in" label over it would mislabel it */}
-          {!(activeCheckIn?.status === 'pending' && !justSentCheckIn) && (
+          {/* When the card holds only the week's flags (waiting check-in, or no
+              check-in with Send in the header), the flags list titles itself: a
+              "Check-in" label over it would mislabel it and stack two labels */}
+          {!(
+            (activeCheckIn?.status === 'pending' || (!activeCheckIn && primaryAction?.kind === 'send'))
+            && !justSentCheckIn
+          ) && (
             <SectionLabel>{activeCheckIn ? 'Latest check-in' : 'Check-in'}</SectionLabel>
           )}
           <SectionCard>
