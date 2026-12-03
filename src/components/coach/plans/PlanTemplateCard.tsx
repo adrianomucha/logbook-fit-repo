@@ -122,8 +122,9 @@ export function PlanTemplateCard({
             size="icon"
             className="h-8 w-8 -mr-1 shrink-0 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 transition-opacity"
             onClick={(e) => e.stopPropagation()}
+            aria-label={`Actions for ${plan.name}`}
           >
-            <MoreVertical className="w-4 h-4" />
+            <MoreVertical className="w-4 h-4" aria-hidden="true" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">

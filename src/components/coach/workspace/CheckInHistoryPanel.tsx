@@ -133,6 +133,7 @@ export function CheckInHistoryPanel({
           </div>
         </div>
         <Switch
+          aria-label="Automatic check-ins"
           checked={schedule.enabled}
           onCheckedChange={(enabled) => onUpdateSchedule({ enabled })}
         />
