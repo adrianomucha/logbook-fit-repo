@@ -21,7 +21,13 @@ import { WORKOUT_LOAD_ERROR_COPY, WORKOUT_NOT_FOUND_COPY } from '@logbook/shared
 import { StateView } from '@/components/states/StateView';
 import { format } from 'date-fns';
 import { buildFlagMessageContent } from '@logbook/shared/flag-message';
-import { formatExercisePrescription, getLoggedSetsCount, NOTHING_LOGGED_COPY } from '@logbook/shared/workout-execution';
+import {
+  FINISH_PARTIAL_COPY,
+  finishPartialMessage,
+  formatExercisePrescription,
+  getLoggedSetsCount,
+  NOTHING_LOGGED_COPY,
+} from '@logbook/shared/workout-execution';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useWorkoutClock } from '@/hooks/useWorkoutClock';
 import { EffortPicker } from '@/components/client/EffortPicker';
@@ -553,10 +559,10 @@ export function ClientWorkoutExecution() {
         isOpen={showPartialConfirm}
         onClose={() => setShowPartialConfirm(false)}
         onConfirm={completeWorkout}
-        title="Finish this workout?"
-        message={`You've completed ${stats.exercisesDone} of ${stats.exercisesTotal} exercises. The rest will be logged as skipped.`}
-        confirmLabel="Finish workout"
-        cancelLabel="Keep going"
+        title={FINISH_PARTIAL_COPY.title}
+        message={finishPartialMessage(stats.exercisesDone, stats.exercisesTotal)}
+        confirmLabel={FINISH_PARTIAL_COPY.confirm}
+        cancelLabel={FINISH_PARTIAL_COPY.cancel}
         icon={Flag}
       />
     </div>

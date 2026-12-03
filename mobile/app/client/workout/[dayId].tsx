@@ -9,6 +9,8 @@ import type { WorkoutExercise } from '@logbook/shared/types/api';
 import { exerciseLabel, groupBySuperset, groupContaining, isSuperset, restAfterSet } from '@logbook/shared/superset';
 import { FLAG_ERROR, RESTART_WORKOUT_COPY } from '@logbook/shared/client-copy';
 import {
+  FINISH_PARTIAL_COPY,
+  finishPartialMessage,
   formatExercisePrescription,
   getCompletedSetsCount,
   getLoggedSetsCount,
@@ -180,14 +182,10 @@ export default function WorkoutScreen() {
       void completeWorkout();
       return;
     }
-    Alert.alert(
-      'Finish this workout?',
-      `You've completed ${stats.exercisesDone} of ${stats.exercisesTotal} exercises. The rest will be logged as skipped.`,
-      [
-        { text: 'Keep going', style: 'cancel' },
-        { text: 'Finish workout', onPress: () => void completeWorkout() },
-      ]
-    );
+    Alert.alert(FINISH_PARTIAL_COPY.title, finishPartialMessage(stats.exercisesDone, stats.exercisesTotal), [
+      { text: FINISH_PARTIAL_COPY.cancel, style: 'cancel' },
+      { text: FINISH_PARTIAL_COPY.confirm, onPress: () => void completeWorkout() },
+    ]);
   };
 
   const onRestartPress = () => {

@@ -50,6 +50,17 @@ export const NOTHING_LOGGED_COPY = {
   error: 'Log at least one set before finishing.',
 } as const;
 
+/** Asked on Finish while some exercises are still open, worded once for web and app */
+export const FINISH_PARTIAL_COPY = {
+  title: 'Finish this workout?',
+  confirm: 'Finish workout',
+  cancel: 'Keep going',
+} as const;
+
+export function finishPartialMessage(exercisesDone: number, exercisesTotal: number): string {
+  return `You've completed ${exercisesDone} of ${exercisesTotal} exercises. The rest will be logged as skipped.`;
+}
+
 /** Compute exercisesDone / exercisesTotal from the exercise list */
 export function getCompletionStats(exercises: WorkoutExercise[]) {
   const exercisesTotal = exercises.length;
