@@ -14,6 +14,7 @@ import { Link2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import { ConfirmationModal } from '@/components/coach/ConfirmationModal';
+import { RESTART_WORKOUT_COPY } from '@logbook/shared/client-copy';
 import { Button } from '@/components/ui/button';
 import { Check, Flag, Loader2, RotateCcw } from 'lucide-react';
 import { WORKOUT_LOAD_ERROR_COPY, WORKOUT_NOT_FOUND_COPY } from '@logbook/shared/state-copy';
@@ -540,10 +541,10 @@ export function ClientWorkoutExecution() {
         isOpen={showRestartConfirm}
         onClose={() => setShowRestartConfirm(false)}
         onConfirm={handleRestartConfirm}
-        title="Restart this workout?"
-        message="You'll start again from the first set."
-        warningMessage="All progress, flags, and notes from this workout are cleared."
-        confirmLabel="Restart workout"
+        title={RESTART_WORKOUT_COPY.title}
+        message={RESTART_WORKOUT_COPY.message}
+        warningMessage={RESTART_WORKOUT_COPY.warning}
+        confirmLabel={RESTART_WORKOUT_COPY.confirm}
         confirmVariant="destructive"
         icon={RotateCcw}
       />

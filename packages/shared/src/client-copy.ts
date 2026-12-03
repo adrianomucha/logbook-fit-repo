@@ -22,6 +22,14 @@ export const ACCOUNT_DELETED = {
 /** Under a check-in the coach hasn't answered yet */
 export const COACH_REPLY_PENDING = 'Your coach will reply soon.';
 
+/** Asked before a workout's logged sets are wiped, wherever Restart is offered */
+export const RESTART_WORKOUT_COPY = {
+  title: 'Restart this workout?',
+  message: "You'll start again from the first set.",
+  warning: 'All progress, flags and notes from this workout are cleared.',
+  confirm: 'Restart workout',
+} as const;
+
 export type EffortRating = 'EASY' | 'MEDIUM' | 'HARD';
 
 /** "How did that feel?" after a workout: the same three answers wherever it's asked */
