@@ -275,6 +275,37 @@ export function ExerciseEditorContent({
   );
   const unitSuffix = 'pointer-events-none absolute inset-y-0 right-4 flex items-center pb-1.5 font-mono text-xs text-muted-foreground';
 
+  const removeControl = !isNew && onDelete && (
+    showDeleteConfirm ? (
+      <div className="flex items-center justify-center gap-3 py-1">
+        <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">Remove?</span>
+        <Button
+          variant="destructive"
+          size="sm"
+          disabled={isSaving}
+          onClick={handleDelete}
+        >
+          Remove
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => setShowDeleteConfirm(false)}
+        >
+          Cancel
+        </Button>
+      </div>
+    ) : (
+      <button
+        onClick={() => setShowDeleteConfirm(true)}
+        className={removeLink}
+      >
+        <Trash2 className="w-3.5 h-3.5" />
+        Remove exercise
+      </button>
+    )
+  );
+
   return (
     <>
       {/* Header — a mono back link to the day, the same shape as the page's
@@ -572,52 +603,14 @@ export function ExerciseEditorContent({
               )}
             </Button>
 
-            {!isNew && onDelete && (
-              showDeleteConfirm ? (
-                <div className="flex items-center justify-center gap-3 py-1">
-                  <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">Remove?</span>
-                  <Button
-                    variant="destructive"
-                    size="sm"
-                    disabled={isSaving}
-                    onClick={handleDelete}
-                  >
-                    Remove
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setShowDeleteConfirm(false)}
-                  >
-                    Cancel
-                  </Button>
-                </div>
-              ) : (
-                <button
-                  onClick={() => setShowDeleteConfirm(true)}
-                  className={removeLink}
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  Remove exercise
-                </button>
-              )
-            )}
+            {removeControl}
           </div>
         ) : (
           <div className="space-y-2">
             <StatusLine tone="idle">
               {isNew ? 'Pick one, or switch to custom' : 'Pick one to replace this exercise'}
             </StatusLine>
-            {!isNew && onDelete && (
-              <button
-                disabled={isSaving}
-                onClick={handleDelete}
-                className={removeLink}
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-                Remove exercise
-              </button>
-            )}
+            {removeControl}
           </div>
         )}
       </div>
