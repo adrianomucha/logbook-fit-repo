@@ -295,10 +295,15 @@ export function PlanEditorDrawer({
       });
       // Refresh parent list so card title updates too
       onUpdatePlan({ ...plan, name: trimmed, updatedAt: new Date().toISOString() });
-    } catch {
-      // Revert on error, and say so: a silent revert reads as a glitch
+    } catch (err) {
+      // Revert on error, and say so: a silent revert reads as a glitch. A 409
+      // is a name another plan already has, which the server says itself
       setLocalPlanName(plan.name);
-      toast.error(PLAN_SAVE_ERROR.planName);
+      toast.error(
+        err instanceof ApiError && err.status === 409
+          ? `${err.message}, so it's back to what it was.`
+          : PLAN_SAVE_ERROR.planName
+      );
     }
   };
 
