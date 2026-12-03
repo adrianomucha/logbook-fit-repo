@@ -76,6 +76,31 @@ export function checkInReplyNote(coachFirstName: string | null | undefined): str
   return `${coachFirstName ?? 'Your coach'} will read it and get back to you. Their reply shows up on your ${HOME_TAB} tab.`;
 }
 
+/**
+ * Flagging an exercise for the coach during a workout. Once the note is
+ * written the flag folds into a one-line summary at the end of the exercise,
+ * and removing it always asks first: it deletes the note too.
+ */
+export const FLAG_COPY = {
+  add: 'Flag for coach',
+  title: 'Flagged for coach',
+  placeholder: 'Sore left shoulder on the last set',
+  noNote: 'Add a note for your coach',
+  edit: 'Edit',
+  done: 'Done',
+  messageCoach: 'Message coach',
+  remove: 'Remove flag',
+  confirmTitle: 'Remove this flag?',
+  confirmBody: 'Your note is deleted and your coach won’t see it.',
+  confirmKeep: 'Keep',
+  confirmRemove: 'Remove',
+} as const;
+
+/** The flag note field's label, read by screen readers */
+export function flagNoteLabel(exerciseName: string): string {
+  return `Note for your coach about ${exerciseName}`;
+}
+
 /** A flag that did not reach the server. The screen has already put it back. */
 export const FLAG_ERROR = {
   save: "Couldn't save the flag. Please try again.",
