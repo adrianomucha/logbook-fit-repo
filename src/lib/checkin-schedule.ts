@@ -4,6 +4,8 @@ import { notifyCheckInSent } from "@/lib/push";
 import { weekdayInTimeZone } from "@/lib/timezone";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+/** How far short of a full interval an un-anchored cadence may fire. */
+const SWEEP_GRACE_MS = 12 * 60 * 60 * 1000;
 const DEFAULT_INTERVAL_DAYS = 7;
 
 /**
@@ -148,8 +150,13 @@ async function scheduledCheckInDue(
   // so demanding a full interval to the millisecond would skip the anchor
   // day whenever the last check-in (or plan start) was later in the day —
   // turning "every Monday" into "every other Monday".
+  // Un-anchored cadences get half a day for the same reason. The sweep is
+  // the only sender for a client who never opens the app, and it runs at
+  // 09:00 UTC while plan starts are stored at noon and its own check-ins
+  // land a few seconds either side of the hour. To the millisecond, "every
+  // 7 days" kept coming out a day late for exactly the clients it is for.
   const requiredMs =
-    dayOfWeek !== null ? (intervalDays - 1) * DAY_MS : intervalDays * DAY_MS;
+    dayOfWeek !== null ? (intervalDays - 1) * DAY_MS : intervalDays * DAY_MS - SWEEP_GRACE_MS;
   return Date.now() - anchorMs >= requiredMs;
 }
 
