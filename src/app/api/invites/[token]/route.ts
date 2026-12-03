@@ -79,7 +79,9 @@ export async function GET(
     );
   }
 
-  if (invite.expiresAt < new Date()) {
+  // EXPIRED by status covers a revoked invite (e.g. the coach deleted their
+  // account), whose expiresAt can still be in the future
+  if (invite.status !== 'PENDING' || invite.expiresAt < new Date()) {
     return NextResponse.json(
       { valid: false, reason: 'expired' },
       { status: 410 }
