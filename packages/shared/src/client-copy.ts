@@ -45,6 +45,16 @@ export const BACK_HOME = `Back to ${HOME_TAB}`;
 
 /** Check-in states, the same on web and in the app */
 export const CHECKIN_ALREADY_SENT = 'You already sent this one to your coach.';
+export const CHECKIN_NOT_FOUND = {
+  title: 'Check-in not found',
+  body: "This check-in doesn't exist or has expired.",
+} as const;
+/** The request failed: not the same thing as the check-in being gone */
+export const CHECKIN_LOAD_ERROR = {
+  title: "Couldn't load this check-in",
+  body: 'Check your connection and try again.',
+  retry: 'Try again',
+} as const;
 export const CHECKIN_EXPIRED = `This check-in is no longer open. The next one will appear on your ${HOME_TAB} tab.`;
 export function checkInReplyNote(coachFirstName: string | null | undefined): string {
   return `${coachFirstName ?? 'Your coach'} will read it and get back to you. Their reply shows up on your ${HOME_TAB} tab.`;
