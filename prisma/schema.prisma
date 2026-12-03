@@ -67,6 +67,10 @@ enum WaitlistStatus {
 enum SetupCallStatus {
   BOOKED
   CANCELLED
+  // Set by the admin once the call's time has passed (api/admin/waitlist/
+  // [id]/call): it happened, or the coach didn't show
+  COMPLETED
+  NO_SHOW
 }
 
 enum FeedbackCategory {

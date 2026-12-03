@@ -17,8 +17,9 @@ import { SETUP_CALL_DASHBOARD, formatCallTime, setupCallLink } from '@/lib/setup
  * it too, and one who booked from the waitlist sees their time.
  *
  * Shows nothing when no booking link is configured, while loading (so the
- * column doesn't jump), or once the call is in the past. A cancelled call
- * brings the prompt back.
+ * column doesn't jump), or once the call is in the past or marked
+ * completed. A cancelled call, or one marked as a no-show, brings the
+ * prompt back so they can book another time.
  */
 export function SetupCallPrompt({ email }: { email: string }) {
   const link = setupCallLink();
@@ -26,7 +27,7 @@ export function SetupCallPrompt({ email }: { email: string }) {
 
   const startsAt = call?.status === 'BOOKED' ? new Date(call.startsAt) : null;
   const upcoming = startsAt !== null && startsAt.getTime() > Date.now();
-  const past = startsAt !== null && !upcoming;
+  const past = (startsAt !== null && !upcoming) || call?.status === 'COMPLETED';
 
   // Shown straight away; the webhook's record replaces it on the next fetch
   const onBooked = useCallback(

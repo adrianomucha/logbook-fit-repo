@@ -3,6 +3,7 @@ import {
   emailConfigStatus,
   sendClientInvite,
   sendSetupCallNudge,
+  sendSetupCallNoShow,
   sendSetupCallPrep,
   sendWaitlistInvite,
   sendWaitlistWelcome,
@@ -305,5 +306,38 @@ describe("sendSetupCallPrep", () => {
     expect(sent.text).toContain("Thursday, December 3 at 10:00 AM EST");
     expect(sent.text).toContain(`Create your account: ${url}`);
     expect(sent.html).toContain(`href="${url}"`);
+  });
+});
+
+describe("sendSetupCallNoShow", () => {
+  const url = "https://cal.com/adrian-logbook.fit/setup-call?email=sam%40example.com";
+  const missed = { startsAt: new Date("2026-12-01T18:00:00Z"), timeZone: "America/Los_Angeles" };
+
+  function sentBody(fetchMock: ReturnType<typeof vi.fn>) {
+    const [, init] = fetchMock.mock.calls[0] as unknown as [string, { body: string }];
+    return JSON.parse(init.body) as { subject: string; html: string; text: string };
+  }
+
+  it("names the missed call and links to a new time", async () => {
+    const fetchMock = vi.fn(async () => ({ ok: true }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await sendSetupCallNoShow("sam@example.com", url, missed, true);
+
+    const body = sentBody(fetchMock);
+    expect(body.subject).toBe("Sorry we missed you: pick another time for your setup call");
+    expect(body.text).toContain("down for Tuesday, December 1 at 10:00 AM PST");
+    expect(body.text).toContain(`Pick a new time: ${url}`);
+    expect(body.text).toContain("Your invite still works");
+    expect(body.html).toContain(`href="${url}"`);
+  });
+
+  it("leaves out the invite line for someone without one", async () => {
+    const fetchMock = vi.fn(async () => ({ ok: true }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await sendSetupCallNoShow("sam@example.com", url, missed, false);
+
+    expect(sentBody(fetchMock).text).not.toContain("Your invite still works");
   });
 });
