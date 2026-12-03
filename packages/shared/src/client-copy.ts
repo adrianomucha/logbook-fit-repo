@@ -101,6 +101,19 @@ export function flagNoteLabel(exerciseName: string): string {
   return `Note for your coach about ${exerciseName}`;
 }
 
+/** The countdown that starts when a set is ticked, from the rest the coach set */
+export const REST_TIMER_COPY = {
+  label: 'Rest',
+  paused: 'Paused',
+  skip: 'Skip',
+  /** Read out when the countdown reaches zero */
+  over: 'Rest over',
+} as const;
+
+export function skipRestLabel(setNumber: number): string {
+  return `Skip rest after set ${setNumber}`;
+}
+
 /** A flag that did not reach the server. The screen has already put it back. */
 export const FLAG_ERROR = {
   save: "Couldn't save the flag. Please try again.",

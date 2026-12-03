@@ -9,7 +9,7 @@ import { ExerciseCard } from '@/components/client/execution/ExerciseCard';
 import { FinishWorkoutButton } from '@/components/client/execution/FinishWorkoutButton';
 import { FlagMessageSheet } from '@/components/client/execution/FlagMessageSheet';
 import type { WorkoutExercise } from '@/types/api';
-import { groupBySuperset, groupContaining, isSuperset, exerciseLabel } from '@/lib/superset';
+import { groupBySuperset, groupContaining, isSuperset, exerciseLabel, restAfterSet } from '@/lib/superset';
 import { Link2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
@@ -481,6 +481,7 @@ export function ClientWorkoutExecution() {
                 onToggleFlag={() => toggleFlag(exercise.workoutExerciseId)}
                 onUpdateFlagNote={(note) => updateFlagNote(exercise.workoutExerciseId, note)}
                 onMessageCoach={() => handleMessageCoach(exercise.workoutExerciseId)}
+                restSeconds={restAfterSet(group, memberIndex)}
                 isReadOnly={isReadOnly}
               />
             );

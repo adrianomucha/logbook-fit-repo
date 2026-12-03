@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { Fragment, useEffect, useId, useRef, useState } from 'react';
 import { Input } from '@/components/ui/input';
 import { Check, Flag } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -14,6 +14,7 @@ import {
   parseTargetSeconds,
   parseTargetWeight,
 } from './SetRow';
+import { RestTimer } from './RestTimer';
 import {
   isExerciseComplete,
   getCompletedSetsCount,
@@ -35,6 +36,8 @@ interface ExerciseCardProps {
   onToggleFlag?: () => void;
   onUpdateFlagNote?: (note: string) => void;
   onMessageCoach?: () => void;
+  /** Rest after each set, from the coach; null when there is none (or mid-superset) */
+  restSeconds?: number | null;
   isReadOnly?: boolean;
   /** DOM id on the root, used to scroll this exercise into view on auto-advance */
   id?: string;
@@ -50,6 +53,7 @@ export function ExerciseCard({
   onToggleFlag,
   onUpdateFlagNote,
   onMessageCoach,
+  restSeconds = null,
   isReadOnly = false,
   id,
 }: ExerciseCardProps) {
@@ -68,6 +72,13 @@ export function ExerciseCard({
   const flagSummaryRef = useRef<HTMLButtonElement>(null);
   const addFlagRef = useRef<HTMLButtonElement>(null);
   const focusAfterRef = useRef<'summary' | 'add' | null>(null);
+  // The set whose rest is counting down under it
+  const [restingAfterSet, setRestingAfterSet] = useState<number | null>(null);
+
+  // A closed card drops its rest: reopening it later must not restart one
+  useEffect(() => {
+    if (!isExpanded) setRestingAfterSet(null);
+  }, [isExpanded]);
 
   // Collapsing the exercise, or the flag going away, folds the editor shut
   useEffect(() => {
@@ -108,6 +119,20 @@ export function ExerciseCard({
     exercise.trackingType === 'TIME'
       ? setRows.find((n) => !isSetCompleted(exercise.setCompletions, n))
       : undefined;
+
+  const handleSetToggle = (setNumber: number) => {
+    const wasCompleted = isSetCompleted(exercise.setCompletions, setNumber);
+    onToggleSet(exercise.workoutExerciseId, setNumber);
+    if (wasCompleted) {
+      if (restingAfterSet === setNumber) setRestingAfterSet(null);
+      return;
+    }
+    // Rest only when a set is still to come: the last one moves on instead
+    const setsLeft = setRows.filter(
+      (n) => n !== setNumber && !isSetCompleted(exercise.setCompletions, n)
+    ).length;
+    setRestingAfterSet(restSeconds && setsLeft > 0 ? setNumber : null);
+  };
 
   const handleAddFlag = () => {
     if (isReadOnly || !onToggleFlag) return;
@@ -279,45 +304,53 @@ export function ExerciseCard({
                 (s) => s.setNumber === setNumber
               );
               return (
-                <SetRow
+                <Fragment
                   // Re-seed the inputs if the unit resolves after first
                   // paint (cold load, profile still in flight): the cell
                   // text must always be in the unit logWeight reads it as
                   key={`${setNumber}-${weightUnit}`}
-                  setNumber={setNumber}
-                  trackingType={exercise.trackingType}
-                  repsTarget={exercise.reps ?? undefined}
-                  weightTarget={exercise.weight ?? undefined}
-                  weightUnit={weightUnit}
-                  actualReps={sc?.actualReps ?? null}
-                  actualWeight={sc?.actualWeight ?? null}
-                  previous={
-                    exercise.lastPerformance
-                      ? formatLastCompact(
-                          exercise.lastPerformance,
-                          exercise.trackingType === 'TIME',
-                          weightUnit
-                        )
-                      : undefined
-                  }
-                  completed={!!sc?.completed}
-                  onToggle={() =>
-                    onToggleSet(exercise.workoutExerciseId, setNumber)
-                  }
-                  onChangeReps={(reps) =>
-                    onUpdateSet?.(exercise.workoutExerciseId, setNumber, {
-                      actualReps: reps,
-                    })
-                  }
-                  onChangeWeight={(weight) =>
-                    onUpdateSet?.(exercise.workoutExerciseId, setNumber, {
-                      actualWeight: weight,
-                    })
-                  }
-                  isReadOnly={isReadOnly}
-                  showDivider={idx > 0}
-                  showTimer={setNumber === nextSetNumber}
-                />
+                >
+                  <SetRow
+                    setNumber={setNumber}
+                    trackingType={exercise.trackingType}
+                    repsTarget={exercise.reps ?? undefined}
+                    weightTarget={exercise.weight ?? undefined}
+                    weightUnit={weightUnit}
+                    actualReps={sc?.actualReps ?? null}
+                    actualWeight={sc?.actualWeight ?? null}
+                    previous={
+                      exercise.lastPerformance
+                        ? formatLastCompact(
+                            exercise.lastPerformance,
+                            exercise.trackingType === 'TIME',
+                            weightUnit
+                          )
+                        : undefined
+                    }
+                    completed={!!sc?.completed}
+                    onToggle={() => handleSetToggle(setNumber)}
+                    onChangeReps={(reps) =>
+                      onUpdateSet?.(exercise.workoutExerciseId, setNumber, {
+                        actualReps: reps,
+                      })
+                    }
+                    onChangeWeight={(weight) =>
+                      onUpdateSet?.(exercise.workoutExerciseId, setNumber, {
+                        actualWeight: weight,
+                      })
+                    }
+                    isReadOnly={isReadOnly}
+                    showDivider={idx > 0}
+                    showTimer={setNumber === nextSetNumber}
+                  />
+                  {restSeconds && restingAfterSet === setNumber && !isReadOnly ? (
+                    <RestTimer
+                      setNumber={setNumber}
+                      seconds={restSeconds}
+                      onSkip={() => setRestingAfterSet(null)}
+                    />
+                  ) : null}
+                </Fragment>
               );
             })}
           </div>

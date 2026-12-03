@@ -6,7 +6,7 @@ import { Feather } from '@expo/vector-icons';
 import { haptic } from '@/lib/haptics';
 import { format } from 'date-fns';
 import type { WorkoutExercise } from '@logbook/shared/types/api';
-import { exerciseLabel, groupBySuperset, groupContaining, isSuperset } from '@logbook/shared/superset';
+import { exerciseLabel, groupBySuperset, groupContaining, isSuperset, restAfterSet } from '@logbook/shared/superset';
 import { FLAG_ERROR, RESTART_WORKOUT_COPY } from '@logbook/shared/client-copy';
 import {
   formatExercisePrescription,
@@ -414,6 +414,7 @@ export default function WorkoutScreen() {
                   onToggleFlag={() => void onToggleFlag(exercise.workoutExerciseId)}
                   onUpdateFlagNote={(note) => updateFlagNote(exercise.workoutExerciseId, note)}
                   onMessageCoach={() => setMessageExercise(exercise)}
+                  restSeconds={restAfterSet(group, memberIndex)}
                   isReadOnly={isReadOnly}
                 />
               </View>

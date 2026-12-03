@@ -19,6 +19,7 @@ import { Eyebrow } from '@/components/ui';
 import { CheckCircle, FadeInUp, PressableScale } from '@/components/motion';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { SET_COLS, SetRow } from './SetRow';
+import { RestTimer } from './RestTimer';
 import { haptic } from '@/lib/haptics';
 import { useAnnounce } from '@/lib/a11y';
 
@@ -33,6 +34,8 @@ interface ExerciseCardProps {
   onToggleFlag: () => void;
   onUpdateFlagNote: (note: string) => void;
   onMessageCoach: () => void;
+  /** Rest after each set, from the coach; null when there is none (or mid-superset) */
+  restSeconds?: number | null;
   isReadOnly?: boolean;
 }
 
@@ -47,6 +50,7 @@ export function ExerciseCard({
   onToggleFlag,
   onUpdateFlagNote,
   onMessageCoach,
+  restSeconds = null,
   isReadOnly = false,
 }: ExerciseCardProps) {
   const isComplete = isExerciseComplete(exercise);
@@ -65,6 +69,25 @@ export function ExerciseCard({
   const [isEditingFlag, setIsEditingFlag] = useState(false);
   const [isConfirmingRemove, setIsConfirmingRemove] = useState(false);
   useAnnounce(isConfirmingRemove ? FLAG_COPY.confirmTitle : null);
+  // The set whose rest is counting down under it
+  const [restingAfterSet, setRestingAfterSet] = useState<number | null>(null);
+
+  // A closed card drops its rest: reopening it later must not restart one
+  useEffect(() => {
+    if (!isExpanded) setRestingAfterSet(null);
+  }, [isExpanded]);
+
+  const toggleSet = (setNumber: number) => {
+    const wasCompleted = isSetCompleted(exercise.setCompletions, setNumber);
+    onToggleSet(exercise.workoutExerciseId, setNumber);
+    if (wasCompleted) {
+      if (restingAfterSet === setNumber) setRestingAfterSet(null);
+      return;
+    }
+    // Rest only when a set is still to come: the last one moves on instead
+    const setsLeft = setNumbers.filter((n) => n !== setNumber && !isSetCompleted(exercise.setCompletions, n)).length;
+    setRestingAfterSet(restSeconds && setsLeft > 0 ? setNumber : null);
+  };
 
   // Collapsing the exercise, or the flag going away, folds the editor shut
   useEffect(() => {
@@ -189,26 +212,32 @@ export function ExerciseCard({
             {setNumbers.map((setNumber, idx) => {
               const sc = exercise.setCompletions.find((s) => s.setNumber === setNumber);
               return (
-                <SetRow
+                <View
                   // weightUnit re-seeds the inputs if the unit resolves after
                   // first paint: the cell text must match how it's read back
                   key={`${setNumber}-${exercise.setCompletions.length === 0 ? 'fresh' : 'logged'}-${weightUnit}`}
-                  setNumber={setNumber}
-                  trackingType={exercise.trackingType}
-                  repsTarget={exercise.reps ?? undefined}
-                  weightTarget={exercise.weight ?? undefined}
-                  weightUnit={weightUnit}
-                  actualReps={sc?.actualReps ?? null}
-                  actualWeight={sc?.actualWeight ?? null}
-                  previous={exercise.lastPerformance ? formatLastCompact(exercise.lastPerformance, isTime, weightUnit) : undefined}
-                  completed={!!sc?.completed}
-                  onToggle={() => onToggleSet(exercise.workoutExerciseId, setNumber)}
-                  onChangeReps={(reps) => onUpdateSet(exercise.workoutExerciseId, setNumber, { actualReps: reps })}
-                  onChangeWeight={(weight) => onUpdateSet(exercise.workoutExerciseId, setNumber, { actualWeight: weight })}
-                  isReadOnly={isReadOnly}
-                  showDivider={idx > 0}
-                  showTimer={setNumber === nextSetNumber}
-                />
+                >
+                  <SetRow
+                    setNumber={setNumber}
+                    trackingType={exercise.trackingType}
+                    repsTarget={exercise.reps ?? undefined}
+                    weightTarget={exercise.weight ?? undefined}
+                    weightUnit={weightUnit}
+                    actualReps={sc?.actualReps ?? null}
+                    actualWeight={sc?.actualWeight ?? null}
+                    previous={exercise.lastPerformance ? formatLastCompact(exercise.lastPerformance, isTime, weightUnit) : undefined}
+                    completed={!!sc?.completed}
+                    onToggle={() => toggleSet(setNumber)}
+                    onChangeReps={(reps) => onUpdateSet(exercise.workoutExerciseId, setNumber, { actualReps: reps })}
+                    onChangeWeight={(weight) => onUpdateSet(exercise.workoutExerciseId, setNumber, { actualWeight: weight })}
+                    isReadOnly={isReadOnly}
+                    showDivider={idx > 0}
+                    showTimer={setNumber === nextSetNumber}
+                  />
+                  {restSeconds && restingAfterSet === setNumber && !isReadOnly ? (
+                    <RestTimer setNumber={setNumber} seconds={restSeconds} onSkip={() => setRestingAfterSet(null)} />
+                  ) : null}
+                </View>
               );
             })}
           </View>

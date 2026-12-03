@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { groupBySuperset, isSuperset, exerciseLabel, groupContaining } from "../superset";
+import { groupBySuperset, isSuperset, exerciseLabel, groupContaining, restAfterSet } from "../superset";
 
 const ex = (name: string, superset = false) => ({
   name,
@@ -91,5 +91,24 @@ describe("groupContaining", () => {
   it("returns nothing for no id or an unknown one", () => {
     expect(groupContaining(day, null)).toEqual([]);
     expect(groupContaining(day, "deadlift")).toEqual([]);
+  });
+});
+
+describe("restAfterSet", () => {
+  const rest = (restSeconds: number | null) => ({ restSeconds });
+
+  it("uses the coach's rest for a standalone exercise", () => {
+    expect(restAfterSet([rest(90)], 0)).toBe(90);
+  });
+
+  it("rests only after the last member of a superset", () => {
+    const group = [rest(60), rest(45)];
+    expect(restAfterSet(group, 0)).toBeNull();
+    expect(restAfterSet(group, 1)).toBe(45);
+  });
+
+  it("has no rest when none or zero was set", () => {
+    expect(restAfterSet([rest(null)], 0)).toBeNull();
+    expect(restAfterSet([rest(0)], 0)).toBeNull();
   });
 });
