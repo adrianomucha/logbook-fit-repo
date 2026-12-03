@@ -469,7 +469,7 @@ export function InlineCheckInReview({
 
           {/* Show flagged exercises while waiting */}
           {flaggedExercisesWithContext.length > 0 && (
-            <div className="pt-4 mt-3 border-t">
+            <div className="pt-4 mt-4 border-t">
               <FlaggedExercisesSection
                 flags={flaggedExercisesWithContext}
                 onMessageAboutFlag={onMessageAboutFlag}
@@ -626,39 +626,44 @@ function FlaggedExercisesSection({
 
   return (
     <div>
-      <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground font-medium antialiased mb-2">
+      <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground font-medium antialiased mb-1.5">
         Flagged this week <span className="tabular-nums">· {flags.length}</span>
       </p>
       <div className="space-y-2">
         {displayed.map(({ flag, exerciseName, workoutName, date }) => (
-          <div key={flag.id} className="rounded-lg border bg-muted/40 px-3 py-2.5 flex items-start justify-between gap-3">
-            <div className="flex-1 min-w-0">
-              <p className="flex items-center gap-2 text-sm font-semibold text-foreground antialiased">
-                <Flag className="w-3.5 h-3.5 shrink-0 text-warning-text" aria-hidden="true" />
-                {/* The icon carries "flagged" only visually: say it */}
-                <span className="sr-only">Flagged: </span>
-                <span className="truncate">{exerciseName}</span>
-              </p>
-              <p className="text-xs text-muted-foreground mt-0.5 ps-[22px]">
-                {workoutName} · <span className="tabular-nums">{format(date, 'MMM d')}</span>
-              </p>
-              {flag.note && (
-                <p className="text-sm text-foreground/90 leading-relaxed mt-2 ms-[22px] border-s-2 border-warning/60 ps-2.5 max-w-prose text-pretty">
-                  {flag.note}
+          <div key={flag.id} className="rounded-lg border bg-muted/40 p-3">
+            {/* Ask sits beside the name and meta only, so a long note can use
+                the tile's full width instead of a column squeezed by the button */}
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex-1 min-w-0">
+                <p className="flex items-center gap-2 text-sm font-semibold text-foreground antialiased">
+                  <Flag className="w-3.5 h-3.5 shrink-0 text-warning-text" aria-hidden="true" />
+                  {/* The icon carries "flagged" only visually: say it */}
+                  <span className="sr-only">Flagged: </span>
+                  <span className="truncate">{exerciseName}</span>
                 </p>
+                <p className="text-xs text-muted-foreground mt-0.5 ps-[22px]">
+                  {workoutName} · <span className="tabular-nums">{format(date, 'MMM d')}</span>
+                </p>
+              </div>
+              {onMessageAboutFlag && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="shrink-0 h-8 px-3 text-xs bg-card tap-target"
+                  onClick={() => onMessageAboutFlag(flag, exerciseName)}
+                >
+                  <MessageSquare className="w-3.5 h-3.5 me-1.5" aria-hidden="true" />
+                  Ask
+                  <span className="sr-only"> about {exerciseName}</span>
+                </Button>
               )}
             </div>
-            {onMessageAboutFlag && (
-              <Button
-                variant="outline"
-                size="sm"
-                className="shrink-0 h-8 px-3 text-xs bg-card tap-target"
-                onClick={() => onMessageAboutFlag(flag, exerciseName)}
-              >
-                <MessageSquare className="w-3.5 h-3.5 me-1.5" aria-hidden="true" />
-                Ask
-                <span className="sr-only"> about {exerciseName}</span>
-              </Button>
+            {/* Same quote edge and indent as the client's check-in notes, in amber */}
+            {flag.note && (
+              <p className="text-sm text-foreground/90 leading-relaxed mt-2 ms-[22px] border-s-2 border-warning/60 ps-3 max-w-prose text-pretty">
+                {flag.note}
+              </p>
             )}
           </div>
         ))}
