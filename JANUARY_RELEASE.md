@@ -121,6 +121,29 @@ a client screen, to `mobile/` as well.
       accounts: waitlist, invite, coach signup, import or build a plan, invite
       a client, client trains on web and on iOS, check-in, reply, message,
       leave coach, delete account. Write down every stumble. (A + C, M)
+      *Web half done 2026-12-02, on production:* waitlist, coach signup from
+      an invite link, building a plan, inviting a client, client signup and a
+      full workout on a phone-sized screen (sets survive a reload), flag,
+      effort rating, messages both ways, check-in sent, answered and replied
+      to, leaving the coach, the coach's read-only history, and deleting the
+      account (name and email scrubbed, sign-in refused). Nothing lost data.
+      The five stumbles it found are fixed (PRs 183 and 184): a coach with no
+      active clients had no route to Past clients, a deleted account read
+      "can rejoin", "1 exercises", no confirmation after deleting an account,
+      and near-duplicate exercises in a new coach's library.
+      *Still to do:*
+      - The iPhone half. "E2E Phone Client" is on a plan under "E2E Test
+        Coach" for this; it needs a new build to carry the app-side fixes.
+      - The admin invite email. The test coach's invite was issued in the
+        database, not from `/admin`, so press re-send on a waitlist row.
+      - Whether the emails arrived. The test accounts use plus-addresses on
+        your Gmail; the waitlist confirmation should be in that inbox.
+      - Spreadsheet import, push notifications, coach account deletion, and
+        editing the plan after "I'll adjust the plan".
+      - With zero active clients, the dashboard's Past clients pointer. The
+        test coach still has a client, so it was not seen on production.
+      *Clean up after:* delete the two test accounts and the test coach's
+      waitlist row; they count in the admin numbers and signup analytics.
 - [x] **Error reporting you will actually see.** There is no Sentry or similar
       SDK in either app; errors go to server logs only. Add one, or at least
       an alert on the existing `[EMAIL_ALERT]` and `[RATE-LIMIT_ALERT]` log
