@@ -26,7 +26,7 @@ const FEELING_OPTIONS: Choice[] = [
   { value: 'RUN_DOWN', label: 'Run Down', emoji: '🥴', tone: 'destructive' },
 ];
 
-/** A centred card with an icon, title, body and the way back — the form's terminal states. */
+/** A centred card with an icon, title, body and the way back: the form's terminal states. */
 function Terminal({ icon, tone, title, body, onBack, onRetry }: { icon: 'alert-triangle' | 'check-circle'; tone: 'muted' | 'success'; title: string; body: string; onBack: () => void; onRetry?: () => void }) {
   return (
     <View className="flex-1 items-center justify-center bg-background px-4">
@@ -55,7 +55,7 @@ function Terminal({ icon, tone, title, body, onBack, onRetry }: { icon: 'alert-t
 }
 
 /**
- * The success screen replaces the form — the web's redesigned confirmation:
+ * The success screen replaces the form: the web's redesigned confirmation:
  * volt check, "Sent to <coach>", and a receipt of what was sent so the
  * moment isn't a void. Two ways onward: back to today, or the chat.
  */
@@ -86,7 +86,7 @@ function SentScreen({
       contentContainerStyle={{ paddingTop: insets.top + 40, paddingBottom: insets.bottom + 40, paddingHorizontal: 16 }}
     >
       <View className="gap-6">
-        {/* Volt check — the same celebration mark the workout-complete state carries */}
+        {/* Volt check: the same celebration mark the workout-complete state carries */}
         <View className="h-16 w-16 items-center justify-center rounded-full bg-brand">
           <Feather name="check" size={32} color="#1e2702" />
         </View>
@@ -119,7 +119,7 @@ function SentScreen({
         ) : null}
 
         <View className="gap-1.5 pt-1">
-          {/* Same volt CTA the today card uses — one clear way onward */}
+          {/* Same volt CTA the today card uses: one clear way onward */}
           <Button variant="brand" onPress={onHome}>
             {BACK_HOME}
           </Button>
@@ -132,7 +132,7 @@ function SentScreen({
   );
 }
 
-/** The client's check-in form — the web's ClientCheckInForm, one to one. */
+/** The client's check-in form: the web's ClientCheckInForm, one to one. */
 export default function CheckInScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -211,7 +211,7 @@ export default function CheckInScreen() {
     } catch (err) {
       haptic.error();
       if (err instanceof ApiError && err.status === 404) {
-        // Answered elsewhere or expired while the form sat open — refetch so
+        // Answered elsewhere or expired while the form sat open: refetch so
         // the right terminal screen renders instead of a dead end.
         await refresh();
         setErrors({ submit: 'This check-in is no longer open. It may have been answered already or expired.' });

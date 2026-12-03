@@ -154,7 +154,7 @@ class WorkoutServiceImpl {
       throw new ValidationError("This workout has no exercises yet");
     }
 
-    // Idempotent — return existing if already started
+    // Idempotent: return existing if already started
     const existing = await this.db.workoutCompletion.findFirst({
       where: { clientId, planId: client.activePlanId, dayId: params.dayId },
     });
@@ -442,7 +442,7 @@ class WorkoutServiceImpl {
       params.completionId,
     );
 
-    // A completed workout's stats are frozen — accepting late writes (e.g. a
+    // A completed workout's stats are frozen: accepting late writes (e.g. a
     // stray debounced save racing the finish) would contradict them
     if (completion.status === "COMPLETED") {
       throw new InvalidStateError("Workout already completed");
@@ -598,7 +598,7 @@ class WorkoutServiceImpl {
       _count: { _all: true },
       _avg: { completionPct: true },
     });
-    // All-time, like totalWorkouts beside it on the Progress tab — the
+    // All-time, like totalWorkouts beside it on the Progress tab: the
     // one-year window below would undercount a long-time client. Sessions
     // left open for days (a stored "139h") are left out rather than let
     // one of them outweigh a month of training.
@@ -615,7 +615,7 @@ class WorkoutServiceImpl {
     const totalDurationSec = timed._sum.durationSec ?? 0;
 
     // One bounded read (index: [clientId, completedAt]) feeds the history list,
-    // the last-7-days slice, and the streak — no second full-table scan.
+    // the last-7-days slice, and the streak: no second full-table scan.
     const windowRaw = await this.db.workoutCompletion.findMany({
       where: {
         clientId,
@@ -662,7 +662,7 @@ class WorkoutServiceImpl {
     // Personal bests: every completed set the client has ever logged, with
     // what was actually lifted (the client's override, else the prescription).
     // Deliberately not bounded to the one-year window: a best has to beat
-    // everything before it, and a record older than a year still counts —
+    // everything before it, and a record older than a year still counts:
     // otherwise 80 → 85 after an old 100 would read as a new best. Only the
     // bests themselves are trimmed to the window below. Rows are four small
     // columns (~4k a year for a 5×/week client).
@@ -705,7 +705,7 @@ class WorkoutServiceImpl {
       ),
     ).filter((b) => new Date(b.completedAt) >= oneYearAgo);
 
-    // Sets actually logged per session, from the same rows — the history
+    // Sets actually logged per session, from the same rows: the history
     // shows the real count instead of guessing three per exercise
     const setsBySession = new Map<string, number>();
     for (const r of setRows) {

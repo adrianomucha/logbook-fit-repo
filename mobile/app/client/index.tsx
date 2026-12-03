@@ -282,7 +282,7 @@ export default function TodayScreen() {
   // the coach and the history all see. Opening a day from the week view is
   // still just a look and starts nothing. Idempotent on the server, so a
   // second tap (or a day started on the web) is harmless; if the request
-  // fails, open the workout anyway — the first logged set still starts it.
+  // fails, open the workout anyway: the first logged set still starts it.
   const startToday = async () => {
     if (!today?.workoutDay) return;
     // Start, resume or review: the day's one big button lands with some weight
@@ -320,7 +320,7 @@ export default function TodayScreen() {
         <PendingCheckInBanner onComplete={() => router.push({ pathname: '/client/checkin/[checkinId]', params: { checkinId: pendingCheckIn.id } })} />
       ) : null}
 
-      {/* A finished plan has no week to toggle to — same as the web */}
+      {/* A finished plan has no week to toggle to: same as the web */}
       {!weekOverview?.planEnded ? <ViewToggle value={view} onChange={setView} /> : null}
 
       {weekOverview?.planEnded && plan ? (
@@ -377,7 +377,7 @@ export default function TodayScreen() {
               <CoachContextStrip coachName={coach.user.name} coachAvatar={coach.user.avatarUrl} note={todayCoachNote} />
             ) : null}
             {checkInReply}
-            {/* Restart — rare, deliberate action. A hairline footer row with a
+            {/* Restart: rare, deliberate action. A hairline footer row with a
                 reason on the left gives the quiet ghost button a place to
                 belong, instead of floating alone under the cards */}
             <View className="flex-row items-center justify-between gap-4 border-t border-border/60 px-1 pt-4">

@@ -12,7 +12,7 @@ import { DELETE_ACCOUNT_EFFECTS } from '@logbook/shared/client-copy';
 const CONFIRM_PHRASE = 'DELETE';
 
 /**
- * "Delete account" — the web's DeleteAccountDialog, reached from the danger
+ * "Delete account": the web's DeleteAccountDialog, reached from the danger
  * zone in Settings → Account. Two proofs of intent: typing DELETE (can't be
  * muscle memory) and the password (can't be someone else holding the
  * phone). On success the caller ends the session.

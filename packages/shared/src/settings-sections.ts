@@ -3,9 +3,9 @@
  * (/coach/settings, /client/settings) and the native settings screen.
  *
  * Three tabs, each answering one question:
- *   Profile     — how others see you (photo, name, bio)
- *   Preferences — how the app works for you (alerts, units, timezone)
- *   Account     — how you sign in, and how to leave (email, password, delete)
+ *   Profile, how others see you (photo, name, bio)
+ *   Preferences, how the app works for you (alerts, units, timezone)
+ *   Account: how you sign in, and how to leave (email, password, delete)
  *
  * Icons stay with each app (lucide on web, Feather on native).
  */

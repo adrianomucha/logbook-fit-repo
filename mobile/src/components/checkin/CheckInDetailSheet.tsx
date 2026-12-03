@@ -28,7 +28,7 @@ function SectionTitle({ children }: { children: string }) {
   return <Text className="mb-3 font-mono-medium text-[10px] uppercase tracking-[1.6px] text-muted-foreground">{children}</Text>;
 }
 
-/** Full detail of one check-in — the web's CheckInDetailModal. */
+/** Full detail of one check-in: the web's CheckInDetailModal. */
 export function CheckInDetailSheet({ checkIn, visible, onClose, completedWorkouts, plan }: CheckInDetailSheetProps) {
   const insets = useSafeAreaInsets();
   if (!checkIn) return null;

@@ -33,7 +33,7 @@ export function DayCard({ day, onClick }: DayCardProps) {
 
   const content = (
     <>
-      {/* Position number — fixed width */}
+      {/* Position number: fixed width */}
       <div className="w-9 shrink-0 text-left">
         <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
           Day
@@ -43,7 +43,7 @@ export function DayCard({ day, onClick }: DayCardProps) {
         </p>
       </div>
 
-      {/* Middle — workout info */}
+      {/* Middle: workout info */}
       <div className="flex-1 min-w-0 text-left">
         <p className={cn('text-[15px] font-semibold truncate tracking-tight', isCompleted && 'text-muted-foreground')}>
           {parsed.title}

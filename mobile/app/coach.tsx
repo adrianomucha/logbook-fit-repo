@@ -7,7 +7,7 @@ import { Screen } from '@/components/Screen';
 import { Button, Eyebrow, LoadingScreen } from '@/components/ui';
 
 /**
- * v1 is the client app. A coach who signs in isn't wrong to be here — they
+ * v1 is the client app. A coach who signs in isn't wrong to be here: they
  * just get pointed at where their workspace lives instead of a dead end.
  */
 export default function CoachScreen() {

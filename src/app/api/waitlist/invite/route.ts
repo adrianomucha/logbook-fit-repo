@@ -8,7 +8,7 @@ import { issueWaitlistInvite } from "@/lib/waitlist-invite";
 export const dynamic = "force-dynamic";
 
 /**
- * POST /api/waitlist/invite — send (or re-send) a private-beta invite.
+ * POST /api/waitlist/invite: send (or re-send) a private-beta invite.
  *
  * Authorized like the CSV export: an admin session or
  * `Authorization: Bearer <WAITLIST_ADMIN_TOKEN>` for scripts.

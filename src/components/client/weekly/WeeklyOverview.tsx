@@ -17,7 +17,7 @@ import { Button } from '@/components/ui/button';
 interface WeeklyOverviewProps {
   client: Client;
   plan: WorkoutPlan;
-  /** Server-computed current week number (from week-overview) — the single
+  /** Server-computed current week number (from week-overview): the single
    *  source of truth. Recomputing it client-side can disagree across timezones. */
   currentWeekNumber: number;
   completions: WorkoutCompletion[];

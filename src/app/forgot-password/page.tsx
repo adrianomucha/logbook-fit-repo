@@ -60,7 +60,7 @@ export default function ForgotPasswordPage() {
       <AuthDivider />
 
       {sent ? (
-        // Same message whether or not the account exists — the API is
+        // Same message whether or not the account exists: the API is
         // deliberately silent about that, and so is this screen.
         // Fades up: the form just left, and this is what replaced it
         <div className="animate-fade-in-up space-y-5">
@@ -69,7 +69,7 @@ export default function ForgotPasswordPage() {
             <p className="text-sm leading-relaxed text-muted-foreground antialiased">
               If an account exists for{' '}
               <span className="font-medium text-foreground">{email}</span>, a
-              reset link is on its way. It works for 30 minutes — check spam if
+              reset link is on its way. It works for 30 minutes. Check spam if
               it doesn&rsquo;t land.
             </p>
           </div>

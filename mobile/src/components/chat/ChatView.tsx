@@ -42,7 +42,7 @@ function bubbleRadius(isCurrentUser: boolean, first: boolean, last: boolean) {
 }
 
 /**
- * The client's chat with their coach — the web's ChatView in its 'brand'
+ * The client's chat with their coach: the web's ChatView in its 'brand'
  * voice: ink outgoing bubbles, the coach's avatar beside incoming groups,
  * date separators, a Seen receipt, the "N new" pill, and the volt send.
  * The list is inverted (newest at the bottom, pinned) so the keyboard and

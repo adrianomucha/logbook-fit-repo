@@ -12,7 +12,7 @@ import type { Prisma, UserRole } from "@prisma/client";
  * - check-ins stop (the schedule only runs for ACTIVE relationships); the
  *   coach's schedule setting is kept, so Restore brings it back too
  * - unanswered PENDING check-ins are removed; ones the client already
- *   responded to are kept — their words are theirs, and they resurface for
+ *   responded to are kept: their words are theirs, and they resurface for
  *   review if the relationship is restored
  *
  * Completed check-ins, workout history, and past messages are untouched.
@@ -30,7 +30,7 @@ export async function endCoachClientRelationship(
 
 /**
  * The transactional core of endCoachClientRelationship, for callers that
- * already hold a transaction — account deletion ends every relationship
+ * already hold a transaction: account deletion ends every relationship
  * and retires the account in one commit.
  */
 export async function endCoachClientRelationshipIn(
@@ -77,7 +77,7 @@ export async function endCoachClientRelationshipIn(
 }
 
 /**
- * Restores an ended relationship — the coach's undo for a mistaken
+ * Restores an ended relationship: the coach's undo for a mistaken
  * termination. Flips the row back to ACTIVE (which reopens messaging, all
  * coach access and the check-in schedule on its own) and re-applies the plan
  * assignment snapshotted at termination time, when that plan still exists
