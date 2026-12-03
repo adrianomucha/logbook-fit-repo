@@ -138,12 +138,32 @@ a client screen, to `mobile/` as well.
         database, not from `/admin`, so press re-send on a waitlist row.
       - Whether the emails arrived. The test accounts use plus-addresses on
         your Gmail; the waitlist confirmation should be in that inbox.
-      - Spreadsheet import, push notifications, coach account deletion, and
-        editing the plan after "I'll adjust the plan".
+      - Push notifications, and editing the plan after "I'll adjust the plan".
       - With zero active clients, the dashboard's Past clients pointer. The
         test coach still has a client, so it was not seen on production.
-      *Clean up after:* delete the two test accounts and the test coach's
-      waitlist row; they count in the admin numbers and signup analytics.
+      *Import and coach deletion done 2026-12-03, on production:* a free-form
+      CSV read in about nine seconds and became a plan. Deleting a coach
+      (throwaway accounts) signed them out, refused sign-in and ended the
+      client's plan and chat. What those two tests found is fixed and was
+      re-checked on production (PRs 187, 188, 190, 191, 192):
+      - The importer added "Face Pulls" beside the library's "Face Pull". It
+        now matches plurals, hyphens and spacing, as the exercise picker does.
+      - A deleted coach kept their bio, plans and exercise library, though
+        the dialog said they go with the account. Deleting a coach now clears
+        the bio and deletes every plan no client trained on and every
+        exercise nothing then uses. Plans clients logged workouts on stay:
+        that is the client's history. The dialog, the settings warning and
+        the privacy policy say so. Rows left by coaches deleted before the
+        fix were cleared by hand.
+      - The client only saw "No coach connected". The screen now says the
+        coach closed their account, or ended the coaching. The "ended the
+        coaching" wording has unit tests but was not seen on production, and
+        neither message has been seen in the iPhone app.
+      *Clean up after:* delete "E2E Test Coach" and "E2E Phone Client" once
+      the iPhone half is done, and the four test coaches' waitlist rows
+      (addresses containing `+e2e-coach`); they count in the admin numbers
+      and signup analytics. The throwaway coaches and clients are already
+      deleted.
 - [x] **Error reporting you will actually see.** There is no Sentry or similar
       SDK in either app; errors go to server logs only. Add one, or at least
       an alert on the existing `[EMAIL_ALERT]` and `[RATE-LIMIT_ALERT]` log
