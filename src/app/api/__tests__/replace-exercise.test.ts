@@ -40,6 +40,7 @@ beforeEach(() => {
   weFindUnique.mockResolvedValue({
     id: "we-1",
     exerciseId: "old-exercise",
+    trackingType: "REPS",
     day: { week: { plan: { id: "plan-1", coachId: "coach-a", deletedAt: null } } },
   });
   weUpdate.mockResolvedValue({ id: "we-1" });
@@ -86,6 +87,21 @@ describe("PUT /api/workout-exercises/[id]: replacing the exercise", () => {
     const res = await updateWorkoutExercise(put({ sets: 5 }), params("we-1"));
     expect(res.status).toBe(200);
     expect(weUpdate.mock.calls[0][0].data).toEqual({ sets: 5 });
+    expect(setCount).not.toHaveBeenCalled();
+  });
+
+  it("refuses to switch a trained row between reps and time", async () => {
+    setCount.mockResolvedValue(3);
+    const res = await updateWorkoutExercise(put({ trackingType: "TIME", sets: 5 }), params("we-1"));
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({ error: REPLACE_EXERCISE.retypeLogged, code: "EXERCISE_LOGGED" });
+    expect(weUpdate).not.toHaveBeenCalled();
+  });
+
+  it("saves a trained row when the tracking type it sends is unchanged", async () => {
+    setCount.mockResolvedValue(3);
+    const res = await updateWorkoutExercise(put({ trackingType: "REPS", sets: 5 }), params("we-1"));
+    expect(res.status).toBe(200);
     expect(setCount).not.toHaveBeenCalled();
   });
 

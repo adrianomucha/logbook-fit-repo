@@ -240,8 +240,8 @@ export function PlanEditorDrawer({
     } catch (err) {
       console.error('Failed to save exercise:', err);
       toast.error(
-        // 409 on a replace: the client has trained this row. The server says so.
-        isReplace && err instanceof ApiError && err.status === 409
+        // 409: the client has trained this row. The server says so.
+        err instanceof ApiError && err.status === 409
           ? err.message
           : isReplace
             ? REPLACE_EXERCISE.failed

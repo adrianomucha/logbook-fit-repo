@@ -76,9 +76,15 @@ export const PUT = withCoach(
       if (!owned) {
         return NextResponse.json({ error: "Exercise not found" }, { status: 404 });
       }
-      if (await hasClientHistory(weId)) {
-        return NextResponse.json({ error: REPLACE_EXERCISE.logged, code: "EXERCISE_LOGGED" }, { status: 409 });
-      }
+    }
+    // Logged sets store one number that reads as reps or seconds through the
+    // row's tracking type, so flipping it would turn "12 reps" into "12s".
+    const retyping = trackingType !== undefined && trackingType !== we.trackingType;
+    if ((swapping || retyping) && (await hasClientHistory(weId))) {
+      return NextResponse.json(
+        { error: swapping ? REPLACE_EXERCISE.logged : REPLACE_EXERCISE.retypeLogged, code: "EXERCISE_LOGGED" },
+        { status: 409 }
+      );
     }
 
     const updated = await prisma.workoutExercise.update({
