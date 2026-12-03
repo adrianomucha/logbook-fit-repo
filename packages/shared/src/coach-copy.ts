@@ -67,6 +67,13 @@ export const PAST_CLIENT = {
   conversation: 'Conversation',
   noMessages: 'No messages were sent.',
   notFound: "This past client's record isn't available.",
+  /**
+   * Line under the Past clients title. It promises the coach's record is
+   * kept without the word "deleted", which a row below it may carry for a
+   * client who deleted their account.
+   */
+  summary: (count: number) =>
+    `${count} ended ${count === 1 ? 'relationship' : 'relationships'}. Your history with them is kept`,
   /** List row hint for a client who ended it themselves */
   canRejoin: 'can rejoin with a new invite',
   /** List row hint when the client has since deleted their account */

@@ -119,7 +119,7 @@ export function PastClientsPage() {
             title="Past clients"
             subtitle={
               pastClients.length > 0
-                ? `${pastClients.length} ended ${pastClients.length === 1 ? 'relationship' : 'relationships'}. Nothing here is deleted`
+                ? PAST_CLIENT.summary(pastClients.length)
                 : undefined
             }
             breadcrumb={{ label: 'Clients', onClick: () => router.push('/coach') }}
