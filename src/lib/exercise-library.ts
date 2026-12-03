@@ -45,10 +45,18 @@ function formatSeconds(totalSeconds: number): string {
   return s === 0 ? `${m} min` : `${m}m ${s}s`;
 }
 
+/** "Rows" to "row", "Presses" to "press", "Carries" to "carry". Good enough for exercise names, not for English. */
+function singular(word: string): string {
+  if (word.length > 4 && word.endsWith('ies')) return `${word.slice(0, -3)}y`;
+  if (/(ss|ch|sh|x|z)es$/.test(word)) return word.slice(0, -2);
+  if (word.length > 2 && word.endsWith('s') && !word.endsWith('ss')) return word.slice(0, -1);
+  return word;
+}
+
 /**
  * One key for names that are the same exercise spelled differently:
  * "Pull-Up" and "Pull-ups", "Barbell Row" and "Barbell Rows". Case,
- * punctuation and a plural "s" are ignored ("Press" keeps its "ss").
+ * punctuation and plurals are ignored ("Press" keeps its "ss").
  */
 export function exerciseNameKey(name: string): string {
   return name
@@ -56,7 +64,7 @@ export function exerciseNameKey(name: string): string {
     .replace(/[^a-z0-9]+/g, ' ')
     .trim()
     .split(' ')
-    .map((word) => (word.length > 2 && word.endsWith('s') && !word.endsWith('ss') ? word.slice(0, -1) : word))
+    .map(singular)
     .join('');
 }
 

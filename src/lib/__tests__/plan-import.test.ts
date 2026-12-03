@@ -333,7 +333,7 @@ describe('importExerciseLookup', () => {
   it('finds an exercise added during the import, under either spelling', () => {
     const lookup = importExerciseLookup(library);
     lookup.add('Sled Push', 'sled');
-    expect(lookup.find('sled pushes')).toBeUndefined();
+    expect(lookup.find('sled pushes')).toBe('sled');
     expect(lookup.find('Sled push')).toBe('sled');
     expect(lookup.find('Sled-Push')).toBe('sled');
   });
