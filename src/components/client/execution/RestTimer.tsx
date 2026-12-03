@@ -4,13 +4,13 @@ import { useEffect } from 'react';
 import { cn } from '@/lib/utils';
 import { formatClock } from '@/lib/set-timer';
 import { useSetTimer } from '@/hooks/useSetTimer';
-import { REST_TIMER_COPY, skipRestLabel } from '@logbook/shared/client-copy';
+import { REST_TIMER_COPY } from '@logbook/shared/client-copy';
 
 interface RestTimerProps {
-  /** The set just ticked: the rest sits under it */
-  setNumber: number;
-  /** The coach's rest for this exercise */
+  /** The coach's rest */
   seconds: number;
+  /** Names what is skipped: "Skip rest after set 2" */
+  skipLabel: string;
   onSkip: () => void;
 }
 
@@ -24,11 +24,12 @@ function vibrate() {
 }
 
 /**
- * The rest the coach set, counting down the moment a set is ticked. One slim
- * line, so it never pushes the next set far down; it shares the set timer's
- * clock, so a locked phone comes back to the true time left.
+ * The rest the coach set, counting down the moment a set is ticked, or an
+ * exercise is finished and the next one opens. One slim line, so it never
+ * pushes the next set far down; it shares the set timer's clock, so a locked
+ * phone comes back to the true time left.
  */
-export function RestTimer({ setNumber, seconds, onSkip }: RestTimerProps) {
+export function RestTimer({ seconds, skipLabel, onSkip }: RestTimerProps) {
   const timer = useSetTimer({ targetSeconds: seconds, onFinish: vibrate });
   const { start } = timer;
 
@@ -61,7 +62,7 @@ export function RestTimer({ setNumber, seconds, onSkip }: RestTimerProps) {
         <button
           type="button"
           onClick={onSkip}
-          aria-label={skipRestLabel(setNumber)}
+          aria-label={skipLabel}
           className="h-10 px-3 text-sm text-muted-foreground hover:text-foreground transition-colors rounded-md touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           {REST_TIMER_COPY.skip}
