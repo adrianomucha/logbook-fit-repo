@@ -8,6 +8,8 @@ import { useSWRConfig } from 'swr';
 import { passwordSchema } from '@logbook/shared/validations/schemas';
 import { WEIGHT_UNITS, WEIGHT_UNIT_SETTING, weightUnitLabel, type WeightUnit } from '@logbook/shared/weight-units';
 import { LEAVE_COACH_COPY } from '@logbook/shared/leave-coach';
+import { ACCOUNT_DELETED } from '@logbook/shared/client-copy';
+import { UNREAD_MESSAGES_KEY } from '@/hooks/useUnreadMessages';
 import { SETTINGS_FIELD_COPY, SETTINGS_SECTION_COPY, type SettingsSectionId } from '@logbook/shared/settings-sections';
 import { ApiError, apiFetch } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
@@ -602,6 +604,8 @@ export function AccountSection() {
         onDeleted={async () => {
           setIsDeleteOpen(false);
           await signOut();
+          // The sign-in screen says nothing on its own: confirm it happened
+          Alert.alert(ACCOUNT_DELETED.title, ACCOUNT_DELETED.body);
         }}
       />
     </View>
@@ -628,8 +632,9 @@ function CoachingRow() {
         onPress: async () => {
           try {
             await apiFetch('/api/client/coach', { method: 'DELETE' });
-            // Refetch the profile — this row disappears and the app drops to the no-coach state
-            await mutate('/api/me');
+            // Refetch the profile — this row disappears and the app drops to the no-coach state.
+            // The chat is closed too, so its unread badge must not linger.
+            await Promise.all([mutate('/api/me'), mutate(UNREAD_MESSAGES_KEY)]);
           } catch {
             haptic.error();
             Alert.alert(LEAVE_COACH_COPY.failedTitle, LEAVE_COACH_COPY.failed);

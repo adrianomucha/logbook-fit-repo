@@ -46,9 +46,25 @@ function formatSeconds(totalSeconds: number): string {
 }
 
 /**
+ * One key for names that are the same exercise spelled differently:
+ * "Pull-Up" and "Pull-ups", "Barbell Row" and "Barbell Rows". Case,
+ * punctuation and a plural "s" are ignored ("Press" keeps its "ss").
+ */
+export function exerciseNameKey(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+    .split(' ')
+    .map((word) => (word.length > 2 && word.endsWith('s') && !word.endsWith('ss') ? word.slice(0, -1) : word))
+    .join('');
+}
+
+/**
  * The picker's list: the coach's own exercises first (A to Z), then the
  * starter exercises they don't already have. A starter the coach has used
- * shows once, as theirs, so the same name never appears twice.
+ * shows once, as theirs, so the same exercise never appears twice, even
+ * when the two lists spell it differently (see exerciseNameKey).
  */
 export function buildLibraryRows(own: OwnExercise[], starters: ExerciseTemplate[] = exerciseLibrary): LibraryRow[] {
   const ownRows: LibraryRow[] = [...own]
@@ -57,7 +73,9 @@ export function buildLibraryRows(own: OwnExercise[], starters: ExerciseTemplate[
       const trackingType = ex.trackingType ?? 'REPS';
       // The coach's row has no category of its own until they set one; a
       // starter of the same name knows where it belongs
-      const starter = starters.find((s) => s.name.toLowerCase() === ex.name.toLowerCase());
+      const starter =
+        starters.find((s) => s.name.toLowerCase() === ex.name.toLowerCase()) ??
+        starters.find((s) => exerciseNameKey(s.name) === exerciseNameKey(ex.name));
       const category =
         ex.category && ex.category !== 'OTHER'
           ? ex.category.toLowerCase().replace(/_/g, ' ')
@@ -81,9 +99,9 @@ export function buildLibraryRows(own: OwnExercise[], starters: ExerciseTemplate[
       };
     });
 
-  const ownNames = new Set(own.map((ex) => ex.name.toLowerCase()));
+  const ownNames = new Set(own.map((ex) => exerciseNameKey(ex.name)));
   const starterRows: LibraryRow[] = starters
-    .filter((s) => !ownNames.has(s.name.toLowerCase()))
+    .filter((s) => !ownNames.has(exerciseNameKey(s.name)))
     .map((s) => ({ ...s, key: `starter-${s.id}` }));
 
   return [...ownRows, ...starterRows];

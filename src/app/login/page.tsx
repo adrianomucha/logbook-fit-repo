@@ -1,5 +1,6 @@
 'use client';
 
+import { ACCOUNT_DELETED } from '@logbook/shared/client-copy';
 import { useEffect, useState } from 'react';
 import { signIn } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
@@ -53,8 +54,11 @@ export default function LoginPage() {
   // Sent here from an invite link by a returning client — say why. Read after
   // mount: the URL isn't known while prerendering.
   const [acceptingInvite, setAcceptingInvite] = useState(false);
+  // Arrived straight from deleting an account: confirm it happened
+  const [justDeleted, setJustDeleted] = useState(false);
   useEffect(() => {
     setAcceptingInvite(callbackPathFromLocation()?.startsWith('/signup?invite=') ?? false);
+    setJustDeleted(new URLSearchParams(window.location.search).get('deleted') === '1');
   }, []);
 
   const handleLogin = async (loginEmail: string, loginPassword: string, loadingKey: string) => {
@@ -111,6 +115,13 @@ export default function LoginPage() {
           {acceptingInvite ? 'Sign in to accept your coach’s invite.' : 'Pick up where you left off.'}
         </p>
       </div>
+
+      {justDeleted && (
+        <div role="status" className="mt-5 rounded-lg border border-border bg-secondary/50 px-3.5 py-3">
+          <p className="text-sm font-semibold antialiased">{ACCOUNT_DELETED.title}</p>
+          <p className="mt-0.5 text-sm leading-relaxed text-muted-foreground antialiased">{ACCOUNT_DELETED.body}</p>
+        </div>
+      )}
 
       <AuthDivider />
 

@@ -1,6 +1,7 @@
 import { cn } from '@/lib/utils';
 import { WeekDayInfo, WORKOUT_MARK_LABEL, workoutMark } from '@/lib/workout-week-helpers';
 import { parseSessionName } from '@logbook/shared/parse-session-name';
+import { exerciseCountLabel } from '@logbook/shared/client-copy';
 import { WorkoutMarkIcon } from '@/components/WorkoutMarkIcon';
 
 interface DayCardProps {
@@ -48,7 +49,7 @@ export function DayCard({ day, onClick }: DayCardProps) {
           {parsed.title}
         </p>
         <p className="font-mono text-[10px] text-muted-foreground tabular-nums mt-0.5">
-          {exerciseCount} exercises
+          {exerciseCountLabel(exerciseCount)}
         </p>
       </div>
 

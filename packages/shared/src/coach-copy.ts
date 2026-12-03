@@ -69,6 +69,12 @@ export const PAST_CLIENT = {
   notFound: "This past client's record isn't available.",
   /** List row hint for a client who ended it themselves */
   canRejoin: 'can rejoin with a new invite',
+  /** List row hint when the client has since deleted their account */
+  accountDeleted: 'account deleted',
+  /** Pointer to the archive, on the roster and on the empty dashboard */
+  listLink: (count: number) => `Past clients (${count})`,
+  /** Empty dashboard, for a coach whose clients have all left */
+  noneActive: 'No active clients right now. Everyone you have coached is still on record.',
 } as const;
 
 /** The plan builder's exercise picker: the coach's own exercises, then starters. */

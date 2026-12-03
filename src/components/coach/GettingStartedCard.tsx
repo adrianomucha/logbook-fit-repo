@@ -5,7 +5,7 @@ import { Check, Copy, FlaskConical, Loader2, Plus, UserPlus, UserRound } from 'l
 import { Button } from '@/components/ui/button';
 import { QUICK_START_EXERCISES } from '@/lib/quick-start-exercises';
 import type { CoachInvite } from '@/types/api';
-import { CREATE_PLAN, INVITE_CLIENT } from '@logbook/shared/coach-copy';
+import { CREATE_PLAN, INVITE_CLIENT, PAST_CLIENT } from '@logbook/shared/coach-copy';
 import { WorkoutMarkIcon } from '@/components/WorkoutMarkIcon';
 import { SetupCallPrompt } from '@/components/coach/SetupCallPrompt';
 
@@ -31,6 +31,9 @@ interface GettingStartedCardProps {
   onInviteClient: () => void;
   onAddSampleClient: () => void;
   isAddingSample: boolean;
+  /** Ended relationships. Above zero, this coach is not new: their clients left */
+  pastClientCount?: number;
+  onOpenPastClients?: () => void;
 }
 
 function daysUntil(iso: string): number {
@@ -62,6 +65,8 @@ export function GettingStartedCard({
   onInviteClient,
   onAddSampleClient,
   isAddingSample,
+  pastClientCount = 0,
+  onOpenPastClients,
 }: GettingStartedCardProps) {
   const [copied, setCopied] = useState(false);
 
@@ -306,6 +311,20 @@ export function GettingStartedCard({
         {/* Under the brand: the setup call (when there's one to book or
             coming up), then the sample-client escape hatch */}
         <div className="max-w-md space-y-3 lg:col-start-1 lg:row-start-2">
+          {/* A coach whose clients have all left lands here too. Say so, and
+              keep their history one tap away: the roster that normally
+              carries this link is not on screen. */}
+          {pastClientCount > 0 && onOpenPastClients && (
+            <div className="rounded-xl border border-border bg-card p-3.5 sm:p-4">
+              <p className="text-[13px] leading-[1.5] text-muted-foreground antialiased sm:leading-relaxed">
+                {PAST_CLIENT.noneActive}
+              </p>
+              <Button variant="outline" size="sm" onClick={onOpenPastClients} className="mt-3">
+                {PAST_CLIENT.listLink(pastClientCount)}
+              </Button>
+            </div>
+          )}
+
           <SetupCallPrompt email={email} />
 
           {/* Sample-client escape hatch: feel the product before anyone joins */}

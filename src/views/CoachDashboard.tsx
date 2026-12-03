@@ -23,6 +23,7 @@ import { PageHeader } from '@/components/coach/PageHeader';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useCoachDashboard } from '@/hooks/api/useCoachDashboard';
 import { useCoachInvites } from '@/hooks/api/useCoachInvites';
+import { usePastClients } from '@/hooks/api/useCoachClients';
 import { useCoachPlans } from '@/hooks/api/useCoachPlans';
 import { usePlanDetail } from '@/hooks/api/usePlanDetail';
 import type { PlanDetail } from '@/hooks/api/usePlanDetail';
@@ -105,6 +106,7 @@ export function CoachDashboard() {
   const { clients: dashboardClients, isLoading: isDashboardLoading, error: dashboardError, refresh: refreshDashboard } = useCoachDashboard();
   const { plans: apiPlans, createPlan, deletePlan, refresh: refreshPlans, isLoading: isPlansLoading } = useCoachPlans();
   const { invites, isLoading: isInvitesLoading, refresh: refreshInvites } = useCoachInvites();
+  const { pastClients } = usePastClients();
   const { plan: editingPlanDetail, isLoading: isEditingPlanLoading, error: editingPlanError, refresh: refreshEditingPlan } = usePlanDetail(editingPlanId);
 
   // Set when plan creation starts from the getting-started guide, so the new
@@ -362,6 +364,8 @@ export function CoachDashboard() {
                   onInviteClient={() => setShowInviteModal(true)}
                   onAddSampleClient={handleAddSampleClient}
                   isAddingSample={isAddingSample}
+                  pastClientCount={pastClients.length}
+                  onOpenPastClients={() => router.push('/coach/clients/past')}
                 />
               </div>
             ) : (
