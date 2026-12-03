@@ -450,10 +450,11 @@ export function UnifiedClientProfile() {
       refreshClient();
       refreshPlan();
       toast.success(REMOVE_PLAN.done(client?.name?.split(' ')[0]));
+      setShowAssignPlanModal(false);
     } catch {
+      // Stay in the dialog: closing it on a failure reads as "removed"
       toast.error('Failed to remove the plan. Please try again.');
     }
-    setShowAssignPlanModal(false);
   };
 
   const handleUpdatePlan = async () => {
