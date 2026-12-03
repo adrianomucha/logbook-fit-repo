@@ -110,6 +110,8 @@ export default function WorkoutScreen() {
   // Auto-advance: when the exercise being looked at just got completed, open
   // the next incomplete one and bring it into view.
   const completeIds = useRef<Set<string> | null>(null);
+  // The finished exercise's rest, counted down at the top of the next one
+  const [restBefore, setRestBefore] = useState<{ workoutExerciseId: string; seconds: number } | null>(null);
   useEffect(() => {
     if (isReadOnly || exercises.length === 0) return;
     const now = new Set(exercises.filter(isExerciseComplete).map((e) => e.workoutExerciseId));
@@ -131,9 +133,12 @@ export default function WorkoutScreen() {
         setExpandedId(next.workoutExerciseId);
         // A superset opens as one station: bring all of it into view, label included
         const target = groupContaining(exercises, next.workoutExerciseId)[0] ?? next;
+        const rest = restAfterSet(openGroup, openGroup.length - 1);
+        setRestBefore(rest ? { workoutExerciseId: target.workoutExerciseId, seconds: rest } : null);
         setTimeout(() => scrollToGroup(target.workoutExerciseId), 50);
       } else {
         setExpandedId(null);
+        setRestBefore(null);
       }
     }
   }, [exercises, expandedId, isReadOnly, scrollToGroup]);
@@ -406,13 +411,19 @@ export default function WorkoutScreen() {
                   exercise={exercise}
                   exerciseLabel={exerciseLabel(groupIndex + 1, memberIndex, group.length)}
                   isExpanded={openIds.has(exercise.workoutExerciseId)}
-                  onToggleExpand={() => setExpandedId(openIds.has(exercise.workoutExerciseId) ? null : exercise.workoutExerciseId)}
+                  onToggleExpand={() => {
+                    setExpandedId(openIds.has(exercise.workoutExerciseId) ? null : exercise.workoutExerciseId);
+                    // Choosing an exercise by hand ends the rest the last one handed over
+                    setRestBefore(null);
+                  }}
                   onToggleSet={toggleSet}
                   onUpdateSet={updateSet}
                   onToggleFlag={() => void onToggleFlag(exercise.workoutExerciseId)}
                   onUpdateFlagNote={(note) => updateFlagNote(exercise.workoutExerciseId, note)}
                   onMessageCoach={() => setMessageExercise(exercise)}
                   restSeconds={restAfterSet(group, memberIndex)}
+                  restBefore={restBefore?.workoutExerciseId === exercise.workoutExerciseId ? restBefore.seconds : null}
+                  onSkipRestBefore={() => setRestBefore(null)}
                   isReadOnly={isReadOnly}
                 />
               </View>

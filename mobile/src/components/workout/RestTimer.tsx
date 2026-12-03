@@ -1,26 +1,27 @@
 import { useEffect } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { formatClock } from '@logbook/shared/set-timer';
-import { REST_TIMER_COPY, skipRestLabel } from '@logbook/shared/client-copy';
+import { REST_TIMER_COPY } from '@logbook/shared/client-copy';
 import { useSetTimer } from '@/hooks/useSetTimer';
 import { haptic } from '@/lib/haptics';
 import { useAnnounce } from '@/lib/a11y';
 
 interface RestTimerProps {
-  /** The set just ticked: the rest sits under it */
-  setNumber: number;
-  /** The coach's rest for this exercise */
+  /** The coach's rest */
   seconds: number;
+  /** Names what is skipped: "Skip rest after set 2" */
+  skipLabel: string;
   onSkip: () => void;
 }
 
 /**
- * The rest the coach set, counting down the moment a set is ticked: the
- * web's RestTimer. One slim line, so it never pushes the next set far down.
+ * The rest the coach set, counting down the moment a set is ticked, or an
+ * exercise is finished and the next one opens: the web's RestTimer. One slim
+ * line, so it never pushes the next set far down.
  * It shares the set timer's clock, so a locked phone comes back to the true
  * time left, and the screen stays awake while it runs.
  */
-export function RestTimer({ setNumber, seconds, onSkip }: RestTimerProps) {
+export function RestTimer({ seconds, skipLabel, onSkip }: RestTimerProps) {
   const timer = useSetTimer({ targetSeconds: seconds, onFinish: () => haptic.success() });
   const { start } = timer;
   const done = timer.status === 'done';
@@ -51,7 +52,7 @@ export function RestTimer({ setNumber, seconds, onSkip }: RestTimerProps) {
           onPress={onSkip}
           hitSlop={8}
           accessibilityRole="button"
-          accessibilityLabel={skipRestLabel(setNumber)}
+          accessibilityLabel={skipLabel}
           className="min-h-10 justify-center px-3"
         >
           <Text className="font-sans text-sm text-muted-foreground">{REST_TIMER_COPY.skip}</Text>

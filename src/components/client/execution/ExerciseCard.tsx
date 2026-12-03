@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils';
 import type { WorkoutExercise } from '@/types/api';
 import { carriedWeight, formatExercisePrescription, formatLastCompact } from '@logbook/shared/workout-execution';
 import { weightUnitLabel } from '@logbook/shared/weight-units';
-import { FLAG_COPY, flagNoteLabel } from '@logbook/shared/client-copy';
+import { FLAG_COPY, flagNoteLabel, skipRestBeforeLabel, skipRestLabel } from '@logbook/shared/client-copy';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import {
   SetRow,
@@ -38,6 +38,9 @@ interface ExerciseCardProps {
   onMessageCoach?: () => void;
   /** Rest after each set, from the coach; null when there is none (or mid-superset) */
   restSeconds?: number | null;
+  /** Rest left over from the exercise just finished, counted down before this one starts */
+  restBefore?: number | null;
+  onSkipRestBefore?: () => void;
   isReadOnly?: boolean;
   /** DOM id on the root, used to scroll this exercise into view on auto-advance */
   id?: string;
@@ -54,6 +57,8 @@ export function ExerciseCard({
   onUpdateFlagNote,
   onMessageCoach,
   restSeconds = null,
+  restBefore = null,
+  onSkipRestBefore,
   isReadOnly = false,
   id,
 }: ExerciseCardProps) {
@@ -123,6 +128,8 @@ export function ExerciseCard({
   const handleSetToggle = (setNumber: number) => {
     const wasCompleted = isSetCompleted(exercise.setCompletions, setNumber);
     onToggleSet(exercise.workoutExerciseId, setNumber);
+    // Starting this exercise ends the rest before it
+    if (restBefore) onSkipRestBefore?.();
     if (wasCompleted) {
       if (restingAfterSet === setNumber) setRestingAfterSet(null);
       return;
@@ -273,6 +280,14 @@ export function ExerciseCard({
       {/* ── Expanded: coach tip + set table + flag ── */}
       {isExpanded && (
         <div className="pl-[42px] pr-1 pb-4 pt-1.5 space-y-3.5 animate-fade-in-up">
+          {restBefore && !isReadOnly ? (
+            <RestTimer
+              seconds={restBefore}
+              skipLabel={skipRestBeforeLabel(exercise.exercise.name)}
+              onSkip={() => onSkipRestBefore?.()}
+            />
+          ) : null}
+
           {/* Coach note: the volt rail alone marks the voice; no label line */}
           {exercise.coachNotes && (
             <p className="pl-3 border-l-2 border-brand text-sm leading-relaxed text-foreground/75">
@@ -346,8 +361,8 @@ export function ExerciseCard({
                   />
                   {restSeconds && restingAfterSet === setNumber && !isReadOnly ? (
                     <RestTimer
-                      setNumber={setNumber}
                       seconds={restSeconds}
+                      skipLabel={skipRestLabel(setNumber)}
                       onSkip={() => setRestingAfterSet(null)}
                     />
                   ) : null}

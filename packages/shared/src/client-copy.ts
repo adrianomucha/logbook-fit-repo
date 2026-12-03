@@ -114,6 +114,10 @@ export function skipRestLabel(setNumber: number): string {
   return `Skip rest after set ${setNumber}`;
 }
 
+export function skipRestBeforeLabel(exerciseName: string): string {
+  return `Skip rest before ${exerciseName}`;
+}
+
 /** A flag that did not reach the server. The screen has already put it back. */
 export const FLAG_ERROR = {
   save: "Couldn't save the flag. Please try again.",

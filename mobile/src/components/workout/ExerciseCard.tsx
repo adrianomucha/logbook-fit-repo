@@ -14,7 +14,7 @@ import {
   parseTargetWeight,
 } from '@logbook/shared/workout-execution';
 import { weightUnitLabel } from '@logbook/shared/weight-units';
-import { FLAG_COPY, flagNoteLabel } from '@logbook/shared/client-copy';
+import { FLAG_COPY, flagNoteLabel, skipRestBeforeLabel, skipRestLabel } from '@logbook/shared/client-copy';
 import { PRESS_SCALE_SMALL } from '@logbook/shared/motion';
 import { Eyebrow } from '@/components/ui';
 import { CheckCircle, FadeInUp, PressableScale } from '@/components/motion';
@@ -37,6 +37,9 @@ interface ExerciseCardProps {
   onMessageCoach: () => void;
   /** Rest after each set, from the coach; null when there is none (or mid-superset) */
   restSeconds?: number | null;
+  /** Rest left over from the exercise just finished, counted down before this one starts */
+  restBefore?: number | null;
+  onSkipRestBefore?: () => void;
   isReadOnly?: boolean;
 }
 
@@ -52,6 +55,8 @@ export function ExerciseCard({
   onUpdateFlagNote,
   onMessageCoach,
   restSeconds = null,
+  restBefore = null,
+  onSkipRestBefore,
   isReadOnly = false,
 }: ExerciseCardProps) {
   const isComplete = isExerciseComplete(exercise);
@@ -81,6 +86,8 @@ export function ExerciseCard({
   const toggleSet = (setNumber: number) => {
     const wasCompleted = isSetCompleted(exercise.setCompletions, setNumber);
     onToggleSet(exercise.workoutExerciseId, setNumber);
+    // Starting this exercise ends the rest before it
+    if (restBefore) onSkipRestBefore?.();
     if (wasCompleted) {
       if (restingAfterSet === setNumber) setRestingAfterSet(null);
       return;
@@ -189,6 +196,14 @@ export function ExerciseCard({
 
       {isExpanded ? (
         <FadeInUp className="gap-3.5 pb-4 pl-[42px] pr-1 pt-1.5">
+          {restBefore && !isReadOnly ? (
+            <RestTimer
+              seconds={restBefore}
+              skipLabel={skipRestBeforeLabel(exercise.exercise.name)}
+              onSkip={() => onSkipRestBefore?.()}
+            />
+          ) : null}
+
           {exercise.coachNotes ? (
             <Text className="border-l-2 border-brand pl-3 font-sans text-sm leading-5 text-foreground/75">
               {exercise.coachNotes}
@@ -239,7 +254,7 @@ export function ExerciseCard({
                     showTimer={setNumber === nextSetNumber}
                   />
                   {restSeconds && restingAfterSet === setNumber && !isReadOnly ? (
-                    <RestTimer setNumber={setNumber} seconds={restSeconds} onSkip={() => setRestingAfterSet(null)} />
+                    <RestTimer seconds={restSeconds} skipLabel={skipRestLabel(setNumber)} onSkip={() => setRestingAfterSet(null)} />
                   ) : null}
                 </View>
               );

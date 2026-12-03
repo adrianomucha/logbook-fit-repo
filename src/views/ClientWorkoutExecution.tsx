@@ -107,6 +107,8 @@ export function ClientWorkoutExecution() {
   // Auto-advance: when the currently-expanded exercise becomes fully complete,
   // collapse it and jump to the next incomplete exercise (scrolling it into view).
   const completeIdsRef = useRef<Set<string> | null>(null);
+  // The finished exercise's rest, counted down at the top of the next one
+  const [restBefore, setRestBefore] = useState<{ workoutExerciseId: string; seconds: number } | null>(null);
   useEffect(() => {
     if (isReadOnly || exercises.length === 0) return;
 
@@ -136,6 +138,8 @@ export function ClientWorkoutExecution() {
         setExpandedExerciseId(next.workoutExerciseId);
         // A superset opens as one station: bring all of it into view, label included
         const target = groupContaining(exercises, next.workoutExerciseId)[0] ?? next;
+        const rest = restAfterSet(openGroup, openGroup.length - 1);
+        setRestBefore(rest ? { workoutExerciseId: target.workoutExerciseId, seconds: rest } : null);
         // Scroll the next exercise to just below the sticky header. Measure the
         // header height (it varies with the title) so the row never hides under it.
         // Two frames: let the collapse/expand reflow settle before measuring.
@@ -151,6 +155,7 @@ export function ClientWorkoutExecution() {
         );
       } else {
         setExpandedExerciseId(null);
+        setRestBefore(null);
       }
     }
   }, [exercises, expandedExerciseId, isReadOnly]);
@@ -216,6 +221,8 @@ export function ClientWorkoutExecution() {
   );
   const handleToggleExpand = (workoutExerciseId: string) => {
     setExpandedExerciseId(openIds.has(workoutExerciseId) ? null : workoutExerciseId);
+    // Choosing an exercise by hand ends the rest the last one handed over
+    setRestBefore(null);
   };
 
   // Handle finish workout
@@ -488,6 +495,8 @@ export function ClientWorkoutExecution() {
                 onUpdateFlagNote={(note) => updateFlagNote(exercise.workoutExerciseId, note)}
                 onMessageCoach={() => handleMessageCoach(exercise.workoutExerciseId)}
                 restSeconds={restAfterSet(group, memberIndex)}
+                restBefore={restBefore?.workoutExerciseId === exercise.workoutExerciseId ? restBefore.seconds : null}
+                onSkipRestBefore={() => setRestBefore(null)}
                 isReadOnly={isReadOnly}
               />
             );
