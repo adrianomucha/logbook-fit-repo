@@ -4,7 +4,7 @@ import { Feather } from '@expo/vector-icons';
 import { format } from 'date-fns';
 import type { Message } from '@logbook/shared/types';
 import { stripFlagContext } from '@logbook/shared/flag-message';
-import { chatRowsNewestFirst, LOAD_EARLIER_FAILED, type ChatRow } from '@logbook/shared/chat-rows';
+import { chatPlaceholder, chatRowsNewestFirst, LOAD_EARLIER_FAILED, type ChatRow } from '@logbook/shared/chat-rows';
 import { UserAvatar } from '@/components/UserAvatar';
 import { haptic } from '@/lib/haptics';
 
@@ -273,7 +273,7 @@ export function ChatView({
               multiline
               submitBehavior="submit"
               className="max-h-[132px] py-2.5 font-sans text-base text-foreground"
-              placeholder={`Message ${peerFirst}...`}
+              placeholder={chatPlaceholder(peerFirst)}
               placeholderTextColor="#737373"
               value={draft}
               onChangeText={setDraft}

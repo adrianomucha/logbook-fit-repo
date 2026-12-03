@@ -122,7 +122,9 @@ function Vital({
         <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground font-medium antialiased">{label}</p>
         {action}
       </div>
-      <div className={cn('font-mono text-lg font-semibold tabular-nums leading-none antialiased', valueClassName)}>
+      {/* leading-tight, not none: on a phone a value like "Waiting on
+          reply" wraps, and at 1.0 its two lines touched */}
+      <div className={cn('font-mono text-lg font-semibold tabular-nums leading-tight text-balance antialiased', valueClassName)}>
         {children}
       </div>
       {sub && (
@@ -566,7 +568,7 @@ export function UnifiedClientProfile() {
   };
 
   const handleMessageAboutFlag = (flag: ExerciseFlag, exerciseName: string) => {
-    const prefillMessage = `Regarding ${exerciseName}${flag.note ? `: "${flag.note}"` : ''} - `;
+    const prefillMessage = `Regarding ${exerciseName}${flag.note ? ` (“${flag.note}”)` : ''}: `;
     setChatPrefill(prefillMessage);
     chatRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
@@ -877,7 +879,7 @@ export function UnifiedClientProfile() {
               <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-warning-text font-medium antialiased">
                 {PLAN_ADJUSTMENT_REMINDER.eyebrow}
               </p>
-              <p className="text-sm mt-1 antialiased">
+              <p className="text-sm mt-1 max-w-prose text-pretty antialiased">
                 {/* From the client record, not the plan fetch: that one may
                     still be loading, which is not the same as "no plan" */}
                 {(apiClient.activePlan ? PLAN_ADJUSTMENT_REMINDER.body : PLAN_ADJUSTMENT_REMINDER.noPlan)(
@@ -917,7 +919,7 @@ export function UnifiedClientProfile() {
                       <div className="mt-3 h-1.5 max-w-md rounded-full bg-muted overflow-hidden" aria-hidden="true">
                         <div className="h-full rounded-full bg-brand" style={{ width: `${planSummary.pct}%` }} />
                       </div>
-                      <p className="text-sm text-muted-foreground mt-2.5 antialiased">{planSummary.missNote}</p>
+                      <p className="text-sm text-muted-foreground mt-2.5 max-w-prose text-pretty antialiased">{planSummary.missNote}</p>
                     </>
                   )}
                 </div>
@@ -947,7 +949,7 @@ export function UnifiedClientProfile() {
                   </p>
                   {/* Assigning starts a plan the same day, so the honest
                       move now is the conversation, not the assign button */}
-                  <p className="text-sm text-muted-foreground mt-1 max-w-xl leading-relaxed antialiased">
+                  <p className="text-sm text-muted-foreground mt-1 max-w-prose leading-relaxed text-pretty antialiased">
                     Their app will say you&apos;re lining up the next one. A new plan starts the day you
                     assign it, so ask what they want next now and assign it once this one ends.
                   </p>
@@ -1116,7 +1118,8 @@ export function UnifiedClientProfile() {
           || activeCheckIn?.status === 'responded'
           || (!activeCheckIn && primaryAction?.kind !== 'send')
         ) && (
-        <section ref={checkInRef} className="animate-enter" style={{ animationDelay: '90ms' }}>
+        <section ref={checkInRef} className="scroll-mt-16 animate-enter" style={{ animationDelay: '90ms' }}>
+          {/* scroll-mt clears the sticky nav (h-12) when "Review check-in" scrolls here */}
           {/* The flags list titles itself; a "Check-in" label over it would mislabel it */}
           {!(activeCheckIn?.status === 'pending' && !justSentCheckIn) && (
             <SectionLabel>{activeCheckIn ? 'Latest check-in' : 'Check-in'}</SectionLabel>
@@ -1152,7 +1155,9 @@ export function UnifiedClientProfile() {
           {/* Messages */}
           <section className="lg:col-span-2">
             <div ref={chatRef} className={cn(
-              "bg-card rounded-2xl overflow-hidden lg:h-[480px] flex flex-col",
+              // scroll-mt: scrolled to from "Ask about next block" and flag
+              // replies, and its title must not land under the sticky nav
+              "bg-card rounded-2xl overflow-hidden lg:h-[480px] flex flex-col scroll-mt-16",
               "border border-border/70",
             )}>
               <div className="px-4 sm:px-5 pt-4 sm:pt-5 pb-0 shrink-0">
@@ -1211,8 +1216,8 @@ export function UnifiedClientProfile() {
                     )}
                     {'count' in tab && tab.count > 0 && (
                       /* foreground/70, not muted-foreground: on bg-muted the
-                          latter measures 4.35:1 at 9px */
-                      <span className="ms-1.5 inline-flex items-center justify-center min-w-[18px] px-1 py-0.5 rounded-full bg-muted text-[9px] leading-none tabular-nums text-foreground/70">
+                          latter measures 4.35:1 at this size */
+                      <span className="ms-1.5 inline-flex items-center justify-center min-w-[18px] px-1 py-0.5 rounded-full bg-muted text-[10px] leading-none tabular-nums text-foreground/70">
                         {tab.count}
                       </span>
                     )}
@@ -1234,8 +1239,10 @@ export function UnifiedClientProfile() {
                           against three action buttons */}
                       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between pb-3 lg:shrink-0">
                         <div className="min-w-0">
-                          <h3 className="text-base font-semibold flex items-center gap-2 min-w-0 antialiased">
-                            <span className="truncate">{plan.name}</span>
+                          {/* Wraps rather than truncating: no other place
+                              on this page shows the full plan name */}
+                          <h3 className="text-base font-semibold leading-snug text-balance break-words antialiased">
+                            {plan.name}
                           </h3>
                           <p className="font-mono text-[11px] uppercase tracking-[0.1em] text-muted-foreground tabular-nums antialiased mt-1">
                             {planEnded
