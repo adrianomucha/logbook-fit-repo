@@ -1,8 +1,9 @@
-'use client';
-
+import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { ClientDashboard } from '@/views/ClientDashboard';
 import { InstallPrompt } from '@/components/InstallPrompt';
+
+export const metadata: Metadata = { title: 'Your training' };
 
 export default function ClientPage() {
   return (

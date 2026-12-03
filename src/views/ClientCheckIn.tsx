@@ -1,3 +1,5 @@
+'use client';
+
 import { UserAvatar } from '@/components/UserAvatar';
 import { useState, useMemo, useRef, useEffect, ReactNode } from 'react';
 import { useParams, useRouter } from 'next/navigation';

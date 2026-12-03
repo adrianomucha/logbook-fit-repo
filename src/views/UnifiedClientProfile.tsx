@@ -1,5 +1,6 @@
 'use client';
 
+import { SITE_NAME } from '@/lib/seo';
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import type { Client, CheckIn, WorkoutPlan, WorkoutCompletion, ExerciseFlag, Message } from '@/types';
@@ -149,6 +150,12 @@ export function UnifiedClientProfile() {
     hasMore: hasEarlierMessages,
     loadOlder: loadEarlierMessages,
   } = useMessages(apiClient?.user.id ?? null, { markRead: true, active: true });
+
+  // Name the tab after the client, so several open profiles can be told apart
+  const clientDisplayName = apiClient?.user.name;
+  useEffect(() => {
+    if (clientDisplayName) document.title = `${clientDisplayName} · ${SITE_NAME}`;
+  }, [clientDisplayName]);
   const { plans: coachPlans, createPlan, refresh: refreshCoachPlans, isLoading: isLoadingCoachPlans } = useCoachPlans();
 
   // Find active check-in from client's check-ins list

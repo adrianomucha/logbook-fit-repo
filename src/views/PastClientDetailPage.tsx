@@ -1,3 +1,5 @@
+'use client';
+
 import { type ReactNode } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { format } from 'date-fns';

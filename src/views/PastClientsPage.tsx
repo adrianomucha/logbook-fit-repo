@@ -1,3 +1,5 @@
+'use client';
+
 import { UserAvatar } from '@/components/UserAvatar';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
