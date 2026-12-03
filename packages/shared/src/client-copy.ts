@@ -59,3 +59,11 @@ export const CHECKIN_EXPIRED = `This check-in is no longer open. The next one wi
 export function checkInReplyNote(coachFirstName: string | null | undefined): string {
   return `${coachFirstName ?? 'Your coach'} will read it and get back to you. Their reply shows up on your ${HOME_TAB} tab.`;
 }
+
+/** A flag that did not reach the server. The screen has already put it back. */
+export const FLAG_ERROR = {
+  save: "Couldn't save the flag. Please try again.",
+  remove: "Couldn't remove the flag. Please try again.",
+  /** The flag is saved but the note typed under it is not */
+  note: "Couldn't save your note on the flag. Check your connection and type it again.",
+} as const;

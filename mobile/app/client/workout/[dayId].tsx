@@ -7,7 +7,7 @@ import { haptic } from '@/lib/haptics';
 import { format } from 'date-fns';
 import type { WorkoutExercise } from '@logbook/shared/types/api';
 import { exerciseLabel, groupBySuperset, isSuperset } from '@logbook/shared/superset';
-import { RESTART_WORKOUT_COPY } from '@logbook/shared/client-copy';
+import { FLAG_ERROR, RESTART_WORKOUT_COPY } from '@logbook/shared/client-copy';
 import {
   formatExercisePrescription,
   getCompletedSetsCount,
@@ -192,10 +192,11 @@ export default function WorkoutScreen() {
 
   const onToggleFlag = async (workoutExerciseId: string) => {
     haptic.tap();
+    const wasFlagged = Boolean(exercises.find((e) => e.workoutExerciseId === workoutExerciseId)?.flag);
     const ok = await toggleFlag(workoutExerciseId);
     if (!ok) {
       haptic.error();
-      Alert.alert("Couldn't save the flag", 'Please try again.');
+      Alert.alert(wasFlagged ? FLAG_ERROR.remove : FLAG_ERROR.save);
     }
   };
 

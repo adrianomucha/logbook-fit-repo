@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef } from 'react';
 import useSWR from 'swr';
 import { toast } from 'sonner';
 import { apiFetch } from '@/lib/api-client';
+import { FLAG_ERROR } from '@logbook/shared/client-copy';
 import type { WorkoutDayDetail } from '@/types/api';
 import {
   getCompletionStats,
@@ -363,7 +364,7 @@ export function useWorkoutExecution(dayId: string | null) {
       } catch {
         // Revert the optimistic flag to server truth on failure
         mutate();
-        toast.error("Couldn't save the flag. Please try again.");
+        toast.error(FLAG_ERROR.save);
       }
     },
     [completionId, isReadOnly, ensureStarted, mutate]
@@ -399,7 +400,7 @@ export function useWorkoutExecution(dayId: string | null) {
         // Restore server truth: otherwise the flag resurrects on the next
         // revalidation and the coach keeps seeing something the athlete removed
         mutate();
-        toast.error("Couldn't remove the flag. Please try again.");
+        toast.error(FLAG_ERROR.remove);
       }
     },
     [completionId, isReadOnly, mutate]

@@ -11,6 +11,7 @@ import {
   SETS_UNSAVED_ON_FINISH,
   type SetWrite,
 } from '@logbook/shared/set-writes';
+import { FLAG_ERROR } from '@logbook/shared/client-copy';
 import { apiFetch } from '@/lib/api';
 
 type FlushOutcome = 'saved' | 'rejected' | 'pending';
@@ -310,7 +311,11 @@ export function useWorkoutExecution(dayId: string | null) {
         setTimeout(() => {
           noteDebounceRef.current.delete(workoutExerciseId);
           pendingNotesRef.current.delete(workoutExerciseId);
-          void flagExercise(workoutExerciseId, note);
+          // The typed note stays on screen either way, so a failed save has
+          // to be said: otherwise the coach never sees what the client wrote
+          void flagExercise(workoutExerciseId, note).then((ok) =>
+            setSaveError((current) => (ok ? (current === FLAG_ERROR.note ? null : current) : FLAG_ERROR.note))
+          );
         }, 600)
       );
     },
