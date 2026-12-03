@@ -5,13 +5,14 @@ import { usePastClients } from '@/hooks/api/useCoachClients';
 import { useCoachDashboard } from '@/hooks/api/useCoachDashboard';
 import type { PastClient } from '@/types/api';
 import { CoachNav } from '@/components/coach/CoachNav';
+import { LoadErrorState } from '@/components/coach/EmptyStates';
 import { PageHeader } from '@/components/coach/PageHeader';
 import { Button } from '@/components/ui/button';
-import { apiFetch } from '@/lib/api-client';
+import { ApiError, apiFetch } from '@/lib/api-client';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
 import { ChevronRight, Loader2, RotateCcw } from 'lucide-react';
-import { NO_PAST_CLIENTS_COPY } from '@logbook/shared/state-copy';
+import { NO_PAST_CLIENTS_COPY, PAST_CLIENTS_LOAD_ERROR_COPY } from '@logbook/shared/state-copy';
 import { PAST_CLIENT } from '@logbook/shared/coach-copy';
 import { StateView } from '@/components/states/StateView';
 
@@ -83,7 +84,7 @@ function PastClientRow({
 
 export function PastClientsPage() {
   const router = useRouter();
-  const { pastClients, isLoading, refresh: refreshPast } = usePastClients();
+  const { pastClients, error, isLoading, refresh: refreshPast } = usePastClients();
   const { refresh: refreshDashboard } = useCoachDashboard();
   const [restoringId, setRestoringId] = useState<string | null>(null);
 
@@ -101,8 +102,11 @@ export function PastClientsPage() {
         }`
       );
       await Promise.all([refreshDashboard(), refreshPast()]);
-    } catch {
-      toast.error('Failed to restore this client. Please try again.');
+    } catch (err) {
+      // A 4xx carries the reason, e.g. the client chose to leave
+      toast.error(
+        err instanceof ApiError && (err.status === 403 || err.status === 409) ? err.message : 'Failed to restore this client. Please try again.'
+      );
     } finally {
       setRestoringId(null);
     }
@@ -130,6 +134,8 @@ export function PastClientsPage() {
           <div className="flex items-center justify-center py-12 animate-enter">
             <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
           </div>
+        ) : error && pastClients.length === 0 ? (
+          <LoadErrorState copy={PAST_CLIENTS_LOAD_ERROR_COPY} onRetry={() => refreshPast()} />
         ) : pastClients.length === 0 ? (
           <StateView
             fill

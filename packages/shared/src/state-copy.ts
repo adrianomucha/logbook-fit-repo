@@ -74,6 +74,12 @@ export const PROFILE_LOAD_ERROR_COPY = {
   tail: 'The signal dropped. Try again.',
 } as const;
 
+export const PAST_CLIENTS_LOAD_ERROR_COPY = {
+  art: 'unplugged' satisfies StateArtId,
+  title: "Couldn't load your past clients.",
+  tail: 'The signal dropped. Try again.',
+} as const;
+
 export const CLIENT_PLAN_LOAD_ERROR_COPY = {
   art: 'unplugged' satisfies StateArtId,
   title: (clientName: string) => `Couldn't load ${firstName(clientName, 'their')}'s plan.`,
