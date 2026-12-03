@@ -7,6 +7,7 @@ import { haptic } from '@/lib/haptics';
 import { format } from 'date-fns';
 import type { WorkoutExercise } from '@logbook/shared/types/api';
 import { exerciseLabel, groupBySuperset, isSuperset } from '@logbook/shared/superset';
+import { FLAG_ERROR, RESTART_WORKOUT_COPY } from '@logbook/shared/client-copy';
 import {
   formatExercisePrescription,
   getCompletedSetsCount,
@@ -165,10 +166,10 @@ export default function WorkoutScreen() {
 
   const onRestartPress = () => {
     haptic.warning();
-    Alert.alert('Restart this workout?', "You'll start again from the first set. All progress, flags and notes from this workout are cleared.", [
+    Alert.alert(RESTART_WORKOUT_COPY.title, `${RESTART_WORKOUT_COPY.message} ${RESTART_WORKOUT_COPY.warning}`, [
       { text: 'Cancel', style: 'cancel' },
       {
-        text: 'Restart workout',
+        text: RESTART_WORKOUT_COPY.confirm,
         style: 'destructive',
         onPress: async () => {
           if (isRestarting) return;
@@ -191,10 +192,11 @@ export default function WorkoutScreen() {
 
   const onToggleFlag = async (workoutExerciseId: string) => {
     haptic.tap();
+    const wasFlagged = Boolean(exercises.find((e) => e.workoutExerciseId === workoutExerciseId)?.flag);
     const ok = await toggleFlag(workoutExerciseId);
     if (!ok) {
       haptic.error();
-      Alert.alert("Couldn't save the flag", 'Please try again.');
+      Alert.alert(wasFlagged ? FLAG_ERROR.remove : FLAG_ERROR.save);
     }
   };
 

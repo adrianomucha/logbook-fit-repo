@@ -15,6 +15,7 @@ import {
 } from '@logbook/shared/workout-week-helpers';
 import { EMPTY_WEEK_COPY, LOAD_ERROR_COPY, WEEK_NOT_BUILT_COPY } from '@logbook/shared/client-empty-states';
 import { PLAN_STARTS_COPY } from '@logbook/shared/plan-start';
+import { RESTART_WORKOUT_COPY } from '@logbook/shared/client-copy';
 import { ApiError, apiFetch } from '@/lib/api';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useClientPlan, useClientWeekOverview } from '@/hooks/useClientWeek';
@@ -249,10 +250,10 @@ export default function TodayScreen() {
     const dayId = today?.workoutDay?.id;
     if (!completionId || !dayId) return;
     haptic.warning();
-    Alert.alert('Restart this workout?', "You'll start again from the first set. All progress, flags and notes from this workout are cleared.", [
+    Alert.alert(RESTART_WORKOUT_COPY.title, `${RESTART_WORKOUT_COPY.message} ${RESTART_WORKOUT_COPY.warning}`, [
       { text: 'Cancel', style: 'cancel' },
       {
-        text: 'Restart workout',
+        text: RESTART_WORKOUT_COPY.confirm,
         style: 'destructive',
         onPress: async () => {
           setIsRestarting(true);

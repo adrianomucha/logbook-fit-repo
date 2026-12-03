@@ -22,12 +22,16 @@ interface GettingStartedCardProps {
   hasPlan: boolean;
   /** Name of the first plan, shown in the done state */
   planName?: string;
+  /** That plan has no exercises yet, so the server would refuse to assign it */
+  planIsEmpty?: boolean;
   /** Latest still-shareable invite, if any */
   pendingInvite: CoachInvite | null;
   /** Latest invite expired without being used (and none pending) */
   lastInviteExpired: boolean;
   onSetUpProfile: () => void;
   onCreatePlan: () => void;
+  /** Opens the first plan in the editor */
+  onEditPlan: () => void;
   onInviteClient: () => void;
   onAddSampleClient: () => void;
   isAddingSample: boolean;
@@ -58,10 +62,12 @@ export function GettingStartedCard({
   hasBio,
   hasPlan,
   planName,
+  planIsEmpty = false,
   pendingInvite,
   lastInviteExpired,
   onSetUpProfile,
   onCreatePlan,
+  onEditPlan,
   onInviteClient,
   onAddSampleClient,
   isAddingSample,
@@ -136,18 +142,22 @@ export function GettingStartedCard({
     },
     {
       key: 'plan',
-      done: hasPlan,
-      title: hasPlan ? (
-        <>
-          First plan created{planName ? <>: <span className="text-foreground">{planName}</span></> : ''}
-        </>
-      ) : (
+      // An empty plan can't be assigned, so it doesn't earn the tick
+      done: hasPlan && !planIsEmpty,
+      title: !hasPlan ? (
         'Build your first plan'
+      ) : (
+        <>
+          {planIsEmpty ? 'Add exercises to your first plan' : 'First plan created'}
+          {planName ? <>: <span className="text-foreground">{planName}</span></> : ''}
+        </>
       ),
-      body: hasPlan
-        ? 'Ready to assign the moment a client joins.'
-        : 'Design the plan once, then assign it to everyone who needs it.',
-      action: !hasPlan && (
+      body: !hasPlan
+        ? 'Design the plan once, then assign it to everyone who needs it.'
+        : planIsEmpty
+          ? 'It has no exercises yet, so it can’t be assigned.'
+          : 'Ready to assign the moment a client joins.',
+      action: !hasPlan ? (
         <Button
           variant="outline"
           size="sm"
@@ -156,6 +166,17 @@ export function GettingStartedCard({
           <Plus className="w-4 h-4 mr-1.5" />
           {CREATE_PLAN}
         </Button>
+      ) : (
+        planIsEmpty && (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={onEditPlan}
+          >
+            <Plus className="w-4 h-4 mr-1.5" />
+            Add exercises
+          </Button>
+        )
       ),
     },
     {

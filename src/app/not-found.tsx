@@ -1,6 +1,9 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { PAGE_NOT_FOUND_COPY } from '@logbook/shared/state-copy';
 import { StateView } from '@/components/states/StateView';
+
+export const metadata: Metadata = { title: 'Page not found' };
 
 export default function NotFound() {
   return (

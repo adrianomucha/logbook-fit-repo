@@ -12,11 +12,11 @@ import { AuthShell, AuthDivider, AuthFieldLabel } from '@/components/auth/AuthSh
 import { FormError } from '@/components/ui/form-error';
 import { isDemoModeEnabled } from '@/lib/demo';
 import { LOGIN_ERROR_DEMO_LOCKED, LOGIN_ERROR_RATE_LIMITED } from '@/lib/auth-errors';
+import { SIGN_IN_ERROR } from '@logbook/shared/auth-copy';
 
 const LOGIN_ERROR_MESSAGES: Record<string, string> = {
-  [LOGIN_ERROR_RATE_LIMITED]:
-    'Too many sign-in attempts. Wait 15 minutes and try again — or reset your password below.',
-  [LOGIN_ERROR_DEMO_LOCKED]: 'Demo access is switched off on this deployment.',
+  [LOGIN_ERROR_RATE_LIMITED]: SIGN_IN_ERROR.rateLimited,
+  [LOGIN_ERROR_DEMO_LOCKED]: SIGN_IN_ERROR.demoLocked,
 };
 
 /**
@@ -65,16 +65,24 @@ export default function LoginPage() {
     setError('');
     setLoading(loadingKey);
 
-    const result = await signIn('credentials', {
-      email: loginEmail,
-      password: loginPassword,
-      redirect: false,
-    });
-
-    setLoading(null);
+    // signIn rejects when the request never gets an answer; without the
+    // catch the button would spin forever with nothing said
+    let result: Awaited<ReturnType<typeof signIn>>;
+    try {
+      result = await signIn('credentials', {
+        email: loginEmail,
+        password: loginPassword,
+        redirect: false,
+      });
+    } catch {
+      setError(SIGN_IN_ERROR.network);
+      return;
+    } finally {
+      setLoading(null);
+    }
 
     if (result?.error) {
-      setError(LOGIN_ERROR_MESSAGES[result.error] ?? 'Invalid email or password');
+      setError(LOGIN_ERROR_MESSAGES[result.error] ?? SIGN_IN_ERROR.invalid);
       return;
     }
 
@@ -87,13 +95,17 @@ export default function LoginPage() {
     }
 
     // Fetch the user's role to redirect correctly
-    const meRes = await fetch('/api/me');
-    if (meRes.ok) {
-      const user = await meRes.json();
-      router.push(user.role === 'COACH' ? '/coach' : '/client');
-    } else {
-      router.push('/');
+    try {
+      const meRes = await fetch('/api/me');
+      if (meRes.ok) {
+        const user = await meRes.json();
+        router.push(user.role === 'COACH' ? '/coach' : '/client');
+        return;
+      }
+    } catch {
+      // Signed in all the same: the home page sends them to the right app
     }
+    router.push('/');
   };
 
   const handleSubmit = (e: React.FormEvent) => {

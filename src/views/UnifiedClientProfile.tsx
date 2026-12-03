@@ -1,5 +1,7 @@
 'use client';
 
+import { SITE_NAME } from '@/lib/seo';
+import { useSWRConfig } from 'swr';
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import type { Client, CheckIn, WorkoutPlan, WorkoutCompletion, ExerciseFlag, Message } from '@/types';
@@ -62,12 +64,12 @@ import { coachOpeners } from '@logbook/shared/client-profile';
 import { newPlanHint } from '@logbook/shared/urgency';
 import { getCurrentWeekNumber, getPlanEndsOn, getPlanProgressStatus, getPlanStartDay, getPlanStartsOn, getWeekDays, getWeekProgress } from '@/lib/workout-week-helpers';
 import { CHECKIN_ACTION, CHECKIN_STATUS, CREATE_PLAN, PLAN_ADJUSTMENT_REMINDER, REMOVE_PLAN } from '@logbook/shared/coach-copy';
-import { URGENCY_LABEL } from '@logbook/shared/roster';
+import { URGENCY_LABEL, daysSince } from '@logbook/shared/roster';
 
 // Compact relative-day label for the vitals strip — "Today", "1d ago", …
 function daysAgoLabel(iso?: string | Date | null): string | null {
   if (!iso) return null;
-  const days = Math.floor((Date.now() - new Date(iso).getTime()) / (1000 * 60 * 60 * 24));
+  const days = daysSince(iso);
   if (days <= 0) return 'Today';
   return `${days}d ago`;
 }
@@ -149,6 +151,14 @@ export function UnifiedClientProfile() {
     hasMore: hasEarlierMessages,
     loadOlder: loadEarlierMessages,
   } = useMessages(apiClient?.user.id ?? null, { markRead: true, active: true });
+
+  const { mutate } = useSWRConfig();
+
+  // Name the tab after the client, so several open profiles can be told apart
+  const clientDisplayName = apiClient?.user.name;
+  useEffect(() => {
+    if (clientDisplayName) document.title = `${clientDisplayName} · ${SITE_NAME}`;
+  }, [clientDisplayName]);
   const { plans: coachPlans, createPlan, refresh: refreshCoachPlans, isLoading: isLoadingCoachPlans } = useCoachPlans();
 
   // Find active check-in from client's check-ins list
@@ -440,10 +450,11 @@ export function UnifiedClientProfile() {
       refreshClient();
       refreshPlan();
       toast.success(REMOVE_PLAN.done(client?.name?.split(' ')[0]));
+      setShowAssignPlanModal(false);
     } catch {
+      // Stay in the dialog: closing it on a failure reads as "removed"
       toast.error('Failed to remove the plan. Please try again.');
     }
-    setShowAssignPlanModal(false);
   };
 
   const handleUpdatePlan = async () => {
@@ -566,6 +577,13 @@ export function UnifiedClientProfile() {
       await apiFetch(`/api/coach/clients/${clientId}`, { method: 'DELETE' });
       setShowEndConfirm(false);
       toast.success(`Ended coaching with ${client?.name ?? 'this client'}`);
+      // The roster and the past-clients list are cached and neither is
+      // mounted here, so drop both: the roster then loads fresh, where it
+      // would otherwise open still listing the client just ended
+      await Promise.all([
+        mutate('/api/coach/dashboard', undefined, { revalidate: false }),
+        mutate('/api/coach/clients?status=ended', undefined, { revalidate: false }),
+      ]);
       router.push('/coach');
     } catch {
       toast.error('Failed to end the coaching relationship. Please try again.');
@@ -718,7 +736,7 @@ export function UnifiedClientProfile() {
   // silent" since the last workout) the roster row shows.
   const urgentDetail: string | null = statusIsUrgent
     ? lastWorkoutAt
-      ? `${Math.max(1, Math.floor((Date.now() - lastWorkoutAt.getTime()) / (1000 * 60 * 60 * 24)))}d since last workout`
+      ? `${Math.max(1, daysSince(lastWorkoutAt))}d since last workout`
       : 'no workouts logged yet'
     : null;
 

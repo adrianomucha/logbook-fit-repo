@@ -240,8 +240,8 @@ export function PlanEditorDrawer({
     } catch (err) {
       console.error('Failed to save exercise:', err);
       toast.error(
-        // 409 on a replace: the client has trained this row. The server says so.
-        isReplace && err instanceof ApiError && err.status === 409
+        // 409: the client has trained this row. The server says so.
+        err instanceof ApiError && err.status === 409
           ? err.message
           : isReplace
             ? REPLACE_EXERCISE.failed
@@ -272,7 +272,9 @@ export function PlanEditorDrawer({
       });
     } catch (err) {
       console.error('Failed to delete exercise:', err);
-      toast.error(PLAN_SAVE_ERROR.removeExercise);
+      toast.error(
+        err instanceof ApiError && err.status === 409 ? err.message : PLAN_SAVE_ERROR.removeExercise
+      );
       return false;
     } finally {
       setIsSaving(false);
@@ -293,10 +295,15 @@ export function PlanEditorDrawer({
       });
       // Refresh parent list so card title updates too
       onUpdatePlan({ ...plan, name: trimmed, updatedAt: new Date().toISOString() });
-    } catch {
-      // Revert on error, and say so: a silent revert reads as a glitch
+    } catch (err) {
+      // Revert on error, and say so: a silent revert reads as a glitch. A 409
+      // is a name another plan already has, which the server says itself
       setLocalPlanName(plan.name);
-      toast.error(PLAN_SAVE_ERROR.planName);
+      toast.error(
+        err instanceof ApiError && err.status === 409
+          ? `${err.message}, so it's back to what it was.`
+          : PLAN_SAVE_ERROR.planName
+      );
     }
   };
 

@@ -1,16 +1,19 @@
+'use client';
+
 import { UserAvatar } from '@/components/UserAvatar';
 import { useState, useMemo, useRef, useEffect, ReactNode } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useCoachClientProfile } from '@/hooks/api/useCoachClientProfile';
 import { useCheckIn, createCheckInForClient } from '@/hooks/api/useCheckIn';
 import { usePlanDetail } from '@/hooks/api/usePlanDetail';
-import { apiFetch } from '@/lib/api-client';
+import { ApiError, apiFetch } from '@/lib/api-client';
 import type { ClientDetail } from '@/types/api';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Check, ChevronDown, Flag, Loader2 } from 'lucide-react';
 import { CoachNav } from '@/components/coach/CoachNav';
+import { LoadErrorState } from '@/components/coach/EmptyStates';
 import { PageHeader } from '@/components/coach/PageHeader';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
@@ -23,7 +26,7 @@ import { workoutTitle } from '@logbook/shared/progress';
 import { WORKOUT_MARK_LABEL } from '@logbook/shared/workout-week-helpers';
 import { AUTO_FINISHED_COPY } from '@logbook/shared/auto-finish';
 import { WorkoutMarkIcon } from '@/components/WorkoutMarkIcon';
-import { NO_ACTIVE_CHECKIN_COPY } from '@logbook/shared/state-copy';
+import { NO_ACTIVE_CHECKIN_COPY, PROFILE_LOAD_ERROR_COPY } from '@logbook/shared/state-copy';
 import { StateView } from '@/components/states/StateView';
 
 /* ── Brand surface helpers — same vocabulary as the client profile ── */
@@ -93,7 +96,7 @@ export function ClientCheckIn() {
   const clientId = params?.clientId ?? null;
   const router = useRouter();
 
-  const { client, isLoading: isClientLoading, refresh: refreshClient } = useCoachClientProfile(clientId);
+  const { client, error: clientError, isLoading: isClientLoading, refresh: refreshClient } = useCoachClientProfile(clientId);
 
   // Plan detail resolves flagged workoutExerciseIds to exercise names —
   // flags key by the client's plan copy, which is exactly activePlan
@@ -158,8 +161,9 @@ export function ClientCheckIn() {
     try {
       await createCheckInForClient(clientId);
       await refreshClient();
-    } catch {
-      toast.error('Failed to send check-in. Please try again.');
+    } catch (err) {
+      toast.error(err instanceof ApiError && err.status === 409 ? err.message : 'Failed to send check-in. Please try again.');
+      refreshClient(); // a 409 means one already exists: pull it into view
     } finally {
       setIsCreating(false);
     }
@@ -218,6 +222,19 @@ export function ClientCheckIn() {
       >
         <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" aria-hidden="true" />
         <span className="sr-only">Loading…</span>
+      </div>
+    );
+  }
+
+  // Fetch failure: distinct from "not found", so a network or server error
+  // never reads as the client having been removed
+  if (clientError && !client && !(clientError instanceof ApiError && clientError.status === 404)) {
+    return (
+      <div className="min-h-dvh bg-background pb-24 sm:pb-4">
+        <CoachNav activeTab="clients" />
+        <div className="max-w-7xl mx-auto px-4 pt-5 sm:px-6 sm:pt-10 lg:px-8">
+          <LoadErrorState copy={PROFILE_LOAD_ERROR_COPY} onRetry={() => refreshClient()} />
+        </div>
       </div>
     );
   }

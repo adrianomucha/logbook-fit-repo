@@ -100,8 +100,11 @@ export function InviteClientModal({ isOpen, onClose }: InviteClientModalProps) {
         // A new link hasn't been emailed anywhere yet
         setEmailSend({ status: 'idle' });
         return result;
-      } catch {
-        setError('Couldn’t create a link. Try again.');
+      } catch (err) {
+        // The hourly cap has its own message: "try again" would only fail again
+        setError(
+          err instanceof ApiError && err.status === 429 ? err.message : 'Couldn’t create a link. Try again.'
+        );
         return null;
       } finally {
         setIsGenerating(false);

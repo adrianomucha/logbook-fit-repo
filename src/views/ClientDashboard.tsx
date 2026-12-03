@@ -38,8 +38,9 @@ import { PlanCompleteCard } from '@/components/client/PlanCompleteCard';
 import { WorkoutViewToggle } from '@/components/client/WorkoutViewToggle';
 import { PlanStartsCard } from '@/components/client/today/PlanStartsCard';
 import { ConfirmationModal } from '@/components/coach/ConfirmationModal';
+import { RESTART_WORKOUT_COPY } from '@logbook/shared/client-copy';
 import { Button } from '@/components/ui/button';
-import { Loader2, UserMinus } from 'lucide-react';
+import { Loader2, RotateCcw, UserMinus } from 'lucide-react';
 import { LEAVE_COACH_COPY } from '@logbook/shared/leave-coach';
 import {
   LOAD_ERROR_COPY,
@@ -333,6 +334,7 @@ export function ClientDashboard() {
   };
 
   const [isRestartingWorkout, setIsRestartingWorkout] = useState(false);
+  const [showRestartConfirm, setShowRestartConfirm] = useState(false);
 
   const handleRestartWorkout = async () => {
     if (!todayCompletion?.id || !todayWorkout?.workoutDay || !currentWeek) return;
@@ -345,6 +347,7 @@ export function ClientDashboard() {
     } catch {
       toast.error('Failed to restart workout. Please try again.');
       setIsRestartingWorkout(false);
+      setShowRestartConfirm(false);
     }
   };
 
@@ -649,7 +652,7 @@ export function ClientDashboard() {
             onStartWorkout={handleStartWorkout}
             isStartingWorkout={isStartingWorkout}
             onResumeWorkout={handleResumeWorkout}
-            onRestartWorkout={handleRestartWorkout}
+            onRestartWorkout={() => setShowRestartConfirm(true)}
             isRestarting={isRestartingWorkout}
             onSendFeedback={handleSendFeedback}
             onViewWeekly={() => setWorkoutViewMode('weekly')}
@@ -657,6 +660,20 @@ export function ClientDashboard() {
             checkInReply={checkInReply}
           />
         )}
+
+        {/* Restart wipes the logged sets, so it asks first: the same dialog
+            the workout screen shows */}
+        <ConfirmationModal
+          isOpen={showRestartConfirm}
+          onClose={() => setShowRestartConfirm(false)}
+          onConfirm={handleRestartWorkout}
+          title={RESTART_WORKOUT_COPY.title}
+          message={RESTART_WORKOUT_COPY.message}
+          warningMessage={RESTART_WORKOUT_COPY.warning}
+          confirmLabel={RESTART_WORKOUT_COPY.confirm}
+          confirmVariant="destructive"
+          icon={RotateCcw}
+        />
 
         {currentView === 'workout' && !planEnded && !!weekOverview && workoutViewMode === 'weekly' && (
           <>

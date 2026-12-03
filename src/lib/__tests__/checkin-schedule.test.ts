@@ -39,6 +39,7 @@ function createdCheckIn(id: string) {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const SEVEN_DAYS_MS = 7 * DAY_MS;
+const HALF_DAY_MS = DAY_MS / 2;
 // A Friday — getUTCDay() === 5
 const NOW = new Date("2026-08-07T09:00:00Z").getTime();
 const FRIDAY = 5;
@@ -135,10 +136,10 @@ describe("ensureScheduledCheckIn", () => {
     expect(await ensureScheduledCheckIn(activeRelationship)).toBeNull();
   });
 
-  it("holds off until a full cadence has passed since the last one", async () => {
+  it("holds off until the cadence has passed since the last one, less the half-day grace", async () => {
     db.checkIn.findFirst.mockResolvedValue({
       status: "COMPLETED",
-      createdAt: new Date(NOW - SEVEN_DAYS_MS + 60_000),
+      createdAt: new Date(NOW - SEVEN_DAYS_MS + HALF_DAY_MS + 60_000),
     });
 
     expect(await ensureScheduledCheckIn(activeRelationship)).toBeNull();
@@ -320,14 +321,14 @@ describe("ensureScheduledCheckIn", () => {
       expect(push.notifyCheckInSent).not.toHaveBeenCalled();
     });
 
-    it("waits a full cadence after the plan start", async () => {
+    it("waits a cadence after the plan start, less the half-day grace", async () => {
       db.clientProfile.findUnique.mockResolvedValue(
-        clientProfile(new Date(NOW - SEVEN_DAYS_MS + 60_000))
+        clientProfile(new Date(NOW - SEVEN_DAYS_MS + HALF_DAY_MS + 60_000))
       );
       expect(await ensureScheduledCheckIn(activeRelationship)).toBeNull();
 
       db.clientProfile.findUnique.mockResolvedValue(
-        clientProfile(new Date(NOW - SEVEN_DAYS_MS - 60_000))
+        clientProfile(new Date(NOW - SEVEN_DAYS_MS + HALF_DAY_MS - 60_000))
       );
       expect(await ensureScheduledCheckIn(activeRelationship)).toMatchObject({
         id: "checkin-new",
@@ -658,6 +659,31 @@ describe("check-in schedule over time", () => {
     }
 
     expect(sentOnDays).toEqual([0, 14, 28, 42, 56]);
+  });
+
+  it("keeps an un-anchored weekly cadence weekly when only the sweep sends it", async () => {
+    const sentOnDays: number[] = [];
+
+    for (let day = 0; day < 5 * 7; day++) {
+      // The sweep never starts at exactly the same second two nights running
+      vi.setSystemTime(MONDAY_9AM + day * DAY_MS - ((day * 7919) % 30) * 1000);
+      if (await ensureScheduledCheckIn(activeRelationship)) sentOnDays.push(day);
+      // Answered and reviewed the same day, so nothing is left open
+      rows.forEach((r) => (r.status = "COMPLETED"));
+    }
+
+    expect(sentOnDays).toEqual([0, 7, 14, 21, 28]);
+  });
+
+  it("sends the first un-anchored check-in on day 7 of a plan, not day 8", async () => {
+    // Plan starts are stored at noon UTC; the sweep runs at 09:00
+    db.clientProfile.findUnique.mockResolvedValue(
+      clientProfile(new Date(MONDAY_9AM + 3 * 60 * 60 * 1000))
+    );
+    vi.setSystemTime(MONDAY_9AM + 6 * DAY_MS);
+    expect(await ensureScheduledCheckIn(activeRelationship)).toBeNull();
+    vi.setSystemTime(MONDAY_9AM + 7 * DAY_MS);
+    expect(await ensureScheduledCheckIn(activeRelationship)).not.toBeNull();
   });
 
   it("re-asks on the anchor day when the last one went out late in the day", async () => {

@@ -14,14 +14,14 @@ import { Link2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import { ConfirmationModal } from '@/components/coach/ConfirmationModal';
+import { RESTART_WORKOUT_COPY } from '@logbook/shared/client-copy';
 import { Button } from '@/components/ui/button';
 import { Check, Flag, Loader2, RotateCcw } from 'lucide-react';
 import { WORKOUT_LOAD_ERROR_COPY, WORKOUT_NOT_FOUND_COPY } from '@logbook/shared/state-copy';
 import { StateView } from '@/components/states/StateView';
 import { format } from 'date-fns';
 import { buildFlagMessageContent } from '@logbook/shared/flag-message';
-import { getLoggedSetsCount, NOTHING_LOGGED_COPY } from '@logbook/shared/workout-execution';
-import { formatWeight } from '@logbook/shared/weight-units';
+import { formatExercisePrescription, getLoggedSetsCount, NOTHING_LOGGED_COPY } from '@logbook/shared/workout-execution';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useWorkoutClock } from '@/hooks/useWorkoutClock';
 import { EffortPicker } from '@/components/client/EffortPicker';
@@ -165,14 +165,8 @@ export function ClientWorkoutExecution() {
 
       const setsCompleted = getCompletedSetsCount(messageSheetExercise);
 
-      // Build prescription text
-      const parts: string[] = [`${messageSheetExercise.sets}x`];
-      if (messageSheetExercise.reps) parts.push(messageSheetExercise.reps);
-      // In the sender's unit, labelled — the text is frozen once sent
-      if (messageSheetExercise.weight) {
-        parts.push(`@ ${formatWeight(messageSheetExercise.weight, weightUnit)}`);
-      }
-      const prescription = parts.join(' ');
+      // In the sender's unit, labelled: the text is frozen once sent
+      const prescription = formatExercisePrescription(messageSheetExercise, weightUnit);
 
       // Exercise context travels inside the message text so the coach sees it
       // in any chat surface; the reference ids link it to the workout data
@@ -540,10 +534,10 @@ export function ClientWorkoutExecution() {
         isOpen={showRestartConfirm}
         onClose={() => setShowRestartConfirm(false)}
         onConfirm={handleRestartConfirm}
-        title="Restart this workout?"
-        message="You'll start again from the first set."
-        warningMessage="All progress, flags, and notes from this workout are cleared."
-        confirmLabel="Restart workout"
+        title={RESTART_WORKOUT_COPY.title}
+        message={RESTART_WORKOUT_COPY.message}
+        warningMessage={RESTART_WORKOUT_COPY.warning}
+        confirmLabel={RESTART_WORKOUT_COPY.confirm}
         confirmVariant="destructive"
         icon={RotateCcw}
       />

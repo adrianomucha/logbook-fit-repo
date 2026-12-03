@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 import { SWRConfig } from 'swr';
+import { SIGN_IN_ERROR } from '@logbook/shared/auth-copy';
 import { ApiError, apiFetch, fetcher } from './api';
 import { clearSession, loadSession, saveSession, type StoredSession } from './session-store';
 import { disablePush } from './push';
@@ -22,7 +23,7 @@ let syncedTimezone: string | null = null;
 export class SignInError extends Error {
   constructor(
     message: string,
-    public code: 'invalid' | 'rate_limited' | 'demo_locked' | 'network'
+    public code: 'invalid' | 'rate_limited' | 'demo_locked' | 'unavailable' | 'network'
   ) {
     super(message);
     this.name = 'SignInError';
@@ -96,9 +97,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (e instanceof ApiError) {
         if (e.status === 429) throw new SignInError(e.message, 'rate_limited');
         if (e.status === 403) throw new SignInError(e.message, 'demo_locked');
-        throw new SignInError('Invalid email or password', 'invalid');
+        if (e.status === 401) throw new SignInError(SIGN_IN_ERROR.invalid, 'invalid');
+        // A 5xx is the server's trouble, not a wrong password
+        throw new SignInError(SIGN_IN_ERROR.unavailable, 'unavailable');
       }
-      throw new SignInError("Couldn't reach Logbook. Check your connection and try again.", 'network');
+      throw new SignInError(SIGN_IN_ERROR.network, 'network');
     }
     await saveSession(res);
     setSession(res);
