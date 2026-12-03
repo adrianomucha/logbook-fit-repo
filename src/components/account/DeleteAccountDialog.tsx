@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { FormError } from '@/components/ui/form-error';
 import { apiFetch, ApiError } from '@/lib/api-client';
+import { DELETE_ACCOUNT_EFFECTS } from '@logbook/shared/client-copy';
 
 interface DeleteAccountDialogProps {
   isOpen: boolean;
@@ -108,19 +109,7 @@ export function DeleteAccountDialog({ isOpen, onClose, role }: DeleteAccountDial
             You’ll be signed out everywhere and won’t be able to sign in
             again.
           </p>
-          {role === 'COACH' ? (
-            <p>
-              Your clients lose their assigned plans and the chat with you, and
-              any open invite links stop working. Your plans and exercise
-              library go with the account.
-            </p>
-          ) : (
-            <p>
-              Your coach loses their plan assignment and the chat with you.
-              Your name and email are removed; the workouts and check-ins you
-              completed stay in your coach’s history under “Deleted account”.
-            </p>
-          )}
+          <p>{DELETE_ACCOUNT_EFFECTS[role === 'COACH' ? 'COACH' : 'CLIENT']}</p>
         </div>
 
         <div>

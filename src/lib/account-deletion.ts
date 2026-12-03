@@ -24,6 +24,11 @@ import { deleteAvatarByUrl } from "@/lib/avatar-storage";
  * - a coach's clients each lose their assigned plan (plans are the coach's),
  *   and any open invite links stop working
  *
+ * A coach's own content is deleted outright: every plan no client ever
+ * trained on, and every exercise nothing then points at. A plan a client
+ * has workouts on stays, with the exercises it uses, because that is the
+ * client's training history and not the coach's to take with them.
+ *
  * One transaction, so a failure halfway leaves the account untouched.
  */
 export const DELETED_NAME = "Deleted account";
@@ -36,6 +41,8 @@ export interface DeletionSummary {
   role: "COACH" | "CLIENT";
   relationshipsEnded: number;
   invitesRevoked: number;
+  plansDeleted: number;
+  exercisesDeleted: number;
 }
 
 export async function deleteAccount(userId: string): Promise<DeletionSummary> {
@@ -83,6 +90,8 @@ export async function deleteAccountIn(
 
   let relationshipsEnded = 0;
   let invitesRevoked = 0;
+  let plansDeleted = 0;
+  let exercisesDeleted = 0;
 
   if (user.coachProfile) {
     for (const rel of user.coachProfile.clients) {
@@ -101,6 +110,23 @@ export async function deleteAccountIn(
       where: { id: user.coachProfile.id },
       data: { bio: null },
     });
+    // Plans go unless a client has workouts on them. Ending the
+    // relationships above cleared every assignment; `assignedTo` is checked
+    // anyway, since a plan still assigned cannot be deleted. Weeks, days and
+    // their exercises cascade.
+    const plans = await tx.plan.deleteMany({
+      where: {
+        coachId: user.coachProfile.id,
+        completions: { none: {} },
+        assignedTo: { none: {} },
+      },
+    });
+    plansDeleted = plans.count;
+    // Then the library, except what a kept plan still uses
+    const exercises = await tx.exercise.deleteMany({
+      where: { coachId: user.coachProfile.id, workoutExercises: { none: {} } },
+    });
+    exercisesDeleted = exercises.count;
   }
 
   const clientRel = user.clientProfile?.coachRelationship;
@@ -136,7 +162,7 @@ export async function deleteAccountIn(
     },
   });
 
-  return { role: user.role, relationshipsEnded, invitesRevoked };
+  return { role: user.role, relationshipsEnded, invitesRevoked, plansDeleted, exercisesDeleted };
 }
 
 export class AccountNotFoundError extends Error {

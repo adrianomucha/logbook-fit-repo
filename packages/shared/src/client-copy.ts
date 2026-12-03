@@ -13,6 +13,14 @@ export function exerciseCountLabel(count: number): string {
   return `${count} ${count === 1 ? 'exercise' : 'exercises'}`;
 }
 
+/** What deleting the account does, per role: the delete dialog on the web and the sheet in the app */
+export const DELETE_ACCOUNT_EFFECTS = {
+  COACH:
+    'Your clients lose their assigned plans and the chat with you, and any open invite links stop working. Your plans and exercise library are deleted. Workouts your clients already logged stay in their history.',
+  CLIENT:
+    'Your coach loses their plan assignment and the chat with you. Your name and email are removed; the workouts and check-ins you completed stay in your coach’s history under “Deleted account”.',
+} as const;
+
 /** Shown once after an account is deleted: on the web sign-in page, and as an alert in the app */
 export const ACCOUNT_DELETED = {
   title: 'Account deleted',

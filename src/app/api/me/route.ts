@@ -157,7 +157,8 @@ export async function DELETE(req: Request) {
     console.log(
       `[ACCOUNT] Deleted ${summary.role} account ${user.id}: ` +
         `${summary.relationshipsEnded} relationship(s) ended, ` +
-        `${summary.invitesRevoked} invite(s) revoked`
+        `${summary.invitesRevoked} invite(s) revoked, ` +
+        `${summary.plansDeleted} plan(s) and ${summary.exercisesDeleted} exercise(s) deleted`
     );
     return NextResponse.json({ deleted: true });
   } catch (error) {

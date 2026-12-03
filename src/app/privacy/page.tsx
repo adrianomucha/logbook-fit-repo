@@ -30,7 +30,7 @@ export default function PrivacyPage() {
     <LegalPage
       kicker="Legal"
       title="Privacy Policy"
-      updated="October 20, 2026"
+      updated="December 3, 2026"
       toc={[
         'The short version',
         'What we collect',
@@ -168,7 +168,10 @@ export default function PrivacyPage() {
           We keep your data while your account is active. You can delete your
           account yourself from the account menu (your name and email are
           removed; workouts and check-ins you shared with a coach stay in
-          their history as “Deleted account”). If you&rsquo;d rather we do it,
+          their history as “Deleted account”). When a coach deletes their
+          account, their plans and exercise library are deleted too, except
+          the workouts their clients already logged, which stay in each
+          client&rsquo;s history. If you&rsquo;d rather we do it,
           or want everything gone, email us at{' '}
           <a
             href={`mailto:${CONTACT_EMAIL}`}
