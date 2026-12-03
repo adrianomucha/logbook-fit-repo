@@ -3,6 +3,7 @@
 import { useSession } from 'next-auth/react';
 import useSWR from 'swr';
 import { normalizeWeightUnit, type WeightUnit } from '@logbook/shared/weight-units';
+import type { CoachGoneReason } from '@logbook/shared/client-empty-states';
 
 interface UserProfile {
   id: string;
@@ -18,6 +19,8 @@ interface UserProfile {
     id: string;
     activePlanId: string | null;
     planStartDate: string | null;
+    /** Why the last coach is gone, when it was the coach's doing */
+    coachGone?: CoachGoneReason | null;
     coachRelationship?: {
       status: string;
       coach: {
@@ -48,6 +51,8 @@ export function useCurrentUser() {
     clientProfileId: user?.clientProfile?.id ?? null,
     /** The client's coach (only available for CLIENT role) */
     coach: user?.clientProfile?.coachRelationship?.coach ?? null,
+    /** Why a client's last coach is gone, when it was the coach's doing */
+    coachGone: user?.clientProfile?.coachGone ?? null,
     /** On the ADMIN_EMAILS allowlist: shows the nav's Admin entry point */
     isAdmin: user?.isAdmin ?? false,
     /** Has signed in from the native app at least once */

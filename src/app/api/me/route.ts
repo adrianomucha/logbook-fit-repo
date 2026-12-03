@@ -1,3 +1,4 @@
+import { coachGoneReason } from "@logbook/shared/client-empty-states";
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/session";
 import { isAdminEmail } from "@/lib/admin";
@@ -42,10 +43,11 @@ export async function GET() {
           coachRelationship: {
             select: {
               status: true,
+              endedBy: true,
               coach: {
                 select: {
                   id: true,
-                  user: { select: { id: true, name: true, avatarUrl: true } },
+                  user: { select: { id: true, name: true, avatarUrl: true, deletedAt: true } },
                 },
               },
             },
@@ -60,14 +62,34 @@ export async function GET() {
   }
 
   // An ended relationship means "no coach" everywhere in the client app:
-  // don't leak the old coach into the payload
+  // don't leak the old coach into the payload. The one thing kept is why
+  // it ended when that was the coach's doing (coachGone), so the no-coach
+  // screen can say so.
+  const relationship = user.clientProfile?.coachRelationship ?? null;
   const clientProfile = user.clientProfile
     ? {
         ...user.clientProfile,
         coachRelationship:
-          user.clientProfile.coachRelationship?.status === "ACTIVE"
-            ? user.clientProfile.coachRelationship
+          relationship?.status === "ACTIVE"
+            ? {
+                status: relationship.status,
+                coach: {
+                  id: relationship.coach.id,
+                  user: {
+                    id: relationship.coach.user.id,
+                    name: relationship.coach.user.name,
+                    avatarUrl: relationship.coach.user.avatarUrl,
+                  },
+                },
+              }
             : null,
+        coachGone: coachGoneReason(
+          relationship && {
+            status: relationship.status,
+            endedBy: relationship.endedBy,
+            coachDeleted: relationship.coach.user.deletedAt !== null,
+          }
+        ),
       }
     : null;
 

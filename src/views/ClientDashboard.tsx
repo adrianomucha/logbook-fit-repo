@@ -45,6 +45,7 @@ import { LEAVE_COACH_COPY } from '@logbook/shared/leave-coach';
 import {
   LOAD_ERROR_COPY,
   NO_COACH_COPY,
+  noCoachBody,
   PROGRESS_BEFORE_PLAN_COPY,
   WEEK_NOT_BUILT_COPY,
   WELCOME_COPY,
@@ -87,7 +88,7 @@ export function ClientDashboard() {
   } as CSSProperties;
 
   // ---- API Hooks ----
-  const { user, coach, isLoading: isLoadingUser, error: userError } = useCurrentUser();
+  const { user, coach, coachGone, isLoading: isLoadingUser, error: userError } = useCurrentUser();
   const { weekOverview, isLoading: isLoadingWeek, refresh: refreshWeek, error: weekError } = useClientWeekOverview();
   const { progress } = useClientProgress();
   const { checkIns: apiCheckIns } = useClientCheckIns();
@@ -421,7 +422,7 @@ export function ClientDashboard() {
           art={NO_COACH_COPY.art}
           title={NO_COACH_COPY.title}
           tail={NO_COACH_COPY.tail}
-          body={NO_COACH_COPY.body}
+          body={noCoachBody(coachGone)}
         >
           {/* This screen replaces the whole dashboard, nav included, so it
               carries its own ways out */}

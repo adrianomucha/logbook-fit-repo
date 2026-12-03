@@ -1,5 +1,6 @@
 import useSWR from 'swr';
 import { normalizeWeightUnit, type WeightUnit } from '@logbook/shared/weight-units';
+import type { CoachGoneReason } from '@logbook/shared/client-empty-states';
 import { useAuth } from '@/lib/auth';
 
 /** GET /api/me: same payload the web's useCurrentUser reads. */
@@ -17,6 +18,8 @@ export interface UserProfile {
     id: string;
     activePlanId: string | null;
     planStartDate: string | null;
+    /** Why the last coach is gone, when it was the coach's doing */
+    coachGone?: CoachGoneReason | null;
     coachRelationship?: {
       status: string;
       coach: { id: string; user: { id: string; name: string | null; avatarUrl: string | null } };
@@ -33,6 +36,8 @@ export function useCurrentUser() {
   return {
     user: data ?? null,
     coach: data?.clientProfile?.coachRelationship?.coach ?? null,
+    /** Why a client's last coach is gone, when it was the coach's doing */
+    coachGone: data?.clientProfile?.coachGone ?? null,
     clientProfileId: data?.clientProfile?.id ?? null,
     /** kg or lb: how this person reads and types weights (stored as lb) */
     weightUnit: normalizeWeightUnit(data?.weightUnit),

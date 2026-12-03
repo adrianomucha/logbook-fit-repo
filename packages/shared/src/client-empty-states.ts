@@ -24,6 +24,33 @@ export const NO_COACH_COPY = {
   signOut: 'Sign out',
 } as const;
 
+/**
+ * Why a client who had a coach no longer has one, when it was the coach's
+ * doing. A client who left on their own already knows, and gets no reason.
+ */
+export type CoachGoneReason = 'COACH_DELETED' | 'COACH_ENDED';
+
+/** Reads the reason off the client's last relationship (GET /api/me). */
+export function coachGoneReason(
+  relationship: { status: string; endedBy: string | null; coachDeleted: boolean } | null | undefined
+): CoachGoneReason | null {
+  if (!relationship || relationship.status === 'ACTIVE') return null;
+  // A closed account is the plainest true thing to say, however it ended
+  if (relationship.coachDeleted) return 'COACH_DELETED';
+  return relationship.endedBy === 'COACH' ? 'COACH_ENDED' : null;
+}
+
+const NEXT_COACH = 'To train with a new coach, open their invite link and sign in to accept.';
+
+/** The no-coach screen's body: the reason when there is one, then the way forward */
+export function noCoachBody(reason: CoachGoneReason | null | undefined): string {
+  if (reason === 'COACH_DELETED')
+    return `Your coach closed their Logbook.fit account, so your plan and chat with them have ended. ${NEXT_COACH}`;
+  if (reason === 'COACH_ENDED')
+    return `Your coach ended your coaching, so your plan and chat with them have ended. ${NEXT_COACH}`;
+  return NO_COACH_COPY.body;
+}
+
 /** The plan's current week has no workouts in it (or no week matches yet). */
 export const EMPTY_WEEK_COPY = {
   art: 'week' satisfies StateArtId,
