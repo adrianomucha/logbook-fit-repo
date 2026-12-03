@@ -45,7 +45,7 @@ export function WeekOverview({
         tail={WEEK_NOT_BUILT_COPY.tail(coachName)}
       >
         {onMessageCoach ? (
-          <Button variant="primary" className="h-11 w-full" onPress={onMessageCoach}>
+          <Button variant="primary" className="min-h-11 w-full" onPress={onMessageCoach}>
             {WEEK_NOT_BUILT_COPY.message(coachName)}
           </Button>
         ) : null}

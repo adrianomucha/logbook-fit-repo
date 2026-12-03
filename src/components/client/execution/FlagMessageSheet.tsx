@@ -13,6 +13,7 @@ import type { WorkoutExercise } from '@/types/api';
 import { getCompletedSetsCount } from '@/hooks/api/useWorkoutExecution';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { formatExercisePrescription } from '@logbook/shared/workout-execution';
+import { FLAG_NOTE_PLACEHOLDER } from '@logbook/shared/flag-message';
 
 interface FlagMessageSheetProps {
   isOpen: boolean;
@@ -93,7 +94,7 @@ export function FlagMessageSheet({
 
           {/* Message input */}
           <Textarea
-            placeholder="Add more context for your coach..."
+            placeholder={FLAG_NOTE_PLACEHOLDER}
             value={message}
             onChange={(e) => setMessage(e.target.value)}
             rows={3}

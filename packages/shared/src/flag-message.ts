@@ -8,6 +8,9 @@
 
 const FLAG_MARK = "🚩";
 
+/** The note field in both apps' "Flag for coach" sheet. A real ellipsis, not three dots */
+export const FLAG_NOTE_PLACEHOLDER = "Add more context for your coach…";
+
 export function buildFlagMessageContent({
   exerciseName,
   prescription,

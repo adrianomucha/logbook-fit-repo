@@ -42,11 +42,11 @@ function Terminal({ icon, tone, title, body, onBack, onRetry }: { icon: 'alert-t
         <Text className="mt-4 font-sans-bold text-lg tracking-tight text-foreground">{title}</Text>
         <Text className="mb-5 mt-1.5 text-center font-sans text-sm text-muted-foreground">{body}</Text>
         {onRetry ? (
-          <Button variant="primary" className="mb-2 h-11 px-6" onPress={onRetry}>
+          <Button variant="primary" className="mb-2 min-h-11 px-6" onPress={onRetry}>
             {CHECKIN_LOAD_ERROR.retry}
           </Button>
         ) : null}
-        <Button variant={onRetry ? 'ghost' : 'primary'} className="h-11 px-6" onPress={onBack}>
+        <Button variant={onRetry ? 'ghost' : 'primary'} className="min-h-11 px-6" onPress={onBack}>
           {BACK_HOME}
         </Button>
       </View>
@@ -123,7 +123,7 @@ function SentScreen({
           <Button variant="brand" onPress={onHome}>
             {BACK_HOME}
           </Button>
-          <PressableScale onPress={onMessage} accessibilityRole="button" className="h-11 items-center justify-center rounded-xl">
+          <PressableScale onPress={onMessage} accessibilityRole="button" className="min-h-11 items-center justify-center rounded-xl">
             <Text className="font-sans-medium text-sm text-muted-foreground">Message {coachFirstName ?? 'your coach'}</Text>
           </PressableScale>
         </View>

@@ -38,7 +38,7 @@ function Control({
       }}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
-      className={`h-11 flex-1 flex-row items-center justify-center gap-1.5 rounded-lg px-4 ${
+      className={`min-h-11 flex-1 flex-row items-center justify-center gap-1.5 rounded-lg px-4 ${
         primary ? 'bg-primary' : 'bg-background'
       }`}
     >
@@ -77,7 +77,7 @@ export function SetTimer({ setNumber, targetSeconds, onFinish, onStop }: SetTime
             ? `Start ${formatDuration(targetSeconds!)} countdown for set ${setNumber}`
             : `Start stopwatch for set ${setNumber}`
         }
-        className="mb-2 h-10 w-full flex-row items-center justify-center gap-1.5 rounded-lg border border-dashed border-foreground/20 active:bg-muted/40"
+        className="mb-2 min-h-10 w-full flex-row items-center justify-center gap-1.5 rounded-lg border border-dashed border-foreground/20 active:bg-muted/40"
       >
         <Feather name="play" size={16} color="#0a0a0a" />
         <Text className="font-sans-semibold text-sm text-foreground">

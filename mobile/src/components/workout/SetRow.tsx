@@ -123,12 +123,12 @@ export function SetRow({
 
   // Font size only, no line height: on iOS a lineHeight on a one-line
   // TextInput pushes the text below the middle of the box
-  const inputClass = `h-11 rounded-lg py-0 text-center font-mono-bold text-[16px] ${
+  const inputClass = `min-h-11 rounded-lg py-0 text-center font-mono-bold text-[16px] ${
     completed ? 'bg-transparent text-muted-foreground' : 'bg-muted/50 text-foreground'
   }`;
 
   const row = (
-    <View className={`h-14 flex-row items-center gap-2 ${showDivider ? 'border-t border-border/30' : ''}`}>
+    <View className={`min-h-14 flex-row items-center gap-2 ${showDivider ? 'border-t border-border/30' : ''}`}>
       <Text
         style={{ width: SET_COLS.set }}
         className={`font-mono-bold text-sm ${completed ? 'text-muted-foreground' : 'text-foreground'}`}

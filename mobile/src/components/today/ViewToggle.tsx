@@ -15,7 +15,7 @@ const SEGMENTS: { id: WorkoutViewMode; label: string }[] = [
  */
 export function ViewToggle({ value, onChange }: { value: WorkoutViewMode; onChange: (mode: WorkoutViewMode) => void }) {
   return (
-    <View accessibilityRole="radiogroup" accessibilityLabel="Workout view" className="h-10 flex-row gap-1 rounded-xl bg-muted/60 p-1">
+    <View accessibilityRole="radiogroup" accessibilityLabel="Workout view" className="min-h-10 flex-row gap-1 rounded-xl bg-muted/60 p-1">
       {SEGMENTS.map(({ id, label }) => {
         const active = value === id;
         return (

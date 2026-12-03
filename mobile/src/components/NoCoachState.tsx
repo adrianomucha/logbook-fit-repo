@@ -15,10 +15,10 @@ export function NoCoachState({ fill = false }: { fill?: boolean }) {
   const { coachGone } = useCurrentUser();
   return (
     <EmptyState fill={fill} art={NO_COACH_COPY.art} title={NO_COACH_COPY.title} tail={NO_COACH_COPY.tail} body={noCoachBody(coachGone)}>
-      <Button variant="primary" className="h-11 w-full" onPress={() => router.push('/client/settings')}>
+      <Button variant="primary" className="min-h-11 w-full" onPress={() => router.push('/client/settings')}>
         {NO_COACH_COPY.settings}
       </Button>
-      <Button variant="ghost" className="h-11 w-full" onPress={() => void signOut()}>
+      <Button variant="ghost" className="min-h-11 w-full" onPress={() => void signOut()}>
         {NO_COACH_COPY.signOut}
       </Button>
     </EmptyState>

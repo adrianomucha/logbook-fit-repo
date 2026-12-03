@@ -66,7 +66,7 @@ export function FeedbackSheet({ visible, onClose, pageUrl }: { visible: boolean;
               <Feather name="check-circle" size={32} color="#c3f910" />
               <Text className="font-sans-medium text-foreground">Thanks, got it.</Text>
               <Text className="text-center font-sans text-sm text-muted-foreground">Every note gets read. It genuinely shapes what gets built next.</Text>
-              <Button variant="primary" className="mt-4 h-11 px-8" onPress={onClose}>Done</Button>
+              <Button variant="primary" className="mt-4 min-h-11 px-8" onPress={onClose}>Done</Button>
             </View>
           ) : (
             <View className="gap-4">
@@ -113,7 +113,7 @@ export function FeedbackSheet({ visible, onClose, pageUrl }: { visible: boolean;
                 ) : null}
               </View>
               {error ? <Text className="font-sans text-sm text-destructive-text">{error}</Text> : null}
-              <Button variant="primary" className="h-11" onPress={send} loading={isSending} disabled={!message.trim()}>Send</Button>
+              <Button variant="primary" className="min-h-11" onPress={send} loading={isSending} disabled={!message.trim()}>Send</Button>
             </View>
           )}
         </View>

@@ -31,7 +31,7 @@ export function AppHeader() {
 
   return (
     <View className="border-b border-border bg-background/95" style={{ paddingTop: insets.top }}>
-      <View className="h-12 flex-row items-center justify-between px-3">
+      <View className="min-h-12 flex-row items-center justify-between px-3">
         <Logo markSize={20} />
         <Pressable
           onPress={openMenu}

@@ -13,13 +13,13 @@ export function KeypadDoneBar() {
   if (Platform.OS !== 'ios') return null;
   return (
     <InputAccessoryView nativeID={KEYPAD_DONE_BAR_ID}>
-      <View className="h-11 flex-row items-center justify-end border-t border-border bg-background px-2">
+      <View className="min-h-11 flex-row items-center justify-end border-t border-border bg-background px-2">
         <Pressable
           onPress={() => Keyboard.dismiss()}
           accessibilityRole="button"
           accessibilityLabel="Done"
           hitSlop={8}
-          className="h-9 justify-center rounded-md px-3 active:opacity-70"
+          className="min-h-9 justify-center rounded-md px-3 active:opacity-70"
         >
           <Text className="font-sans-semibold text-[16px] text-foreground">Done</Text>
         </Pressable>

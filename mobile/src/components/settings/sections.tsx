@@ -39,7 +39,7 @@ export {
   type SettingsSectionId,
 } from '@logbook/shared/settings-sections';
 
-const inputClass = 'h-11 rounded-lg border border-border/60 bg-secondary/50 px-3.5 font-sans text-base text-foreground';
+const inputClass = 'min-h-11 rounded-lg border border-border/60 bg-secondary/50 px-3.5 font-sans text-base text-foreground';
 
 /** Uppercase tracked mono label: the product's data voice */
 function FieldLabel({ children, className = '' }: { children: ReactNode; className?: string }) {
@@ -74,7 +74,7 @@ function SaveButton({ label, onPress, disabled, busy }: { label: string; onPress
       onPress={onPress}
       disabled={off}
       accessibilityRole="button"
-      className={`h-11 flex-row items-center justify-center gap-1.5 rounded-lg bg-primary px-5 ${off ? 'opacity-50' : ''}`}
+      className={`min-h-11 flex-row items-center justify-center gap-1.5 rounded-lg bg-primary px-5 ${off ? 'opacity-50' : ''}`}
     >
       {busy ? <ActivityIndicator size="small" color="#fafafa" /> : null}
       <Text className="font-sans-semibold text-sm text-primary-foreground">{label}</Text>
@@ -312,7 +312,7 @@ function WeightUnitField() {
     <View className="gap-2 py-3.5">
       <FieldLabel>{WEIGHT_UNIT_SETTING.label}</FieldLabel>
       <View className="flex-row items-center gap-3">
-        <View accessibilityRole="radiogroup" accessibilityLabel={WEIGHT_UNIT_SETTING.label} className="h-10 w-40 flex-row gap-1 rounded-xl bg-muted/60 p-1">
+        <View accessibilityRole="radiogroup" accessibilityLabel={WEIGHT_UNIT_SETTING.label} className="min-h-10 w-40 flex-row gap-1 rounded-xl bg-muted/60 p-1">
           {WEIGHT_UNITS.map((unit) => {
             const active = weightUnit === unit;
             return (
@@ -461,7 +461,7 @@ function PasswordField() {
           <PressableScale
             onPress={() => setIsOpen(true)}
             accessibilityRole="button"
-            className="h-9 items-center justify-center rounded-md border border-border bg-background px-3"
+            className="min-h-9 items-center justify-center rounded-md border border-border bg-background px-3"
           >
             <Text className="font-sans-medium text-sm text-foreground">{copy.open}</Text>
           </PressableScale>
@@ -521,7 +521,7 @@ function PasswordField() {
           onPress={close}
           disabled={isSaving}
           accessibilityRole="button"
-          className={`h-11 items-center justify-center rounded-lg px-4 ${isSaving ? 'opacity-50' : ''}`}
+          className={`min-h-11 items-center justify-center rounded-lg px-4 ${isSaving ? 'opacity-50' : ''}`}
         >
           <Text className="font-sans-medium text-sm text-foreground">{copy.cancel}</Text>
         </PressableScale>
@@ -590,7 +590,7 @@ export function AccountSection() {
         <PressableScale
           onPress={() => setIsDeleteOpen(true)}
           accessibilityRole="button"
-          className="mt-3 h-11 flex-row items-center justify-center gap-1.5 self-start rounded-lg border border-destructive/40 bg-background px-4"
+          className="mt-3 min-h-11 flex-row items-center justify-center gap-1.5 self-start rounded-lg border border-destructive/40 bg-background px-4"
         >
           <Feather name="trash-2" size={14} color="#c52020" />
           <Text className="font-sans-semibold text-sm text-destructive-text">Delete account…</Text>

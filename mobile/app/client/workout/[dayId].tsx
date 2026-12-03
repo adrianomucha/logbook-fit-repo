@@ -298,7 +298,7 @@ export default function WorkoutScreen() {
     <KeyboardAvoidingView className="flex-1 bg-background" behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       {/* Header: the web's WorkoutHeader: back + count row, eyebrow, full title, volt progress bar */}
       <View className="border-b border-border bg-background px-4 pb-4" style={{ paddingTop: insets.top }}>
-        <View className="h-12 flex-row items-center justify-between">
+        <View className="min-h-12 flex-row items-center justify-between">
           <Pressable onPress={goBack} hitSlop={12} accessibilityRole="button" accessibilityLabel="Back" className="-ml-2 h-11 w-11 items-center justify-center active:opacity-70">
             <Feather name="arrow-left" size={20} color="#0a0a0a" />
           </Pressable>

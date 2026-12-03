@@ -113,7 +113,7 @@ export function SessionCompleteCard({
           {selected ? (
             <Button
               variant="primary"
-              className="mt-3 h-11"
+              className="mt-3 min-h-11"
               onPress={() => onSubmitFeedback(selected, notes.trim() || undefined)}
               loading={isSubmittingFeedback}
             >
