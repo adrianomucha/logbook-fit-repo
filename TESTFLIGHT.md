@@ -108,6 +108,8 @@ Testing → add a group. The first build needs a short **Beta App Review**
     npx tsx prisma/seed_reviewer.ts
   ```
   and give Apple the **client** login. Never commit the credentials.
+  Run it again right before every submission: each run resets the client
+  to week 3 of a live plan with fresh history, check-ins and chat.
 - **Notes for the reviewer** (Apple can't invite itself):
   > Logbook.fit is a coaching app. A coach builds plans on the web and
   > invites clients; this iOS app is the client's side. The account above

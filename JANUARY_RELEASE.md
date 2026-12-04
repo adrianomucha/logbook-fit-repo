@@ -43,7 +43,9 @@ slows over the December holidays. Aim to submit by mid-December.
 - [ ] **`EXPO_TOKEN` GitHub secret** so later builds are one click from
       Actions. (A, S)
 - [ ] **Reviewer account on production** via `prisma/seed_reviewer.ts`;
-      credentials go in App Store Connect only. (A, S)
+      credentials go in App Store Connect only. Run it again right before
+      you submit: each run resets the client to week 3 of a live plan with
+      two weeks of history. (A, S)
 - [ ] **External TestFlight group** with at least two real clients for a week
       before submitting. Needs Beta App Review (about a day). (A)
 - [ ] **Privacy nutrition labels**: email, name, health and fitness, user

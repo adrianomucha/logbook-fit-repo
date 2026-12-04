@@ -129,9 +129,10 @@ curl -s localhost:3000/api/me -H "Authorization: Bearer $TOKEN"
 ## App Review accounts
 
 App Store reviewers sign in against production, where the seeded demo logins
-are locked. `prisma/seed_reviewer.ts` creates a real coach + client pair with
-an assigned plan, a pending check-in, one answered check-in and an unread
-chat thread, enough to walk every client screen. Credentials come from the
+are locked. `prisma/seed_reviewer.ts` creates a real coach + client pair: the
+client is in week 3 of a 12-week plan with two weeks trained and logged (so
+"last time" and personal bests show), plus a pending check-in, one answered
+check-in and an unread chat thread, enough to walk every client screen. Credentials come from the
 environment and belong in App Store Connect's review notes only:
 
 ```bash
@@ -140,7 +141,10 @@ REVIEWER_COACH_EMAIL=... REVIEWER_CLIENT_EMAIL=... REVIEWER_PASSWORD='...' \
 ```
 
 Re-running reuses the accounts and resets their password (that is how you
-rotate it); the plan, check-ins and messages are only created when missing.
+rotate it). It also resets the client to that state, dated from today: a
+fresh copy of the plan, the history, check-ins and chat. Run it again right
+before every App Store submission, so the reviewer never opens an ended plan
+or a check-in someone already answered.
 
 ## QA accounts
 
@@ -151,8 +155,10 @@ that: their password is printed in this repo, and the lock
 accounts with a private password instead. Two ways:
 
 **With data, in one command.** `prisma/seed_reviewer.ts` is not specific to
-App Review: it creates *any* real coach + client pair with a plan, a pending
-and an answered check-in, and a chat thread. Point it at the database you
+App Review: it creates *any* real coach + client pair with a plan and two
+weeks of history, a pending and an answered check-in, and a chat thread.
+Re-running it wipes whatever the QA client logged since, which is also the
+quickest way back to a known state. Point it at the database you
 test against and pick QA emails you control (plus-addressing works, so
 password-reset emails reach you):
 

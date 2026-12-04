@@ -106,7 +106,8 @@ The first release of Logbook.fit for clients. Train from your coach's plan, log 
 
 Limit 4000. Paste into App Review Information, with the reviewer client
 login from `prisma/seed_reviewer.ts` in the sign-in fields (never in this
-file).
+file). Re-run that script right before each submission: it resets the
+reviewer client so everything below is there to try.
 
 ```reviewnotes
 Logbook.fit is a coaching app. A coach builds training plans on the web (logbook.fit) and invites clients. This iOS app is the client's side.
