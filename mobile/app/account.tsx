@@ -24,7 +24,7 @@ function Row({ icon, label, detail, onPress }: { icon: keyof typeof Feather.glyp
 }
 
 /**
- * The account menu, as a sheet — the web's AccountMenu dropdown: identity,
+ * The account menu, as a sheet: the web's AccountMenu dropdown: identity,
  * Settings, Send feedback, Sign out. Everything editable (photo, name,
  * password, alerts, deleting the account) lives in Settings, as on the web.
  */
@@ -55,7 +55,7 @@ export default function AccountScreen() {
       <View className="flex-row items-center gap-3 px-5 pb-6">
         <UserAvatar name={name || email} avatarUrl={user?.avatarUrl} size={48} textSize={16} />
         <View className="flex-1">
-          <Text className="font-sans-bold text-lg tracking-tight text-foreground" numberOfLines={1}>{name || 'Account'}</Text>
+          <Text accessibilityRole="header" className="font-sans-bold text-lg tracking-tight text-foreground" numberOfLines={1}>{name || 'Account'}</Text>
           {email ? <Text className="font-sans text-sm text-muted-foreground" numberOfLines={1}>{email}</Text> : null}
         </View>
       </View>

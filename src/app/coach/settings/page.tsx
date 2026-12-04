@@ -5,7 +5,7 @@ import { CoachSettingsPage } from '@/views/CoachSettingsPage';
 export const metadata: Metadata = { title: 'Settings' };
 
 export default function CoachSettingsRoute() {
-  // Suspense boundary for useSearchParams (?section=) — same pattern as /coach
+  // Suspense boundary for useSearchParams (?section=): same pattern as /coach
   return (
     <Suspense>
       <CoachSettingsPage />

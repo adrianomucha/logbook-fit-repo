@@ -9,7 +9,7 @@ import { Button, Eyebrow, FormError } from '@/components/ui';
 import { haptic } from '@/lib/haptics';
 
 const inputClass =
-  'h-12 rounded-lg border border-border/60 bg-secondary/50 px-3.5 font-sans text-base text-foreground';
+  'min-h-12 rounded-lg border border-border/60 bg-secondary/50 px-3.5 font-sans text-base text-foreground';
 
 export default function LoginScreen() {
   const insets = useSafeAreaInsets();
@@ -49,7 +49,7 @@ export default function LoginScreen() {
             <View className="h-1.5 w-1.5 rounded-full bg-brand" />
             <Eyebrow>Welcome back</Eyebrow>
           </View>
-          <Text className="font-sans-bold text-4xl uppercase leading-[38px] tracking-tight text-foreground">
+          <Text accessibilityRole="header" className="font-sans-bold text-4xl uppercase leading-[38px] tracking-tight text-foreground">
             Sign in
           </Text>
           <Text className="mt-3 font-sans text-sm leading-5 text-muted-foreground">Pick up where you left off.</Text>
@@ -58,7 +58,9 @@ export default function LoginScreen() {
         <View className="gap-5">
           <View className="gap-2">
             <Eyebrow>Email</Eyebrow>
+            {/* The eyebrow above isn't tied to the field in React Native: name it here */}
             <TextInput
+              accessibilityLabel="Email"
               className={inputClass}
               value={email}
               onChangeText={setEmail}
@@ -89,6 +91,7 @@ export default function LoginScreen() {
             </View>
             <TextInput
               ref={passwordRef}
+              accessibilityLabel="Password"
               className={inputClass}
               value={password}
               onChangeText={setPassword}
@@ -110,7 +113,7 @@ export default function LoginScreen() {
         </View>
 
         <Text className="mt-10 text-center font-sans text-xs leading-5 text-muted-foreground">
-          New to Logbook? Ask your coach for their invite link — that's how accounts are created.
+          New to Logbook? Ask your coach for their invite link. That's how accounts are created.
         </Text>
       </ScrollView>
     </KeyboardAvoidingView>

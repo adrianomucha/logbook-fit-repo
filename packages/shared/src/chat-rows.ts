@@ -3,6 +3,9 @@ import type { Message } from './types';
 /** Said by both chat views when "Show earlier" comes back with nothing */
 export const LOAD_EARLIER_FAILED = "Couldn't load earlier messages. Try again.";
 
+/** The composer's placeholder in both chat views. A real ellipsis, not three dots */
+export const chatPlaceholder = (peerFirstName: string) => `Message ${peerFirstName}…`;
+
 export interface ChatRow {
   message: Message;
   showDateSep: boolean;
@@ -13,7 +16,7 @@ export interface ChatRow {
 }
 
 /**
- * Bubble grouping for a chat, from messages in conversation order — oldest
+ * Bubble grouping for a chat, from messages in conversation order: oldest
  * first, which is what `apiMessagesToMessages` returns. A message opens a
  * group when the sender changes or a new day starts, and gets a date
  * separator above it when the day changes.

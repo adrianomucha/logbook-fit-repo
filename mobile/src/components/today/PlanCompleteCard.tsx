@@ -7,7 +7,7 @@ import { MeterFill, PopIn, PressableScale } from '@/components/motion';
 
 interface PlanCompleteCardProps {
   plan: WorkoutPlan;
-  /** Every completion on the client's account — filtered to this plan in the summary */
+  /** Every completion on the client's account: filtered to this plan in the summary */
   completions: WorkoutCompletion[];
   coachName?: string | null;
   onMessageCoach: () => void;
@@ -15,7 +15,7 @@ interface PlanCompleteCardProps {
 }
 
 /**
- * Shown in place of Today once the plan has run its course — the web's
+ * Shown in place of Today once the plan has run its course: the web's
  * PlanCompleteCard. No chart on purpose: the completion rate leads, one
  * meter shows it, and a sentence names the misses. The numbers and wording
  * come from @logbook/shared so both apps say the same thing.
@@ -33,13 +33,13 @@ export function PlanCompleteCard({ plan, completions, coachName, onMessageCoach,
 
   return (
     <Card>
-      {/* Header — eyebrow + plan name, volt flag as the celebration mark */}
+      {/* Header: eyebrow + plan name, volt flag as the celebration mark */}
       <View className="flex-row items-start justify-between gap-4">
         <View className="flex-1">
           <Eyebrow>
             Plan complete · {weekCount} {weekCount === 1 ? 'week' : 'weeks'}
           </Eyebrow>
-          <Text className="mt-2.5 font-sans-bold text-[26px] leading-[30px] tracking-tight text-foreground">{plan.name}</Text>
+          <Text accessibilityRole="header" className="mt-2.5 font-sans-bold text-[26px] leading-[30px] tracking-tight text-foreground">{plan.name}</Text>
         </View>
         <PopIn className="h-11 w-11 items-center justify-center rounded-full bg-brand">
           <Feather name="flag" size={20} color="#1e2702" />
@@ -48,7 +48,7 @@ export function PlanCompleteCard({ plan, completions, coachName, onMessageCoach,
 
       {planned > 0 ? (
         <>
-          {/* Headline — the one number the block comes down to */}
+          {/* Headline: the one number the block comes down to */}
           <View className="mt-6 flex-row items-baseline gap-3">
             <Text className="font-sans-bold text-[44px] leading-[48px] tracking-tight text-foreground">{pct}%</Text>
             <Text className="flex-1 font-sans text-sm text-muted-foreground">
@@ -63,7 +63,7 @@ export function PlanCompleteCard({ plan, completions, coachName, onMessageCoach,
         </>
       ) : null}
 
-      {/* Stat band — numbers carry the weight, units stay quiet */}
+      {/* Stat band: numbers carry the weight, units stay quiet */}
       {stats.length > 0 ? (
         <View className="mt-5 flex-row flex-wrap items-baseline border-t border-border/50 pt-4">
           {stats.map(([value, unit], i) => (
@@ -76,19 +76,19 @@ export function PlanCompleteCard({ plan, completions, coachName, onMessageCoach,
         </View>
       ) : null}
 
-      {/* What's next — the coach builds the next block */}
+      {/* What's next: the coach builds the next block */}
       <View className="mt-5 border-t border-border/50 pt-5">
         <Text className="mb-1.5 font-mono text-[11px] uppercase tracking-[1.8px] text-muted-foreground">What’s next</Text>
         <Text className="font-sans text-sm leading-5 text-muted-foreground">
           {coachFirst ?? 'Your coach'} will line up your next block. Tell them how this one went and what you want to chase next.
         </Text>
-        <Button onPress={onMessageCoach} className="mt-4 h-11">
+        <Button onPress={onMessageCoach} className="mt-4 min-h-11">
           {`Message ${coachFirst ?? 'coach'}`}
         </Button>
         <PressableScale
           accessibilityRole="button"
           onPress={onViewProgress}
-          className="mt-2 h-11 items-center justify-center rounded-xl border border-border"
+          className="mt-2 min-h-11 items-center justify-center rounded-xl border border-border"
         >
           <Text className="font-sans-semibold text-sm text-foreground">See your progress</Text>
         </PressableScale>

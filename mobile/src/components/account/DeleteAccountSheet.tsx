@@ -7,12 +7,13 @@ import { Button, Eyebrow } from '@/components/ui';
 import { PressableScale } from '@/components/motion';
 import { haptic } from '@/lib/haptics';
 import { DELETE_ACCOUNT_EFFECTS } from '@logbook/shared/client-copy';
+import { useAnnounce } from '@/lib/a11y';
 
 /** The typed phrase that arms the delete button. Exact, case-sensitive. */
 const CONFIRM_PHRASE = 'DELETE';
 
 /**
- * "Delete account" — the web's DeleteAccountDialog, reached from the danger
+ * "Delete account": the web's DeleteAccountDialog, reached from the danger
  * zone in Settings → Account. Two proofs of intent: typing DELETE (can't be
  * muscle memory) and the password (can't be someone else holding the
  * phone). On success the caller ends the session.
@@ -23,6 +24,7 @@ export function DeleteAccountSheet({ visible, onClose, role, onDeleted }: { visi
   const [confirmText, setConfirmText] = useState('');
   const [isDeleting, setIsDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  useAnnounce(error);
 
   useEffect(() => {
     if (!visible) return;
@@ -55,8 +57,8 @@ export function DeleteAccountSheet({ visible, onClose, role, onDeleted }: { visi
       <KeyboardAvoidingView className="flex-1 bg-background" behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View className="flex-1 px-5" style={{ paddingTop: 20, paddingBottom: insets.bottom + 16 }}>
           <View className="mb-1 flex-row items-center justify-between">
-            <Text className="font-sans-bold text-lg tracking-tight text-foreground">Delete your account</Text>
-            <Pressable onPress={onClose} hitSlop={12} disabled={isDeleting}>
+            <Text accessibilityRole="header" className="font-sans-bold text-lg tracking-tight text-foreground">Delete your account</Text>
+            <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" hitSlop={12} disabled={isDeleting}>
               <Feather name="x" size={20} color="#737373" />
             </Pressable>
           </View>
@@ -74,7 +76,7 @@ export function DeleteAccountSheet({ visible, onClose, role, onDeleted }: { visi
               Type <Text className="font-mono-semibold">{CONFIRM_PHRASE}</Text> to confirm
             </Text>
             <TextInput
-              className="h-12 rounded-lg border border-input bg-background px-3.5 font-mono text-base text-foreground"
+              className="min-h-12 rounded-lg border border-input bg-background px-3.5 font-mono text-base text-foreground"
               value={confirmText}
               onChangeText={setConfirmText}
               placeholder={CONFIRM_PHRASE}
@@ -91,7 +93,8 @@ export function DeleteAccountSheet({ visible, onClose, role, onDeleted }: { visi
           <View className="mt-4">
             <Eyebrow className="mb-2">Your password</Eyebrow>
             <TextInput
-              className="h-12 rounded-lg border border-input bg-background px-3.5 font-sans text-base text-foreground"
+              accessibilityLabel="Your password"
+              className="min-h-12 rounded-lg border border-input bg-background px-3.5 font-sans text-base text-foreground"
               value={password}
               onChangeText={setPassword}
               secureTextEntry
@@ -103,12 +106,12 @@ export function DeleteAccountSheet({ visible, onClose, role, onDeleted }: { visi
           {error ? <Text className="mt-3 font-sans text-sm text-destructive-text">{error}</Text> : null}
 
           <View className="mt-6 flex-row items-center justify-end gap-2">
-            <Button variant="ghost" className="h-11 px-4" onPress={onClose} disabled={isDeleting}>Keep my account</Button>
+            <Button variant="ghost" className="min-h-11 px-4" onPress={onClose} disabled={isDeleting}>Keep my account</Button>
             <PressableScale
               onPress={remove}
               disabled={isDeleting || !isArmed}
               accessibilityRole="button"
-              className={`h-11 flex-row items-center justify-center gap-2 rounded-xl bg-destructive px-5 ${isDeleting || !isArmed ? 'opacity-60' : ''}`}
+              className={`min-h-11 flex-row items-center justify-center gap-2 rounded-xl bg-destructive px-5 ${isDeleting || !isArmed ? 'opacity-60' : ''}`}
             >
               <Feather name="trash-2" size={16} color="#fafafa" />
               <Text className="font-sans-bold text-sm uppercase tracking-[0.7px] text-destructive-foreground">Delete account</Text>

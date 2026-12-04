@@ -13,6 +13,14 @@ export function exerciseCountLabel(count: number): string {
   return `${count} ${count === 1 ? 'exercise' : 'exercises'}`;
 }
 
+/** The short warning above the Delete account button in settings, per role */
+export const DELETE_ACCOUNT_WARNING = {
+  COACH:
+    'Deleting your account ends every client relationship and deletes your plans and exercise library. Workouts your clients already logged stay in their history. This can’t be undone.',
+  CLIENT:
+    'Deleting your account removes your name and email everywhere. Your coach keeps their history under “Deleted account”. This can’t be undone.',
+} as const;
+
 /** What deleting the account does, per role: the delete dialog on the web and the sheet in the app */
 export const DELETE_ACCOUNT_EFFECTS = {
   COACH:
@@ -66,6 +74,48 @@ export const CHECKIN_LOAD_ERROR = {
 export const CHECKIN_EXPIRED = `This check-in is no longer open. The next one will appear on your ${HOME_TAB} tab.`;
 export function checkInReplyNote(coachFirstName: string | null | undefined): string {
   return `${coachFirstName ?? 'Your coach'} will read it and get back to you. Their reply shows up on your ${HOME_TAB} tab.`;
+}
+
+/**
+ * Flagging an exercise for the coach during a workout. Once the note is
+ * written the flag folds into a one-line summary at the end of the exercise,
+ * and removing it always asks first: it deletes the note too.
+ */
+export const FLAG_COPY = {
+  add: 'Flag for coach',
+  title: 'Flagged for coach',
+  placeholder: 'Sore left shoulder on the last set',
+  noNote: 'Add a note for your coach',
+  edit: 'Edit',
+  done: 'Done',
+  messageCoach: 'Message coach',
+  remove: 'Remove flag',
+  confirmTitle: 'Remove this flag?',
+  confirmBody: 'Your note is deleted and your coach won’t see it.',
+  confirmKeep: 'Keep',
+  confirmRemove: 'Remove',
+} as const;
+
+/** The flag note field's label, read by screen readers */
+export function flagNoteLabel(exerciseName: string): string {
+  return `Note for your coach about ${exerciseName}`;
+}
+
+/** The countdown that starts when a set is ticked, from the rest the coach set */
+export const REST_TIMER_COPY = {
+  label: 'Rest',
+  paused: 'Paused',
+  skip: 'Skip',
+  /** Read out when the countdown reaches zero */
+  over: 'Rest over',
+} as const;
+
+export function skipRestLabel(setNumber: number): string {
+  return `Skip rest after set ${setNumber}`;
+}
+
+export function skipRestBeforeLabel(exerciseName: string): string {
+  return `Skip rest before ${exerciseName}`;
 }
 
 /** A flag that did not reach the server. The screen has already put it back. */

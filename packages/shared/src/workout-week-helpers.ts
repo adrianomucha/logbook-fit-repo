@@ -8,14 +8,14 @@ import {
 import { calendarDayOfInstant, dayNumberToDateKey, localDayNumber, mondayOf } from './timezone';
 
 // Info for a single workout in the week's sequential checklist.
-// Workouts are no longer mapped to calendar weekdays — they're an ordered
+// Workouts are no longer mapped to calendar weekdays: they're an ordered
 // list the client completes in sequence, whenever they train.
 export interface WeekDayInfo {
-  workoutDay: WorkoutDay;   // The workout (every entry is a workout — no rest slots)
+  workoutDay: WorkoutDay;   // The workout (every entry is a workout: no rest slots)
   orderIndex: number;       // 1-based position within the week
   status: DayStatus;        // 'COMPLETED' | 'CURRENT' | 'UPCOMING'
   completion?: WorkoutCompletion;
-  isInteractive: boolean;   // Always true — any workout can be opened
+  isInteractive: boolean;   // Always true: any workout can be opened
 }
 
 /**
@@ -183,10 +183,10 @@ export function getWeekProgress(
 /**
  * Get the workout the client should focus on: a workout they're mid-way
  * through takes priority (they can start any workout from the weekly view,
- * not just the first), then a workout they finished today — so the Today
+ * not just the first), then a workout they finished today, so the Today
  * card stays on "Done" and the feedback prompt for the rest of the day
- * instead of immediately advancing to the next workout in the sequence —
- * then the next uncompleted one, or — if the whole week is done — the last
+ * instead of immediately advancing to the next workout in the sequence,
+ * then the next uncompleted one, or, if the whole week is done, the last
  * workout (so the completed state and feedback prompt still render).
  */
 export function getActiveWorkout(weekDays: WeekDayInfo[]): WeekDayInfo | null {

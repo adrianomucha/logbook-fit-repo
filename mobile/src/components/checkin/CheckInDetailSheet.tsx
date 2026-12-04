@@ -28,7 +28,7 @@ function SectionTitle({ children }: { children: string }) {
   return <Text className="mb-3 font-mono-medium text-[10px] uppercase tracking-[1.6px] text-muted-foreground">{children}</Text>;
 }
 
-/** Full detail of one check-in — the web's CheckInDetailModal. */
+/** Full detail of one check-in: the web's CheckInDetailModal. */
 export function CheckInDetailSheet({ checkIn, visible, onClose, completedWorkouts, plan }: CheckInDetailSheetProps) {
   const insets = useSafeAreaInsets();
   if (!checkIn) return null;
@@ -66,7 +66,7 @@ export function CheckInDetailSheet({ checkIn, visible, onClose, completedWorkout
         <View className="flex-row items-start justify-between border-b border-border px-5 pb-4 pt-5">
           <View>
             <Eyebrow className="mb-0.5">Check-in</Eyebrow>
-            <Text className="font-sans-bold text-lg tracking-tight text-foreground">{date}</Text>
+            <Text accessibilityRole="header" className="font-sans-bold text-lg tracking-tight text-foreground">{date}</Text>
           </View>
           <Pressable onPress={onClose} hitSlop={12} accessibilityRole="button" accessibilityLabel="Close">
             <Feather name="x" size={20} color="#737373" />

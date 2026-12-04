@@ -6,9 +6,11 @@ import { Feather } from '@expo/vector-icons';
 import { haptic } from '@/lib/haptics';
 import { format } from 'date-fns';
 import type { WorkoutExercise } from '@logbook/shared/types/api';
-import { exerciseLabel, groupBySuperset, isSuperset } from '@logbook/shared/superset';
+import { exerciseLabel, groupBySuperset, groupContaining, isSuperset, restAfterSet } from '@logbook/shared/superset';
 import { FLAG_ERROR, RESTART_WORKOUT_COPY } from '@logbook/shared/client-copy';
 import {
+  FINISH_PARTIAL_COPY,
+  finishPartialMessage,
   formatExercisePrescription,
   getCompletedSetsCount,
   getLoggedSetsCount,
@@ -21,6 +23,7 @@ import { apiFetch } from '@/lib/api';
 import { useWorkoutExecution } from '@/hooks/useWorkoutExecution';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useWorkoutClock } from '@/hooks/useWorkoutClock';
+import { useClientWeekOverview } from '@/hooks/useClientWeek';
 import { formatWorkoutClock, WORKOUT_CLOCK_LABEL } from '@logbook/shared/workout-clock';
 import { Button, EmptyState, Eyebrow, LoadingScreen } from '@/components/ui';
 import { WORKOUT_LOAD_ERROR_COPY, WORKOUT_NOT_FOUND_COPY } from '@logbook/shared/state-copy';
@@ -33,11 +36,15 @@ import { buildFlagMessageContent } from '@logbook/shared/flag-message';
 import { workoutTitle } from '@logbook/shared/progress';
 import { parseSessionName } from '@logbook/shared/parse-session-name';
 import { AUTO_FINISHED_COPY } from '@logbook/shared/auto-finish';
+import { useAnnounce } from '@/lib/a11y';
+import { weekCompletedBy, type CompletedWeek } from '@logbook/shared/week-complete';
+import { WeekCompleteCelebration } from '@/components/workout/WeekCompleteCelebration';
 
 const FINISH_BAR_HEIGHT = 56 + 24;
+const LIST_PADDING_TOP = 16;
 
 /**
- * Workout execution — the web's ClientWorkoutExecution, one screen: sticky
+ * Workout execution: the web's ClientWorkoutExecution, one screen: sticky
  * header with progress, the exercise list (expand → set table), flags and
  * "message coach", a finish bar, and the celebration with an effort rating.
  * All the saving logic is in useWorkoutExecution; this file is the chrome.
@@ -64,6 +71,7 @@ export default function WorkoutScreen() {
     updateFlagNote,
     finishWorkout,
   } = useWorkoutExecution(dayId ?? null);
+  useAnnounce(saveError);
   const clockSec = useWorkoutClock({
     startedAt: completion?.startedAt,
     durationSec: completion?.durationSec,
@@ -75,10 +83,26 @@ export default function WorkoutScreen() {
   const [isRestarting, setIsRestarting] = useState(false);
   const [messageExercise, setMessageExercise] = useState<WorkoutExercise | null>(null);
   const [celebration, setCelebration] = useState<{ exercisesDone: number; exercisesTotal: number; durationMin: number } | null>(null);
+  // Set when the workout just finished was the week's last one open
+  const [completedWeek, setCompletedWeek] = useState<CompletedWeek | null>(null);
+  const { weekOverview } = useClientWeekOverview();
   const [isSavingRating, setIsSavingRating] = useState(false);
 
   const scrollRef = useRef<ScrollView>(null);
-  const cardY = useRef<Map<string, number>>(new Map());
+  const listRef = useRef<View>(null);
+  // Keyed by each group's first exercise: a superset scrolls in label first
+  const groupRefs = useRef<Map<string, View>>(new Map());
+
+  // Measured when needed, against the list itself: an onLayout y is relative
+  // to the card's own wrapper, which put every card at the top of the list.
+  const scrollToGroup = useCallback((firstExerciseId: string) => {
+    const group = groupRefs.current.get(firstExerciseId);
+    const list = listRef.current;
+    if (!group || !list) return;
+    group.measureLayout(list, (_x, y) =>
+      scrollRef.current?.scrollTo({ y: Math.max(0, LIST_PADDING_TOP + y - 12), animated: true })
+    );
+  }, []);
 
   // Auto-expand the first incomplete exercise once. Viewing does not start
   // the workout; the first interaction does.
@@ -92,6 +116,8 @@ export default function WorkoutScreen() {
   // Auto-advance: when the exercise being looked at just got completed, open
   // the next incomplete one and bring it into view.
   const completeIds = useRef<Set<string> | null>(null);
+  // The finished exercise's rest, counted down at the top of the next one
+  const [restBefore, setRestBefore] = useState<{ workoutExerciseId: string; seconds: number } | null>(null);
   useEffect(() => {
     if (isReadOnly || exercises.length === 0) return;
     const now = new Set(exercises.filter(isExerciseComplete).map((e) => e.workoutExerciseId));
@@ -101,17 +127,36 @@ export default function WorkoutScreen() {
     }
     const prev = completeIds.current;
     completeIds.current = now;
-    if (expandedId && now.has(expandedId) && !prev.has(expandedId)) {
+    // A superset advances once all of it is done, since its sets alternate
+    const openGroup = groupContaining(exercises, expandedId);
+    if (
+      openGroup.length > 0 &&
+      openGroup.every((e) => now.has(e.workoutExerciseId)) &&
+      !openGroup.every((e) => prev.has(e.workoutExerciseId))
+    ) {
       const next = exercises.find((e) => !isExerciseComplete(e));
       if (next) {
         setExpandedId(next.workoutExerciseId);
-        const y = cardY.current.get(next.workoutExerciseId);
-        if (y != null) setTimeout(() => scrollRef.current?.scrollTo({ y: Math.max(0, y - 12), animated: true }), 50);
+        // A superset opens as one station: bring all of it into view, label included
+        const target = groupContaining(exercises, next.workoutExerciseId)[0] ?? next;
+        const rest = restAfterSet(openGroup, openGroup.length - 1);
+        setRestBefore(rest ? { workoutExerciseId: target.workoutExerciseId, seconds: rest } : null);
+        setTimeout(() => scrollToGroup(target.workoutExerciseId), 50);
       } else {
         setExpandedId(null);
+        setRestBefore(null);
       }
     }
-  }, [exercises, expandedId, isReadOnly]);
+  }, [exercises, expandedId, isReadOnly, scrollToGroup]);
+
+  const groupRef = (firstExerciseId: string) => (node: View | null) => {
+    if (node) groupRefs.current.set(firstExerciseId, node);
+    else groupRefs.current.delete(firstExerciseId);
+  };
+
+  // A superset opens and closes as one station: its sets alternate, so every
+  // member stays open while any of them is
+  const openIds = new Set(groupContaining(exercises, expandedId).map((e) => e.workoutExerciseId));
 
   const goBack = useCallback(() => {
     if (router.canGoBack()) router.back();
@@ -132,6 +177,8 @@ export default function WorkoutScreen() {
     try {
       const result = await finishWorkout();
       haptic.success();
+      // The last workout of the week gets the week-complete screen
+      setCompletedWeek(weekCompletedBy(weekOverview, dayId));
       // The server's duration is what the Today card and the coach see; show
       // the same number here rather than the phone's own estimate.
       const durationSec = result?.durationSec;
@@ -142,7 +189,7 @@ export default function WorkoutScreen() {
       haptic.error();
       Alert.alert('Not finished yet', err instanceof Error && err.message ? err.message : 'Failed to finish the workout. Try again.');
     }
-  }, [completion, stats, finishWorkout]);
+  }, [completion, stats, finishWorkout, weekOverview, dayId]);
 
   const onFinishPress = () => {
     // Nothing logged isn't a workout; say how to finish instead
@@ -154,14 +201,10 @@ export default function WorkoutScreen() {
       void completeWorkout();
       return;
     }
-    Alert.alert(
-      'Finish this workout?',
-      `You've completed ${stats.exercisesDone} of ${stats.exercisesTotal} exercises. The rest will be logged as skipped.`,
-      [
-        { text: 'Keep going', style: 'cancel' },
-        { text: 'Finish workout', onPress: () => void completeWorkout() },
-      ]
-    );
+    Alert.alert(FINISH_PARTIAL_COPY.title, finishPartialMessage(stats.exercisesDone, stats.exercisesTotal), [
+      { text: FINISH_PARTIAL_COPY.cancel, style: 'cancel' },
+      { text: FINISH_PARTIAL_COPY.confirm, onPress: () => void completeWorkout() },
+    ]);
   };
 
   const onRestartPress = () => {
@@ -231,7 +274,7 @@ export default function WorkoutScreen() {
           body: JSON.stringify({ effortRating: rating }),
         });
       } catch {
-        // Non-critical — the rating can be given from Today later
+        // Non-critical: the rating can be given from Today later
       }
     }
     router.replace('/client');
@@ -250,6 +293,19 @@ export default function WorkoutScreen() {
     );
   }
 
+  if (celebration && completedWeek) {
+    return (
+      <WeekCompleteCelebration
+        week={completedWeek}
+        workoutTitle={workoutTitle(day.name ?? 'Workout')}
+        durationMin={celebration.durationMin}
+        onRate={(rating) => void rateEffort(rating)}
+        onSkip={() => router.replace('/client')}
+        isSavingRating={isSavingRating}
+      />
+    );
+  }
+
   if (celebration) {
     return (
       <View className="flex-1 items-center justify-center bg-background px-6" style={{ paddingTop: insets.top, paddingBottom: insets.bottom + 24 }}>
@@ -258,7 +314,7 @@ export default function WorkoutScreen() {
             <Feather name="check" size={40} color="#1e2702" />
           </PopIn>
           <Eyebrow className="mb-1.5">Workout complete</Eyebrow>
-          <Text className="text-center font-sans-bold text-2xl tracking-tight text-foreground">{workoutTitle(day.name ?? 'Workout')}</Text>
+          <Text accessibilityRole="header" className="text-center font-sans-bold text-2xl tracking-tight text-foreground">{workoutTitle(day.name ?? 'Workout')}</Text>
         </View>
         <FadeInUp delay={80} className="mb-10 w-full max-w-xs flex-row gap-3">
           <View className="flex-1 items-center rounded-xl bg-muted/60 px-3 py-6">
@@ -278,7 +334,7 @@ export default function WorkoutScreen() {
             <EffortPicker onPick={(rating) => void rateEffort(rating)} disabled={isSavingRating} />
           </View>
         </FadeInUp>
-        <Pressable onPress={() => router.replace('/client')} disabled={isSavingRating} className="mt-8 min-h-[44px] justify-center px-4">
+        <Pressable onPress={() => router.replace('/client')} disabled={isSavingRating} accessibilityRole="button" className="mt-8 min-h-[44px] justify-center px-4">
           <Eyebrow>Skip for now</Eyebrow>
         </Pressable>
       </View>
@@ -296,9 +352,9 @@ export default function WorkoutScreen() {
 
   return (
     <KeyboardAvoidingView className="flex-1 bg-background" behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      {/* Header — the web's WorkoutHeader: back + count row, eyebrow, full title, volt progress bar */}
+      {/* Header: the web's WorkoutHeader: back + count row, eyebrow, full title, volt progress bar */}
       <View className="border-b border-border bg-background px-4 pb-4" style={{ paddingTop: insets.top }}>
-        <View className="h-12 flex-row items-center justify-between">
+        <View className="min-h-12 flex-row items-center justify-between">
           <Pressable onPress={goBack} hitSlop={12} accessibilityRole="button" accessibilityLabel="Back" className="-ml-2 h-11 w-11 items-center justify-center active:opacity-70">
             <Feather name="arrow-left" size={20} color="#0a0a0a" />
           </Pressable>
@@ -329,7 +385,7 @@ export default function WorkoutScreen() {
           </View>
         </View>
         {eyebrow ? <Eyebrow>{eyebrow}</Eyebrow> : null}
-        <Text className="mt-1 font-sans-bold text-2xl leading-7 tracking-tight text-foreground">
+        <Text accessibilityRole="header" className="mt-1 font-sans-bold text-2xl leading-7 tracking-tight text-foreground">
           {stripDayPrefix(day.name ?? 'Workout')}
         </Text>
         <View
@@ -351,57 +407,66 @@ export default function WorkoutScreen() {
       <ScrollView
         ref={scrollRef}
         className="flex-1"
-        contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 16, paddingBottom: (isReadOnly ? 32 : FINISH_BAR_HEIGHT) + insets.bottom }}
+        contentContainerStyle={{ paddingHorizontal: 16, paddingTop: LIST_PADDING_TOP, paddingBottom: (isReadOnly ? 32 : FINISH_BAR_HEIGHT) + insets.bottom }}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
       >
-        {isReadOnly && completion?.autoFinishedAt ? (
-          <View className="mb-4 rounded-xl bg-muted px-3.5 py-3">
-            <Text className="font-sans text-sm leading-5 text-muted-foreground">
-              <Text className="font-sans-semibold text-foreground">{AUTO_FINISHED_COPY.label}.</Text> {AUTO_FINISHED_COPY.client}
+        <View ref={listRef}>
+          {isReadOnly && completion?.autoFinishedAt ? (
+            <View className="mb-4 rounded-xl bg-muted px-3.5 py-3">
+              <Text className="font-sans text-sm leading-5 text-muted-foreground">
+                <Text className="font-sans-semibold text-foreground">{AUTO_FINISHED_COPY.label}.</Text> {AUTO_FINISHED_COPY.client}
+              </Text>
+            </View>
+          ) : null}
+          <View className="mb-1 flex-row items-baseline justify-between px-1">
+            <Eyebrow>Exercises</Eyebrow>
+            <Text className="font-mono text-[11px] text-muted-foreground">
+              {stats.exercisesDone}/{exercises.length}
             </Text>
           </View>
-        ) : null}
-        <View className="mb-1 flex-row items-baseline justify-between px-1">
-          <Eyebrow>Exercises</Eyebrow>
-          <Text className="font-mono text-[11px] text-muted-foreground">
-            {stats.exercisesDone}/{exercises.length}
-          </Text>
-        </View>
-        {groupBySuperset(exercises).map((group, groupIndex) => {
-          const card = (exercise: WorkoutExercise, memberIndex: number) => (
-            <View key={exercise.workoutExerciseId} onLayout={(e) => cardY.current.set(exercise.workoutExerciseId, e.nativeEvent.layout.y)}>
-              <ExerciseCard
-                exercise={exercise}
-                exerciseLabel={exerciseLabel(groupIndex + 1, memberIndex, group.length)}
-                isExpanded={expandedId === exercise.workoutExerciseId}
-                onToggleExpand={() => setExpandedId((prev) => (prev === exercise.workoutExerciseId ? null : exercise.workoutExerciseId))}
-                onToggleSet={toggleSet}
-                onUpdateSet={updateSet}
-                onToggleFlag={() => void onToggleFlag(exercise.workoutExerciseId)}
-                onUpdateFlagNote={(note) => updateFlagNote(exercise.workoutExerciseId, note)}
-                onMessageCoach={() => setMessageExercise(exercise)}
-                isReadOnly={isReadOnly}
-              />
-            </View>
-          );
-          if (!isSuperset(group)) {
-            return (
-              <View key={group[0].workoutExerciseId} className="border-b border-border/50 py-1.5">
-                {card(group[0], 0)}
+          {groupBySuperset(exercises).map((group, groupIndex) => {
+            const card = (exercise: WorkoutExercise, memberIndex: number) => (
+              <View key={exercise.workoutExerciseId}>
+                <ExerciseCard
+                  exercise={exercise}
+                  exerciseLabel={exerciseLabel(groupIndex + 1, memberIndex, group.length)}
+                  isExpanded={openIds.has(exercise.workoutExerciseId)}
+                  onToggleExpand={() => {
+                    setExpandedId(openIds.has(exercise.workoutExerciseId) ? null : exercise.workoutExerciseId);
+                    // Choosing an exercise by hand ends the rest the last one handed over
+                    setRestBefore(null);
+                  }}
+                  onToggleSet={toggleSet}
+                  onUpdateSet={updateSet}
+                  onToggleFlag={() => void onToggleFlag(exercise.workoutExerciseId)}
+                  onUpdateFlagNote={(note) => updateFlagNote(exercise.workoutExerciseId, note)}
+                  onMessageCoach={() => setMessageExercise(exercise)}
+                  restSeconds={restAfterSet(group, memberIndex)}
+                  restBefore={restBefore?.workoutExerciseId === exercise.workoutExerciseId ? restBefore.seconds : null}
+                  onSkipRestBefore={() => setRestBefore(null)}
+                  isReadOnly={isReadOnly}
+                />
               </View>
             );
-          }
-          return (
-            <View key={group[0].workoutExerciseId} className="border-b border-border/50 py-3.5">
-              <View className="mb-1 flex-row items-center gap-1.5">
-                <Feather name="link" size={12} color="#737373" />
-                <Eyebrow>Superset · Alternate sets</Eyebrow>
+            if (!isSuperset(group)) {
+              return (
+                <View key={group[0].workoutExerciseId} ref={groupRef(group[0].workoutExerciseId)} className="border-b border-border/50 py-1.5">
+                  {card(group[0], 0)}
+                </View>
+              );
+            }
+            return (
+              <View key={group[0].workoutExerciseId} ref={groupRef(group[0].workoutExerciseId)} className="border-b border-border/50 py-3.5">
+                <View className="mb-1 flex-row items-center gap-1.5">
+                  <Feather name="link" size={12} color="#737373" />
+                  <Eyebrow>Superset · Alternate sets</Eyebrow>
+                </View>
+                <View className="border-l-2 border-brand/60 pl-3">{group.map((exercise, i) => card(exercise, i))}</View>
               </View>
-              <View className="border-l-2 border-brand/60 pl-3">{group.map((exercise, i) => card(exercise, i))}</View>
-            </View>
-          );
-        })}
+            );
+          })}
+        </View>
       </ScrollView>
 
       {!isReadOnly ? (

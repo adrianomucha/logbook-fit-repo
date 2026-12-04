@@ -46,7 +46,7 @@ export async function POST(req: Request) {
     });
 
     // A fingerprint mismatch means the password already changed since the
-    // link was minted — the token is spent. Same error as a bad token: the
+    // link was minted: the token is spent. Same error as a bad token: the
     // distinction helps no legitimate user and would aid probing.
     if (
       !user ||

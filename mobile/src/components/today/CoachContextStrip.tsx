@@ -80,8 +80,22 @@ export function CoachContextStrip({
     </>
   );
   const cardClass = 'rounded-2xl border border-border/70 bg-card p-5';
+  // A tappable card is one element to VoiceOver: it speaks what the card
+  // shows (the name used to be only "Open check-in reply", so the note went
+  // unread), says where it leads as the hint, and offers Dismiss as a custom
+  // action, since the nested close button can't be reached inside it.
   return onPress ? (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={openLabel} className={`${cardClass} active:opacity-70`}>
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={[`${label}, ${coachFirst}`, meta, note].filter(Boolean).join('. ')}
+      accessibilityHint={openLabel}
+      accessibilityActions={onDismiss ? [{ name: 'dismiss', label: dismissLabel }] : undefined}
+      onAccessibilityAction={(e) => {
+        if (e.nativeEvent.actionName === 'dismiss') onDismiss?.();
+      }}
+      className={`${cardClass} active:opacity-70`}
+    >
       {body}
     </Pressable>
   ) : (

@@ -16,13 +16,13 @@ const RULES = [
 ] as const;
 
 /**
- * Live checklist under the password field — the web's PasswordRules: each
+ * Live checklist under the password field: the web's PasswordRules: each
  * rule ticks green as the person satisfies it, so nobody meets the
  * requirements for the first time via a rejected submit. Renders the same
  * rules passwordSchema enforces.
  */
 export function PasswordRules({ password }: { password: string }) {
-  // Edge cases stay hidden until they actually happen — the happy path is
+  // Edge cases stay hidden until they actually happen: the happy path is
   // three checkmarks, not a wall of warnings.
   const tooCommon = password.length >= PASSWORD_MIN_LENGTH && isCommonPassword(password);
   const tooLong = passwordByteLength(password) > PASSWORD_MAX_BYTES;

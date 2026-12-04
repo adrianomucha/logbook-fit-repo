@@ -16,9 +16,10 @@ import {
 } from '@/components/settings/sections';
 import { HOME_TAB } from '@logbook/shared/client-copy';
 import { haptic } from '@/lib/haptics';
+import { useAnnounce } from '@/lib/a11y';
 
 /**
- * The client's settings — the web's /client/settings: one column under the
+ * The client's settings: the web's /client/settings: one column under the
  * app header, volt-underlined section tabs, the pane in a card. Deep-links
  * as /client/settings?section=… so the photo nudge can land on Profile.
  */
@@ -26,6 +27,7 @@ export default function SettingsScreen() {
   const router = useRouter();
   const { section: requested } = useLocalSearchParams<{ section?: string }>();
   const { user, error, isLoading, refresh } = useCurrentUser();
+  useAnnounce(error && !user ? `${SETTINGS_LOAD_ERROR_COPY.title} ${SETTINGS_LOAD_ERROR_COPY.tail}` : null);
   // Old ?section=password / =notifications links land on the tab that now holds them
   const [section, setSection] = useState<SettingsSectionId>(resolveSettingsSection(requested));
 
@@ -54,10 +56,10 @@ export default function SettingsScreen() {
                 <Feather name="chevron-left" size={14} color="#737373" />
                 <Text className="font-mono-medium text-[11px] uppercase tracking-[1.3px] text-muted-foreground">{HOME_TAB}</Text>
               </Pressable>
-              <Text className="font-sans-bold text-2xl tracking-tight text-foreground">Settings</Text>
+              <Text accessibilityRole="header" className="font-sans-bold text-2xl tracking-tight text-foreground">Settings</Text>
             </View>
 
-            {/* Section tabs — brand underline, matching the nav's own tabs.
+            {/* Section tabs: brand underline, matching the nav's own tabs.
                 Fixed segments, never a scroller: three tabs share the row. */}
             <View className="flex-row border-b border-border" accessibilityRole="tablist">
               {SETTINGS_SECTIONS.map(({ id, label }) => {
@@ -88,7 +90,7 @@ export default function SettingsScreen() {
               <View className="items-center py-12" accessibilityRole="alert">
                 <Text className="font-sans-semibold text-sm text-foreground">{SETTINGS_LOAD_ERROR_COPY.title}</Text>
                 <Text className="mb-4 mt-1 text-center font-sans text-sm text-muted-foreground">{SETTINGS_LOAD_ERROR_COPY.tail}</Text>
-                <Button variant="ghost" className="h-11 px-6" onPress={() => void refresh()}>
+                <Button variant="ghost" className="min-h-11 px-6" onPress={() => void refresh()}>
                   {SETTINGS_LOAD_ERROR_COPY.retry}
                 </Button>
               </View>

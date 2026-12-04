@@ -57,13 +57,16 @@ export function PageHeader({ title, eyebrow, subtitle, action, breadcrumb, avata
   );
 
   // With an avatar the crumb spans the page on its own row, and the actions
-  // sit level with the face and name they act on
+  // sit level with the face and name they act on. On a phone, a primary
+  // button beside the face left the name one word per line and the subtitle
+  // in a sliver: the identity keeps at least 14rem, so the actions drop to
+  // their own row when the two don't fit, and a lone overflow menu stays put.
   if (avatar) {
     return (
       <div>
         {crumb}
-        <div className="flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+          <div className="flex flex-[1_1_14rem] items-center gap-3 sm:gap-4 min-w-0">
             {avatar}
             {heading}
           </div>

@@ -16,7 +16,7 @@ import { formatWeight, toDisplayWeight, weightUnitLabel, type WeightUnit } from 
  */
 
 export interface LoggedSet {
-  /** Library exercise id — the same lift across plans and weeks */
+  /** Library exercise id: the same lift across plans and weeks */
   exerciseId: string;
   exerciseName: string;
   trackingType: "REPS" | "TIME";
@@ -113,7 +113,7 @@ function formatSeconds(seconds: number): string {
   return s ? `${m}:${String(s).padStart(2, "0")}` : `${m} min`;
 }
 
-/** "95 lb × 5" · "15 reps" · "1:30" — weight in the viewer's unit */
+/** "95 lb × 5" · "15 reps" · "1:30": weight in the viewer's unit */
 export function formatBestValue(
   best: Pick<PersonalBest, "kind" | "weight" | "reps">,
   unit: WeightUnit,

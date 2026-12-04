@@ -72,7 +72,7 @@ export default function ProgressScreen() {
     >
       <View className="py-4">
         <Eyebrow className="mb-1">Your training</Eyebrow>
-        <Text className="font-sans-bold text-2xl tracking-tight text-foreground">Progress</Text>
+        <Text accessibilityRole="header" className="font-sans-bold text-2xl tracking-tight text-foreground">Progress</Text>
       </View>
 
       {!planDetail && !completions.some((c) => c.status === 'COMPLETED') ? (
@@ -80,7 +80,7 @@ export default function ProgressScreen() {
         // unassigned still sees their history. The web does the same.
         <EmptyState fill art={PROGRESS_BEFORE_PLAN_COPY.art} title={PROGRESS_BEFORE_PLAN_COPY.title} tail={PROGRESS_BEFORE_PLAN_COPY.tail}>
           {coach ? (
-            <Button variant="primary" className="h-11 w-full" onPress={() => router.push('/client/chat')}>
+            <Button variant="primary" className="min-h-11 w-full" onPress={() => router.push('/client/chat')}>
               {PROGRESS_BEFORE_PLAN_COPY.message(coach.user.name)}
             </Button>
           ) : null}
@@ -90,7 +90,7 @@ export default function ProgressScreen() {
         // nothing, so the tab is one centered state that points at the
         // workout. The web does the same.
         <EmptyState fill art={LOG_EMPTY_COPY.art} title={LOG_EMPTY_COPY.title} tail={LOG_EMPTY_COPY.tail}>
-          <Button variant="primary" className="h-11 w-full" onPress={() => router.push('/client')}>
+          <Button variant="primary" className="min-h-11 w-full" onPress={() => router.push('/client')}>
             {LOG_EMPTY_COPY.cta}
           </Button>
         </EmptyState>

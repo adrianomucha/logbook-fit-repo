@@ -20,7 +20,7 @@ interface SessionCompleteCardProps {
 }
 
 /**
- * Hero card for a finished session — the web's SessionCompleteCard. Same
+ * Hero card for a finished session: the web's SessionCompleteCard. Same
  * anatomy as the scheduled hero (eyebrow, big title, stat band), plus the
  * one thing left to do after training: tell the coach how it felt.
  */
@@ -53,7 +53,7 @@ export function SessionCompleteCard({
       <View className="flex-row items-start justify-between gap-4">
         <View className="flex-1">
           <Eyebrow>{sessionCompleteEyebrow(day, completion.autoFinished)}</Eyebrow>
-          <Text className="mt-2.5 font-sans-bold text-[26px] leading-[30px] tracking-tight text-foreground">{title}</Text>
+          <Text accessibilityRole="header" className="mt-2.5 font-sans-bold text-[26px] leading-[30px] tracking-tight text-foreground">{title}</Text>
           {subtitle ? <Text className="mt-1.5 font-sans text-[15px] text-muted-foreground">{subtitle}</Text> : null}
         </View>
         <PopIn className="h-11 w-11 items-center justify-center rounded-full bg-brand">
@@ -92,7 +92,7 @@ export function SessionCompleteCard({
           <EffortPicker value={selected} onPick={setSelected} />
 
           {selected && !showNotes ? (
-            <Pressable onPress={() => setShowNotes(true)} className="mt-1 min-h-[44px] justify-center self-start">
+            <Pressable onPress={() => setShowNotes(true)} accessibilityRole="button" className="mt-1 min-h-[44px] justify-center self-start">
               <Eyebrow>Add a note (optional)</Eyebrow>
             </Pressable>
           ) : null}
@@ -113,7 +113,7 @@ export function SessionCompleteCard({
           {selected ? (
             <Button
               variant="primary"
-              className="mt-3 h-11"
+              className="mt-3 min-h-11"
               onPress={() => onSubmitFeedback(selected, notes.trim() || undefined)}
               loading={isSubmittingFeedback}
             >

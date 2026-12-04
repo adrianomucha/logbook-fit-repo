@@ -10,7 +10,7 @@ import {
  *
  * Ranking (0 = most urgent):
  * NEEDS_PLAN > PLAN_ENDED > AT_RISK > AWAITING_RESPONSE > CHECKIN_DUE > ON_TRACK
- * A client who already responded to a check-in outranks one who hasn't —
+ * A client who already responded to a check-in outranks one who hasn't:
  * they're actively waiting on the coach.
  */
 
@@ -65,13 +65,13 @@ export function getClientUrgency(input: ClientUrgencyInput): ClientUrgencyResult
       : 'ACTIVE';
 
   if (!input.hasPlan) {
-    // Fresh signup waiting on their first plan — the coach's next move,
+    // Fresh signup waiting on their first plan: the coach's next move,
     // and the window where new clients churn if nothing happens
     return { urgency: 'NEEDS_PLAN', urgencyOrder: 0, planStatus };
   }
 
   if (planStatus === 'ENDED') {
-    // Plan finished with nothing lined up — the highest-churn moment
+    // Plan finished with nothing lined up: the highest-churn moment
     // after signup; the remedy is assigning the next block
     return { urgency: 'PLAN_ENDED', urgencyOrder: 1, planStatus };
   }

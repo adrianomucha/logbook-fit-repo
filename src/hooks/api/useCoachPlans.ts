@@ -21,7 +21,10 @@ export function useCoachPlans() {
 
   const deletePlan = async (planId: string) => {
     await apiFetch(`/api/plans/${planId}`, { method: 'DELETE' });
-    mutate();
+    // Wait for the list, so the confirmation closes onto a page without the
+    // deleted row: closing first handed focus back to that row's menu
+    // button a moment before it disappeared
+    await mutate();
   };
 
   return {

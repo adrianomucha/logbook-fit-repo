@@ -227,6 +227,10 @@ export function useWorkoutExecution(dayId: string | null) {
     [isReadOnly, data, patchExercise, enqueueSetWrite]
   );
 
+  // Note saves waiting out their debounce, and the text each will save
+  const noteDebounceRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
+  const pendingNotesRef = useRef<Map<string, string>>(new Map());
+
   const flagExercise = useCallback(
     async (workoutExerciseId: string, note?: string): Promise<boolean> => {
       if (isReadOnly) return false;
@@ -257,6 +261,11 @@ export function useWorkoutExecution(dayId: string | null) {
   const unflagExercise = useCallback(
     async (workoutExerciseId: string): Promise<boolean> => {
       if (isReadOnly) return false;
+      // A note still waiting to be saved would put the flag straight back
+      const pendingNoteTimer = noteDebounceRef.current.get(workoutExerciseId);
+      if (pendingNoteTimer) clearTimeout(pendingNoteTimer);
+      noteDebounceRef.current.delete(workoutExerciseId);
+      pendingNotesRef.current.delete(workoutExerciseId);
       void patchExercise(workoutExerciseId, (ex) => ({ ...ex, flag: null }));
       if (!completionId) return true;
       try {
@@ -283,8 +292,6 @@ export function useWorkoutExecution(dayId: string | null) {
   );
 
   // Flag notes save after typing pauses; leaving mid-debounce still saves.
-  const noteDebounceRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
-  const pendingNotesRef = useRef<Map<string, string>>(new Map());
   const flagExerciseRef = useRef(flagExercise);
   useEffect(() => {
     flagExerciseRef.current = flagExercise;

@@ -45,7 +45,7 @@ export function WeekOverview({
         tail={WEEK_NOT_BUILT_COPY.tail(coachName)}
       >
         {onMessageCoach ? (
-          <Button variant="primary" className="h-11 w-full" onPress={onMessageCoach}>
+          <Button variant="primary" className="min-h-11 w-full" onPress={onMessageCoach}>
             {WEEK_NOT_BUILT_COPY.message(coachName)}
           </Button>
         ) : null}
@@ -61,7 +61,7 @@ export function WeekOverview({
             Week {step.viewed} of {durationWeeks}
             {step.isEarlier ? ` · ${WEEK_STEP_COPY.earlier}` : ''}
           </Eyebrow>
-          <Text className="font-sans-bold text-2xl tracking-tight text-foreground" numberOfLines={2}>
+          <Text accessibilityRole="header" className="font-sans-bold text-2xl tracking-tight text-foreground" numberOfLines={2}>
             {planName}
           </Text>
         </View>

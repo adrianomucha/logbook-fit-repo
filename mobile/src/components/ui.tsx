@@ -4,8 +4,9 @@ import type { StateArtId } from '@logbook/shared/state-art';
 import { Feather } from '@expo/vector-icons';
 import { FadeInUp, PressableScale } from './motion';
 import { StateArt } from './StateArt';
+import { useAnnounce } from '@/lib/a11y';
 
-/** Mono, uppercase, tracked — the brand's eyebrow/label voice. */
+/** Mono, uppercase, tracked: the brand's eyebrow/label voice. */
 export function Eyebrow({ children, className = '' }: { children: ReactNode; className?: string }) {
   return (
     <Text className={`font-mono text-[10px] uppercase tracking-[1.6px] text-muted-foreground ${className}`}>
@@ -38,11 +39,15 @@ export function Button({ children, variant = 'primary', loading, disabled, class
         ? 'text-primary-foreground'
         : 'text-muted-foreground';
   const isDisabled = disabled || loading;
+  // A minimum, not a fixed height: with Dynamic Type turned up the label
+  // grows, and a fixed box would clip it. py-3 keeps it off the edges then.
+  // A caller's own min-h (min-h-11 on compact buttons) replaces the default.
+  const height = /(^|\s)min-h-/.test(className) ? '' : 'min-h-14';
   return (
     <PressableScale
       accessibilityRole="button"
       disabled={isDisabled}
-      className={`h-14 flex-row items-center justify-center rounded-xl ${shell} ${isDisabled ? 'opacity-60' : ''} ${className}`}
+      className={`${height} flex-row items-center justify-center rounded-xl py-3 ${shell} ${isDisabled ? 'opacity-60' : ''} ${className}`}
       {...rest}
     >
       {loading ? (
@@ -116,6 +121,7 @@ export function EmptyState({
  * icon, fading up into place, not a bare red line.
  */
 export function FormError({ children }: { children: ReactNode }) {
+  useAnnounce(typeof children === 'string' ? children : null);
   return (
     <FadeInUp>
       <View accessibilityRole="alert" className="flex-row items-start gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-3.5">

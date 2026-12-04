@@ -4,9 +4,10 @@ import { Feather } from '@expo/vector-icons';
 import { format } from 'date-fns';
 import type { Message } from '@logbook/shared/types';
 import { stripFlagContext } from '@logbook/shared/flag-message';
-import { chatRowsNewestFirst, LOAD_EARLIER_FAILED, type ChatRow } from '@logbook/shared/chat-rows';
+import { chatPlaceholder, chatRowsNewestFirst, LOAD_EARLIER_FAILED, type ChatRow } from '@logbook/shared/chat-rows';
 import { UserAvatar } from '@/components/UserAvatar';
 import { haptic } from '@/lib/haptics';
+import { useAnnounce } from '@/lib/a11y';
 
 /** Server-side cap on message content (sendMessageSchema) */
 const MAX_MESSAGE_LENGTH = 5000;
@@ -42,7 +43,7 @@ function bubbleRadius(isCurrentUser: boolean, first: boolean, last: boolean) {
 }
 
 /**
- * The client's chat with their coach — the web's ChatView in its 'brand'
+ * The client's chat with their coach: the web's ChatView in its 'brand'
  * voice: ink outgoing bubbles, the coach's avatar beside incoming groups,
  * date separators, a Seen receipt, the "N new" pill, and the volt send.
  * The list is inverted (newest at the bottom, pinned) so the keyboard and
@@ -62,6 +63,7 @@ export function ChatView({
   const [draft, setDraft] = useState('');
   const [unseenCount, setUnseenCount] = useState(0);
   const [sendError, setSendError] = useState<string | null>(null);
+  useAnnounce(sendError);
   const listRef = useRef<FlatList<Row>>(null);
   const inputRef = useRef<TextInput>(null);
   const nearBottomRef = useRef(true);
@@ -198,7 +200,7 @@ export function ChatView({
             <View className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-background bg-brand" />
           </View>
           <Text className="mb-2 font-mono text-[10px] uppercase tracking-[1.6px] text-muted-foreground">Direct line</Text>
-          <Text className="font-sans-bold text-lg tracking-tight text-foreground">Talk to {peerFirst}</Text>
+          <Text accessibilityRole="header" className="font-sans-bold text-lg tracking-tight text-foreground">Talk to {peerFirst}</Text>
           <Text className="mt-2 max-w-[280px] text-center font-sans text-sm leading-5 text-muted-foreground">
             Questions, wins, sore spots: it all helps {peerFirst} coach you better.
           </Text>
@@ -207,6 +209,7 @@ export function ChatView({
               {conversationStarters.map((starter) => (
                 <Pressable
                   key={starter}
+                  accessibilityRole="button"
                   onPress={() => {
                     setDraft(starter);
                     inputRef.current?.focus();
@@ -236,6 +239,7 @@ export function ChatView({
             hasEarlier && onLoadEarlier ? (
               <View className="items-center pb-2 pt-2">
                 <Pressable
+                  accessibilityRole="button"
                   onPress={() => {
                     suppressRef.current = true;
                     onLoadEarlier().catch(() => {
@@ -256,7 +260,7 @@ export function ChatView({
 
       {unseenCount > 0 ? (
         <View className="absolute inset-x-0 bottom-[68px] items-center">
-          <Pressable onPress={scrollToBottom} className="min-h-[44px] flex-row items-center gap-1.5 rounded-full bg-brand px-3.5 py-1.5 active:opacity-80">
+          <Pressable onPress={scrollToBottom} accessibilityRole="button" accessibilityHint="Scrolls to the newest messages" className="min-h-[44px] flex-row items-center gap-1.5 rounded-full bg-brand px-3.5 py-1.5 active:opacity-80">
             <Feather name="chevron-down" size={12} color="#1e2702" />
             <Text className="font-sans-bold text-[10px] uppercase tracking-[1.5px] text-brand-foreground">{unseenCount === 1 ? '1 new' : `${unseenCount} new`}</Text>
           </Pressable>
@@ -273,7 +277,7 @@ export function ChatView({
               multiline
               submitBehavior="submit"
               className="max-h-[132px] py-2.5 font-sans text-base text-foreground"
-              placeholder={`Message ${peerFirst}...`}
+              placeholder={chatPlaceholder(peerFirst)}
               placeholderTextColor="#737373"
               value={draft}
               onChangeText={setDraft}

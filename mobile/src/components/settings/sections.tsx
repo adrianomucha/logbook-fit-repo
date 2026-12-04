@@ -8,7 +8,7 @@ import { useSWRConfig } from 'swr';
 import { passwordSchema } from '@logbook/shared/validations/schemas';
 import { WEIGHT_UNITS, WEIGHT_UNIT_SETTING, weightUnitLabel, type WeightUnit } from '@logbook/shared/weight-units';
 import { LEAVE_COACH_COPY } from '@logbook/shared/leave-coach';
-import { ACCOUNT_DELETED } from '@logbook/shared/client-copy';
+import { ACCOUNT_DELETED, DELETE_ACCOUNT_WARNING } from '@logbook/shared/client-copy';
 import { UNREAD_MESSAGES_KEY } from '@/hooks/useUnreadMessages';
 import { SETTINGS_FIELD_COPY, SETTINGS_SECTION_COPY, type SettingsSectionId } from '@logbook/shared/settings-sections';
 import { ApiError, apiFetch } from '@/lib/api';
@@ -26,9 +26,10 @@ import { DURATION } from '@logbook/shared/motion';
 import { FormError } from '@/components/ui';
 import { EASE_OUT, FadeInUp, PressableScale } from '@/components/motion';
 import { haptic } from '@/lib/haptics';
+import { useAnnounce } from '@/lib/a11y';
 
 /**
- * The settings panes — the web's components/settings/sections.tsx for the
+ * The settings panes: the web's components/settings/sections.tsx for the
  * client role. Same three panes, same endpoints; the screen owns the chrome.
  * Which tabs exist and what they say lives in @logbook/shared/settings-sections.
  */
@@ -39,9 +40,9 @@ export {
   type SettingsSectionId,
 } from '@logbook/shared/settings-sections';
 
-const inputClass = 'h-11 rounded-lg border border-border/60 bg-secondary/50 px-3.5 font-sans text-base text-foreground';
+const inputClass = 'min-h-11 rounded-lg border border-border/60 bg-secondary/50 px-3.5 font-sans text-base text-foreground';
 
-/** Uppercase tracked mono label — the product's data voice */
+/** Uppercase tracked mono label: the product's data voice */
 function FieldLabel({ children, className = '' }: { children: ReactNode; className?: string }) {
   return (
     <Text className={`font-mono-medium text-[10px] uppercase tracking-[1.4px] text-muted-foreground ${className}`}>{children}</Text>
@@ -59,14 +60,14 @@ function SectionHeader({ section }: { section: SettingsSectionId }) {
   const description = descriptions.client;
   return (
     <View className="mb-5">
-      <Text className="font-sans-bold text-lg tracking-tight text-foreground">{title}</Text>
+      <Text accessibilityRole="header" className="font-sans-bold text-lg tracking-tight text-foreground">{title}</Text>
       <Text className="mt-0.5 font-sans text-sm text-muted-foreground">{description}</Text>
       <View className="mt-4 h-px bg-border" />
     </View>
   );
 }
 
-/** The primary action at the foot of a pane — the web's default Button, size sm. */
+/** The primary action at the foot of a pane: the web's default Button, size sm. */
 function SaveButton({ label, onPress, disabled, busy }: { label: string; onPress: () => void; disabled?: boolean; busy?: boolean }) {
   const off = disabled || busy;
   return (
@@ -74,7 +75,7 @@ function SaveButton({ label, onPress, disabled, busy }: { label: string; onPress
       onPress={onPress}
       disabled={off}
       accessibilityRole="button"
-      className={`h-11 flex-row items-center justify-center gap-1.5 rounded-lg bg-primary px-5 ${off ? 'opacity-50' : ''}`}
+      className={`min-h-11 flex-row items-center justify-center gap-1.5 rounded-lg bg-primary px-5 ${off ? 'opacity-50' : ''}`}
     >
       {busy ? <ActivityIndicator size="small" color="#fafafa" /> : null}
       <Text className="font-sans-semibold text-sm text-primary-foreground">{label}</Text>
@@ -101,6 +102,7 @@ function useFlash(): [string | null, (message: string) => void] {
 }
 
 function Flash({ message }: { message: string | null }) {
+  useAnnounce(message);
   // The last message stays in place while the line fades out; without it the
   // text would vanish the moment `message` clears and there would be nothing
   // left to fade.
@@ -262,7 +264,7 @@ export function ProfileSection() {
           <View className="flex-row items-baseline justify-between gap-2">
             <FieldHint>JPG, PNG, or WebP, up to 4MB.</FieldHint>
             {avatarUrl ? (
-              <Pressable onPress={() => void handlePhotoRemove()} disabled={isPhotoBusy} hitSlop={8} className="min-h-[32px] justify-center active:opacity-60">
+              <Pressable onPress={() => void handlePhotoRemove()} disabled={isPhotoBusy} hitSlop={8} accessibilityRole="button" className="min-h-[32px] justify-center active:opacity-60">
                 <Text className="font-sans text-xs text-muted-foreground">Remove photo</Text>
               </Pressable>
             ) : null}
@@ -279,7 +281,7 @@ export function ProfileSection() {
 }
 
 /**
- * kg / lb segmented switch — the web's WeightUnitField. Saves on tap and
+ * kg / lb segmented switch: the web's WeightUnitField. Saves on tap and
  * paints the new unit optimistically.
  */
 function WeightUnitField() {
@@ -312,7 +314,7 @@ function WeightUnitField() {
     <View className="gap-2 py-3.5">
       <FieldLabel>{WEIGHT_UNIT_SETTING.label}</FieldLabel>
       <View className="flex-row items-center gap-3">
-        <View accessibilityRole="radiogroup" accessibilityLabel={WEIGHT_UNIT_SETTING.label} className="h-10 w-40 flex-row gap-1 rounded-xl bg-muted/60 p-1">
+        <View accessibilityRole="radiogroup" accessibilityLabel={WEIGHT_UNIT_SETTING.label} className="min-h-10 w-40 flex-row gap-1 rounded-xl bg-muted/60 p-1">
           {WEIGHT_UNITS.map((unit) => {
             const active = weightUnit === unit;
             return (
@@ -378,7 +380,7 @@ export function PreferencesSection() {
 }
 
 /**
- * Signed-in password change — current password proves it's really them.
+ * Signed-in password change: current password proves it's really them.
  * Folded behind a button so the Account pane reads as facts first.
  */
 function PasswordField() {
@@ -387,7 +389,7 @@ function PasswordField() {
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
-  // Which field the error belongs to — drives focus, so the fix happens
+  // Which field the error belongs to: drives focus, so the fix happens
   // where the mistake is. null = form-level (rate limit, 500).
   const [errorField, setErrorField] = useState<'current' | 'new' | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -461,7 +463,7 @@ function PasswordField() {
           <PressableScale
             onPress={() => setIsOpen(true)}
             accessibilityRole="button"
-            className="h-9 items-center justify-center rounded-md border border-border bg-background px-3"
+            className="min-h-9 items-center justify-center rounded-md border border-border bg-background px-3"
           >
             <Text className="font-sans-medium text-sm text-foreground">{copy.open}</Text>
           </PressableScale>
@@ -521,7 +523,7 @@ function PasswordField() {
           onPress={close}
           disabled={isSaving}
           accessibilityRole="button"
-          className={`h-11 items-center justify-center rounded-lg px-4 ${isSaving ? 'opacity-50' : ''}`}
+          className={`min-h-11 items-center justify-center rounded-lg px-4 ${isSaving ? 'opacity-50' : ''}`}
         >
           <Text className="font-sans-medium text-sm text-foreground">{copy.cancel}</Text>
         </PressableScale>
@@ -531,7 +533,7 @@ function PasswordField() {
   );
 }
 
-/** How they sign in — email and password — and the one destructive action. */
+/** How they sign in, email and password, and the one destructive action. */
 export function AccountSection() {
   const { user } = useCurrentUser();
   const { signOut } = useAuth();
@@ -585,12 +587,12 @@ export function AccountSection() {
           <Text className="font-mono-medium text-[10px] uppercase tracking-[1.4px] text-destructive-text">Danger zone</Text>
         </View>
         <Text className="mt-1.5 font-sans text-xs leading-5 text-muted-foreground">
-          Deleting your account removes your name and email everywhere. Your coach keeps their history under “Deleted account”. This can’t be undone.
+          {DELETE_ACCOUNT_WARNING.CLIENT}
         </Text>
         <PressableScale
           onPress={() => setIsDeleteOpen(true)}
           accessibilityRole="button"
-          className="mt-3 h-11 flex-row items-center justify-center gap-1.5 self-start rounded-lg border border-destructive/40 bg-background px-4"
+          className="mt-3 min-h-11 flex-row items-center justify-center gap-1.5 self-start rounded-lg border border-destructive/40 bg-background px-4"
         >
           <Feather name="trash-2" size={14} color="#c52020" />
           <Text className="font-sans-semibold text-sm text-destructive-text">Delete account…</Text>
@@ -613,7 +615,7 @@ export function AccountSection() {
 }
 
 /**
- * The client's coaching relationship and the way out of it — the web's
+ * The client's coaching relationship and the way out of it: the web's
  * CoachingRow. Here rather than on the Progress tab, whose job is the
  * client's training record.
  */
@@ -632,7 +634,7 @@ function CoachingRow() {
         onPress: async () => {
           try {
             await apiFetch('/api/client/coach', { method: 'DELETE' });
-            // Refetch the profile — this row disappears and the app drops to the no-coach state.
+            // Refetch the profile: this row disappears and the app drops to the no-coach state.
             // The chat is closed too, so its unread badge must not linger.
             await Promise.all([mutate('/api/me'), mutate(UNREAD_MESSAGES_KEY)]);
           } catch {

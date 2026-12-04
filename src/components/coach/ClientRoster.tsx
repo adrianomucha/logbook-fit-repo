@@ -2,7 +2,8 @@ import { UserAvatar } from '@/components/UserAvatar';
 import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { DashboardClient } from '@/types/api';
-import { Button } from '@/components/ui/button';
+import Link from 'next/link';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useUnreadMessages } from '@/hooks/api/useUnreadMessages';
 import { usePastClients } from '@/hooks/api/useCoachClients';
@@ -52,25 +53,20 @@ function hrefFor(client: DashboardClient, action: RosterAction | null): string {
 }
 
 function RosterRow({ client, unreadCount }: { client: DashboardClient; unreadCount: number }) {
-  const router = useRouter();
   const style = urgencyStyle(client.urgency);
   const action = rosterAction(client, unreadCount);
   const href = hrefFor(client, action);
   const displayName = client.user.name || client.user.email;
   const signal = getSignal(client);
 
+  // A real link, so Cmd/Ctrl/middle-click open the client in a new tab and a
+  // screen reader hears one link per client. The action is part of its name
+  // ("… Review check-in"): it says where the row goes, and pressing it goes
+  // there, so it is drawn as a button but not a second control to tab past.
   return (
-    <div
-      onClick={() => router.push(href)}
-      className="flex items-center gap-3 sm:gap-4 py-3 px-3 sm:py-3.5 sm:px-4 hover:bg-muted/50 active:bg-muted/70 active:scale-[0.995] transition-[background-color,transform] duration-150 cursor-pointer"
-      role="link"
-      tabIndex={0}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          router.push(href);
-        }
-      }}
+    <Link
+      href={href}
+      className="flex items-center gap-3 sm:gap-4 py-3 px-3 sm:py-3.5 sm:px-4 hover:bg-muted/50 active:bg-muted/70 active:scale-[0.995] transition-[background-color,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
     >
       <UserAvatar
         name={displayName}
@@ -90,7 +86,7 @@ function RosterRow({ client, unreadCount }: { client: DashboardClient; unreadCou
               style.chip
             )}
           >
-            <span className={cn('w-1.5 h-1.5 rounded-full', style.dot)} />
+            <span className={cn('w-1.5 h-1.5 rounded-full', style.dot)} aria-hidden="true" />
             {style.label}
           </span>
         </div>
@@ -104,22 +100,14 @@ function RosterRow({ client, unreadCount }: { client: DashboardClient; unreadCou
       </div>
       {/* Outline, not solid: a column of black buttons outshouts the names */}
       {action && (
-        <Button
-          variant="outline"
-          size="sm"
-          className="shrink-0 hidden sm:inline-flex"
-          onClick={(e) => {
-            e.stopPropagation();
-            router.push(href);
-          }}
-        >
+        <span className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'shrink-0 hidden sm:inline-flex')}>
           {action.label}
-        </Button>
+        </span>
       )}
       <div className={cn('flex-shrink-0 pl-1', action && 'sm:hidden')}>
         <ChevronIcon />
       </div>
-    </div>
+    </Link>
   );
 }
 
@@ -143,7 +131,7 @@ export function ClientRoster({ clients }: ClientRosterProps) {
   const [query, setQuery] = useState('');
   const [sortMode, setSortMode] = useState<'urgency' | 'name'>('urgency');
 
-  // Client-side search & sort — the roster arrives whole, so this stays
+  // Client-side search & sort: the roster arrives whole, so this stays
   // instant; the API's urgency order is the default
   const visibleClients = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -180,10 +168,17 @@ export function ClientRoster({ clients }: ClientRosterProps) {
   );
 
   const isSearching = query.trim().length > 0;
+  // Filtering is silent otherwise: a screen reader hears what was typed but
+  // not whether anyone matched
+  const resultStatus = isSearching
+    ? visibleClients.length === 0
+      ? NO_MATCH_COPY.title(query.trim())
+      : `${visibleClients.length} ${visibleClients.length === 1 ? 'client' : 'clients'} found`
+    : '';
 
   return (
     <div className="space-y-6">
-      {/* Search + sort — instant, client-side */}
+      {/* Search + sort: instant, client-side */}
       <div className="flex flex-col sm:flex-row gap-2 sm:items-center">
         <div className="relative flex-1">
           <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
@@ -215,6 +210,8 @@ export function ClientRoster({ clients }: ClientRosterProps) {
         </div>
       </div>
 
+      <p role="status" className="sr-only">{resultStatus}</p>
+
       {visibleClients.length === 0 ? (
         <StateView size="sm" art={NO_MATCH_COPY.art} title={NO_MATCH_COPY.title(query.trim())} tail={NO_MATCH_COPY.clients}>
           <button
@@ -225,7 +222,7 @@ export function ClientRoster({ clients }: ClientRosterProps) {
           </button>
         </StateView>
       ) : sortMode === 'name' ? (
-        // Alphabetical is for finding someone — one flat list, actions intact
+        // Alphabetical is for finding someone: one flat list, actions intact
         renderRows(visibleClients)
       ) : (
         <>
@@ -255,7 +252,7 @@ export function ClientRoster({ clients }: ClientRosterProps) {
         </>
       )}
 
-      {/* The archive lives on its own page — just a quiet pointer here,
+      {/* The archive lives on its own page: just a quiet pointer here,
           so the roster stays a roster no matter how much history piles up */}
       {pastClients.length > 0 && (
         <div className="flex justify-center pt-2">

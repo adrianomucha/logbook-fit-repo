@@ -12,7 +12,7 @@ export const metadata = pageMetadata({
 });
 
 /**
- * Legal hub — the stripe.com/legal pattern: one index every legal document
+ * Legal hub: the stripe.com/legal pattern: one index every legal document
  * hangs off, so a link to "Legal" is always enough and new documents (DPA,
  * cookie policy) get a home without touching every footer. Add new documents
  * here and to the sitemap together.

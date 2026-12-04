@@ -154,7 +154,7 @@ export default function TodayScreen() {
   const header = (
     <View className="pt-2">
       <Eyebrow>{format(new Date(), 'EEEE, MMMM d')}</Eyebrow>
-      <Text className="mt-1.5 font-sans-bold text-2xl leading-7 tracking-tight text-foreground" numberOfLines={1}>
+      <Text accessibilityRole="header" className="mt-1.5 font-sans-bold text-2xl leading-7 tracking-tight text-foreground" numberOfLines={1}>
         {firstName ? `${greeting()}, ${firstName}` : greeting()}
       </Text>
     </View>
@@ -190,7 +190,7 @@ export default function TodayScreen() {
       <Screen withHeader onRefresh={refresh} refreshing={false}>
         {header}
         <EmptyState fill art={WEEK_NOT_BUILT_COPY.art} title={WEEK_NOT_BUILT_COPY.title} tail={WEEK_NOT_BUILT_COPY.tail(coach.user.name)}>
-          <Button variant="primary" className="h-11 w-full" onPress={() => router.push('/client/chat')}>
+          <Button variant="primary" className="min-h-11 w-full" onPress={() => router.push('/client/chat')}>
             {WEEK_NOT_BUILT_COPY.message(coach.user.name)}
           </Button>
         </EmptyState>
@@ -202,10 +202,10 @@ export default function TodayScreen() {
       <Screen withHeader onRefresh={refresh} refreshing={false}>
         {header}
         <EmptyState fill art={LOAD_ERROR_COPY.art} title={LOAD_ERROR_COPY.title} tail={LOAD_ERROR_COPY.tail}>
-          <Button variant="primary" className="h-11 w-full" onPress={refresh}>
+          <Button variant="primary" className="min-h-11 w-full" onPress={refresh}>
             {LOAD_ERROR_COPY.retry}
           </Button>
-          <Button variant="ghost" className="h-11 w-full" onPress={() => void signOut()}>
+          <Button variant="ghost" className="min-h-11 w-full" onPress={() => void signOut()}>
             {LOAD_ERROR_COPY.signOut}
           </Button>
         </EmptyState>
@@ -282,7 +282,7 @@ export default function TodayScreen() {
   // the coach and the history all see. Opening a day from the week view is
   // still just a look and starts nothing. Idempotent on the server, so a
   // second tap (or a day started on the web) is harmless; if the request
-  // fails, open the workout anyway — the first logged set still starts it.
+  // fails, open the workout anyway: the first logged set still starts it.
   const startToday = async () => {
     if (!today?.workoutDay) return;
     // Start, resume or review: the day's one big button lands with some weight
@@ -320,7 +320,7 @@ export default function TodayScreen() {
         <PendingCheckInBanner onComplete={() => router.push({ pathname: '/client/checkin/[checkinId]', params: { checkinId: pendingCheckIn.id } })} />
       ) : null}
 
-      {/* A finished plan has no week to toggle to — same as the web */}
+      {/* A finished plan has no week to toggle to: same as the web */}
       {!weekOverview?.planEnded ? <ViewToggle value={view} onChange={setView} /> : null}
 
       {weekOverview?.planEnded && plan ? (
@@ -354,7 +354,7 @@ export default function TodayScreen() {
         // Set to start next Monday: say when, and let them look ahead
         <View className="items-center py-12">
           <Eyebrow className="mb-2">{PLAN_STARTS_COPY.eyebrow}</Eyebrow>
-          <Text className="text-center font-sans-bold text-lg text-foreground">{PLAN_STARTS_COPY.title(weekOverview.startsOn)}</Text>
+          <Text accessibilityRole="header" className="text-center font-sans-bold text-lg text-foreground">{PLAN_STARTS_COPY.title(weekOverview.startsOn)}</Text>
           <Text className="mb-5 mt-1 text-center font-sans text-sm text-muted-foreground">
             {PLAN_STARTS_COPY.body(coach.user.name, weekDays.length)}
           </Text>
@@ -377,7 +377,7 @@ export default function TodayScreen() {
               <CoachContextStrip coachName={coach.user.name} coachAvatar={coach.user.avatarUrl} note={todayCoachNote} />
             ) : null}
             {checkInReply}
-            {/* Restart — rare, deliberate action. A hairline footer row with a
+            {/* Restart: rare, deliberate action. A hairline footer row with a
                 reason on the left gives the quiet ghost button a place to
                 belong, instead of floating alone under the cards */}
             <View className="flex-row items-center justify-between gap-4 border-t border-border/60 px-1 pt-4">
@@ -405,7 +405,7 @@ export default function TodayScreen() {
         )
       ) : (
         <EmptyState fill art={EMPTY_WEEK_COPY.art} title={EMPTY_WEEK_COPY.title} tail={EMPTY_WEEK_COPY.tail}>
-          <Button variant="primary" className="h-11 w-full" onPress={() => router.push('/client/chat')}>
+          <Button variant="primary" className="min-h-11 w-full" onPress={() => router.push('/client/chat')}>
             {EMPTY_WEEK_COPY.message(coach.user.name)}
           </Button>
         </EmptyState>

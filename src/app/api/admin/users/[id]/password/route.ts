@@ -9,7 +9,7 @@ import { generateSecureToken } from "@/lib/tokens";
 export const dynamic = "force-dynamic";
 
 /**
- * POST /api/admin/users/[id]/password — owner-only password reset.
+ * POST /api/admin/users/[id]/password: owner-only password reset.
  *
  * Users can reset their own password by email; this is the owner's fallback
  * for an account whose email no longer reaches anyone. Generates a strong temporary password and
@@ -63,7 +63,7 @@ export async function POST(
       return NextResponse.json(
         {
           error:
-            "Demo accounts are locked in this deployment — a new password couldn't be used to sign in anyway",
+            "Demo accounts are locked in this deployment, so a new password couldn't be used to sign in anyway",
         },
         { status: 409 }
       );

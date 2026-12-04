@@ -47,7 +47,7 @@ export function formatReps(
 }
 
 /**
- * Format a full prescription for display: "4x 6-8 @ 135 lb" — sets, the rep
+ * Format a full prescription for display: "4x 6-8 @ 135 lb": sets, the rep
  * or duration range, and the prescribed load (stored lb) in the viewer's
  * unit when there is one. Used anywhere a prescription is shown outside an
  * editor (the chat's flagged-exercise card).

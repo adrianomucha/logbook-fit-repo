@@ -17,7 +17,9 @@ export type UrgencyStyle = {
 // coach's move (as lime is the client's next step), amber needs attention
 // soon, red is a client slipping, grey is nothing to do.
 const COACHS_MOVE = { chip: 'bg-brand/25 text-brand-foreground dark:bg-brand/15 dark:text-brand', dot: 'bg-brand' };
-const NOTHING_TO_DO = { chip: 'bg-muted text-muted-foreground', dot: 'bg-muted-foreground/50' };
+// foreground/70, not muted-foreground: on bg-muted the latter measures
+// 4.34:1 at the chip's 11px, under the 4.5:1 text minimum
+const NOTHING_TO_DO = { chip: 'bg-muted text-foreground/70', dot: 'bg-muted-foreground/50' };
 const URGENCY_TINT: Record<Urgency, { chip: string; dot: string }> = {
   NEEDS_PLAN: COACHS_MOVE,
   AWAITING_RESPONSE: COACHS_MOVE,
@@ -34,7 +36,7 @@ export function urgencyStyle(urgency: Urgency): UrgencyStyle {
 // Wording lives in @logbook/shared so the native app says the same thing
 export { clientSignal as getSignal, type ClientSignal } from '@logbook/shared/roster';
 
-// Deterministic color from name initial — shared with client surfaces so the
+// Deterministic color from name initial: shared with client surfaces so the
 // same person renders the same color everywhere.
 export { avatarColor } from '@/lib/avatar-colors';
 
@@ -54,7 +56,7 @@ export function SignalLine({ signal }: { signal: ClientSignal }) {
 }
 
 /**
- * Unanswered messages from this client — the most literal "act on me" a
+ * Unanswered messages from this client: the most literal "act on me" a
  * roster row can carry, so it reads as a solid chip rather than a status tint.
  * Renders nothing at zero so callers can pass a count straight through.
  */

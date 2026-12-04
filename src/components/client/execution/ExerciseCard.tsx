@@ -1,10 +1,11 @@
-import { useId } from 'react';
+import { Fragment, useEffect, useId, useRef, useState } from 'react';
 import { Input } from '@/components/ui/input';
 import { Check, Flag } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { WorkoutExercise } from '@/types/api';
-import { formatExercisePrescription, formatLastCompact } from '@logbook/shared/workout-execution';
+import { carriedWeight, formatExercisePrescription, formatLastCompact } from '@logbook/shared/workout-execution';
 import { weightUnitLabel } from '@logbook/shared/weight-units';
+import { FLAG_COPY, flagNoteLabel, skipRestBeforeLabel, skipRestLabel } from '@logbook/shared/client-copy';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import {
   SetRow,
@@ -13,6 +14,7 @@ import {
   parseTargetSeconds,
   parseTargetWeight,
 } from './SetRow';
+import { RestTimer } from './RestTimer';
 import {
   isExerciseComplete,
   getCompletedSetsCount,
@@ -34,6 +36,11 @@ interface ExerciseCardProps {
   onToggleFlag?: () => void;
   onUpdateFlagNote?: (note: string) => void;
   onMessageCoach?: () => void;
+  /** Rest after each set, from the coach; null when there is none (or mid-superset) */
+  restSeconds?: number | null;
+  /** Rest left over from the exercise just finished, counted down before this one starts */
+  restBefore?: number | null;
+  onSkipRestBefore?: () => void;
   isReadOnly?: boolean;
   /** DOM id on the root, used to scroll this exercise into view on auto-advance */
   id?: string;
@@ -49,6 +56,9 @@ export function ExerciseCard({
   onToggleFlag,
   onUpdateFlagNote,
   onMessageCoach,
+  restSeconds = null,
+  restBefore = null,
+  onSkipRestBefore,
   isReadOnly = false,
   id,
 }: ExerciseCardProps) {
@@ -58,6 +68,45 @@ export function ExerciseCard({
   const flagNote = exercise.flag?.note;
   const flagNoteId = useId();
   const { weightUnit } = useCurrentUser();
+
+  // The flag editor is open only while the athlete is writing the note.
+  // Otherwise the flag is a one-line summary, so it never sits open above
+  // every set, and removal always asks first because it deletes the note.
+  const [isEditingFlag, setIsEditingFlag] = useState(false);
+  const [isConfirmingRemove, setIsConfirmingRemove] = useState(false);
+  const flagSummaryRef = useRef<HTMLButtonElement>(null);
+  const addFlagRef = useRef<HTMLButtonElement>(null);
+  const focusAfterRef = useRef<'summary' | 'add' | null>(null);
+  // The set whose rest is counting down under it
+  const [restingAfterSet, setRestingAfterSet] = useState<number | null>(null);
+
+  // A closed card drops its rest: reopening it later must not restart one
+  useEffect(() => {
+    if (!isExpanded) setRestingAfterSet(null);
+  }, [isExpanded]);
+
+  // Collapsing the exercise, or the flag going away, folds the editor shut
+  useEffect(() => {
+    if (!isExpanded || !isFlagged) {
+      setIsEditingFlag(false);
+      setIsConfirmingRemove(false);
+    }
+  }, [isExpanded, isFlagged]);
+
+  // Keep keyboard focus on the flag as it switches between editor and
+  // summary, instead of dropping it on the page body
+  useEffect(() => {
+    const target =
+      focusAfterRef.current === 'summary'
+        ? flagSummaryRef.current
+        : focusAfterRef.current === 'add'
+          ? addFlagRef.current
+          : null;
+    if (target) {
+      target.focus();
+      focusAfterRef.current = null;
+    }
+  });
 
   // Zero-pad the numeric part so labels line up with the dashboard's
   // exercise preview list: "4" → "04", "4B" → "04B".
@@ -76,13 +125,45 @@ export function ExerciseCard({
       ? setRows.find((n) => !isSetCompleted(exercise.setCompletions, n))
       : undefined;
 
-  const handleFlagClick = () => {
-    if (!isReadOnly && onToggleFlag) onToggleFlag();
+  const handleSetToggle = (setNumber: number) => {
+    const wasCompleted = isSetCompleted(exercise.setCompletions, setNumber);
+    onToggleSet(exercise.workoutExerciseId, setNumber);
+    // Starting this exercise ends the rest before it
+    if (restBefore) onSkipRestBefore?.();
+    if (wasCompleted) {
+      if (restingAfterSet === setNumber) setRestingAfterSet(null);
+      return;
+    }
+    // Rest only when a set is still to come: the last one moves on instead
+    const setsLeft = setRows.filter(
+      (n) => n !== setNumber && !isSetCompleted(exercise.setCompletions, n)
+    ).length;
+    setRestingAfterSet(restSeconds && setsLeft > 0 ? setNumber : null);
+  };
+
+  const handleAddFlag = () => {
+    if (isReadOnly || !onToggleFlag) return;
+    onToggleFlag();
+    setIsEditingFlag(true);
+  };
+
+  const handleFlagDone = () => {
+    setIsEditingFlag(false);
+    setIsConfirmingRemove(false);
+    focusAfterRef.current = 'summary';
+  };
+
+  const handleConfirmRemove = () => {
+    if (isReadOnly || !onToggleFlag) return;
+    onToggleFlag();
+    setIsEditingFlag(false);
+    setIsConfirmingRemove(false);
+    focusAfterRef.current = 'add';
   };
 
   const handleToggleAllSets = () => {
     if (isReadOnly) return;
-    // Toggle all sets — if all complete, uncomplete them; otherwise complete remaining
+    // Toggle all sets: if all complete, uncomplete them; otherwise complete remaining
     const setNumbers = Array.from({ length: exercise.sets }, (_, i) => i + 1);
     const targetSets = isComplete
       ? setNumbers.filter((n) => isSetCompleted(exercise.setCompletions, n))
@@ -90,7 +171,7 @@ export function ExerciseCard({
     const isTime = exercise.trackingType === 'TIME';
     for (const setNumber of targetSets) {
       if (!isComplete) {
-        // Persist actuals for each set, exactly like a per-set tap does —
+        // Persist actuals for each set, exactly like a per-set tap does:
         // otherwise bulk-completed exercises log nothing, leaving next
         // session's LAST column blank and coach deviation review blind.
         const sc = exercise.setCompletions.find((s) => s.setNumber === setNumber);
@@ -125,7 +206,7 @@ export function ExerciseCard({
           aria-expanded={isExpanded}
           aria-label={`${exercise.exercise.name}, ${getPrescription()}`}
         >
-          {/* Left — mono index, same voice as the dashboard preview list */}
+          {/* Left: mono index, same voice as the dashboard preview list */}
           <span
             className={cn(
               'font-mono text-[11px] font-medium tabular-nums w-7 text-right flex-shrink-0 transition-colors',
@@ -135,7 +216,7 @@ export function ExerciseCard({
             {displayLabel}
           </span>
 
-          {/* Middle — name + prescription */}
+          {/* Middle: name + prescription */}
           <div className="flex-1 min-w-0 flex flex-col gap-0.5">
             <div className="flex items-center gap-1.5">
               <p
@@ -161,7 +242,7 @@ export function ExerciseCard({
           </div>
         </button>
 
-        {/* Right — circle checkbox (toggles every set in one go) */}
+        {/* Right: circle checkbox (toggles every set in one go) */}
         {!isReadOnly ? (
           <button
             type="button"
@@ -199,70 +280,22 @@ export function ExerciseCard({
       {/* ── Expanded: coach tip + set table + flag ── */}
       {isExpanded && (
         <div className="pl-[42px] pr-1 pb-4 pt-1.5 space-y-3.5 animate-fade-in-up">
-          {/* Coach note — the volt rail alone marks the voice; no label line */}
+          {restBefore && !isReadOnly ? (
+            <RestTimer
+              seconds={restBefore}
+              skipLabel={skipRestBeforeLabel(exercise.exercise.name)}
+              onSkip={() => onSkipRestBefore?.()}
+            />
+          ) : null}
+
+          {/* Coach note: the volt rail alone marks the voice; no label line */}
           {exercise.coachNotes && (
             <p className="pl-3 border-l-2 border-brand text-sm leading-relaxed text-foreground/75">
               {exercise.coachNotes}
             </p>
           )}
 
-          {/* Flag section */}
-          {isFlagged && (
-            <div className="p-3 bg-warning/5 rounded-lg border border-warning/20">
-              <div className="flex items-center gap-2 mb-2">
-                <Flag className="w-4 h-4 text-warning" />
-                <span className="text-sm font-medium text-foreground">
-                  Flagged for coach
-                </span>
-              </div>
-              {!isReadOnly ? (
-                <>
-                  {/* A placeholder is never the label — it disappears on input */}
-                  <label htmlFor={flagNoteId} className="sr-only">
-                    Note for your coach about {exercise.exercise.name}
-                  </label>
-                  <Input
-                    id={flagNoteId}
-                    placeholder="Sore left shoulder on the last set"
-                    value={flagNote || ''}
-                    onChange={(e) => onUpdateFlagNote?.(e.target.value)}
-                    maxLength={200}
-                  />
-                  <div className="flex items-center justify-between mt-2">
-                    <span className="font-mono text-xs tabular-nums text-muted-foreground">
-                      {(flagNote?.length || 0)}/200
-                    </span>
-                    <div className="flex items-center gap-4">
-                      {onToggleFlag && (
-                        <button
-                          type="button"
-                          onClick={handleFlagClick}
-                          className="text-sm text-muted-foreground hover:text-destructive-text transition-colors min-h-[44px] flex items-center touch-manipulation rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                        >
-                          Remove flag
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        onClick={onMessageCoach}
-                        className="text-sm text-primary hover:underline min-h-[44px] flex items-center touch-manipulation rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                      >
-                        Message coach
-                      </button>
-                    </div>
-                  </div>
-                </>
-              ) : (
-                flagNote && (
-                  <p className="text-sm text-foreground italic">
-                    &ldquo;{flagNote}&rdquo;
-                  </p>
-                )
-              )}
-            </div>
-          )}
-
-          {/* Set table — SET · LAST · WEIGHT · REPS · ✓. Labels live in this
+          {/* Set table: SET · LAST · WEIGHT · REPS · ✓. Labels live in this
               header once, so the rows below are pure numbers. */}
           <div>
             <div className={cn(SET_GRID, 'pb-1')}>
@@ -272,7 +305,7 @@ export function ExerciseCard({
               <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
                 Last
               </span>
-              {/* The athlete's own unit — the cells below show and take it */}
+              {/* The athlete's own unit: the cells below show and take it */}
               <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground text-center">
                 {weightUnitLabel(weightUnit)}
               </span>
@@ -286,60 +319,193 @@ export function ExerciseCard({
                 (s) => s.setNumber === setNumber
               );
               return (
-                <SetRow
+                <Fragment
                   // Re-seed the inputs if the unit resolves after first
-                  // paint (cold load, profile still in flight) — the cell
+                  // paint (cold load, profile still in flight): the cell
                   // text must always be in the unit logWeight reads it as
                   key={`${setNumber}-${weightUnit}`}
-                  setNumber={setNumber}
-                  trackingType={exercise.trackingType}
-                  repsTarget={exercise.reps ?? undefined}
-                  weightTarget={exercise.weight ?? undefined}
-                  weightUnit={weightUnit}
-                  actualReps={sc?.actualReps ?? null}
-                  actualWeight={sc?.actualWeight ?? null}
-                  previous={
-                    exercise.lastPerformance
-                      ? formatLastCompact(
-                          exercise.lastPerformance,
-                          exercise.trackingType === 'TIME',
-                          weightUnit
-                        )
-                      : undefined
-                  }
-                  completed={!!sc?.completed}
-                  onToggle={() =>
-                    onToggleSet(exercise.workoutExerciseId, setNumber)
-                  }
-                  onChangeReps={(reps) =>
-                    onUpdateSet?.(exercise.workoutExerciseId, setNumber, {
-                      actualReps: reps,
-                    })
-                  }
-                  onChangeWeight={(weight) =>
-                    onUpdateSet?.(exercise.workoutExerciseId, setNumber, {
-                      actualWeight: weight,
-                    })
-                  }
-                  isReadOnly={isReadOnly}
-                  showDivider={idx > 0}
-                  showTimer={setNumber === nextSetNumber}
-                />
+                >
+                  <SetRow
+                    setNumber={setNumber}
+                    trackingType={exercise.trackingType}
+                    repsTarget={exercise.reps ?? undefined}
+                    weightTarget={exercise.weight ?? undefined}
+                    weightUnit={weightUnit}
+                    actualReps={sc?.actualReps ?? null}
+                    actualWeight={sc?.actualWeight ?? null}
+                    carriedWeight={isReadOnly ? null : carriedWeight(exercise.setCompletions, setNumber)}
+                    previous={
+                      exercise.lastPerformance
+                        ? formatLastCompact(
+                            exercise.lastPerformance,
+                            exercise.trackingType === 'TIME',
+                            weightUnit
+                          )
+                        : undefined
+                    }
+                    completed={!!sc?.completed}
+                    onToggle={() => handleSetToggle(setNumber)}
+                    onChangeReps={(reps) =>
+                      onUpdateSet?.(exercise.workoutExerciseId, setNumber, {
+                        actualReps: reps,
+                      })
+                    }
+                    onChangeWeight={(weight) =>
+                      onUpdateSet?.(exercise.workoutExerciseId, setNumber, {
+                        actualWeight: weight,
+                      })
+                    }
+                    isReadOnly={isReadOnly}
+                    showDivider={idx > 0}
+                    showTimer={setNumber === nextSetNumber}
+                  />
+                  {restSeconds && restingAfterSet === setNumber && !isReadOnly ? (
+                    <RestTimer
+                      seconds={restSeconds}
+                      skipLabel={skipRestLabel(setNumber)}
+                      onSkip={() => setRestingAfterSet(null)}
+                    />
+                  ) : null}
+                </Fragment>
               );
             })}
           </div>
 
-          {/* Flag — quiet action at the end of the exercise */}
-          {!isFlagged && !isReadOnly && (
+          {/* Flag: lives at the end of the exercise, after the sets. A quiet
+              action until used, then a one-line summary; the editor opens
+              only while the note is being written. */}
+          {isFlagged && isEditingFlag && !isReadOnly ? (
+            <div className="p-3 bg-warning/5 rounded-lg border border-warning/20">
+              <div className="flex items-center gap-2 mb-2">
+                <Flag className="w-4 h-4 text-warning" aria-hidden="true" />
+                <span className="flex-1 text-sm font-medium text-foreground">
+                  {FLAG_COPY.title}
+                </span>
+                <span className="font-mono text-xs tabular-nums text-muted-foreground">
+                  {(flagNote?.length || 0)}/200
+                </span>
+              </div>
+              {/* A placeholder is never the label: it disappears on input */}
+              <label htmlFor={flagNoteId} className="sr-only">
+                {flagNoteLabel(exercise.exercise.name)}
+              </label>
+              <Input
+                id={flagNoteId}
+                placeholder={FLAG_COPY.placeholder}
+                value={flagNote || ''}
+                onChange={(e) => onUpdateFlagNote?.(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleFlagDone();
+                  }
+                }}
+                maxLength={200}
+                autoFocus
+              />
+              {isConfirmingRemove ? (
+                <div
+                  role="group"
+                  aria-label={FLAG_COPY.confirmTitle}
+                  className="flex items-center justify-between gap-3 mt-2"
+                >
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium text-foreground">
+                      {FLAG_COPY.confirmTitle}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {FLAG_COPY.confirmBody}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-4 flex-shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setIsConfirmingRemove(false)}
+                      autoFocus
+                      className="text-sm font-medium text-foreground min-h-[44px] flex items-center touch-manipulation rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      {FLAG_COPY.confirmKeep}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleConfirmRemove}
+                      className="text-sm font-medium text-destructive-text min-h-[44px] flex items-center touch-manipulation rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      {FLAG_COPY.confirmRemove}
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="flex items-center justify-between mt-2">
+                  {/* Opposite end from Done, and it only asks: a stray tap
+                      can't delete the note */}
+                  {onToggleFlag ? (
+                    <button
+                      type="button"
+                      onClick={() => setIsConfirmingRemove(true)}
+                      className="text-sm text-muted-foreground hover:text-destructive-text transition-colors min-h-[44px] flex items-center touch-manipulation rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      {FLAG_COPY.remove}
+                    </button>
+                  ) : (
+                    <span />
+                  )}
+                  <div className="flex items-center gap-4">
+                    <button
+                      type="button"
+                      onClick={onMessageCoach}
+                      className="text-sm text-primary hover:underline min-h-[44px] flex items-center touch-manipulation rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      {FLAG_COPY.messageCoach}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleFlagDone}
+                      className="text-sm font-semibold text-foreground min-h-[44px] flex items-center touch-manipulation rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      {FLAG_COPY.done}
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          ) : isFlagged && !isReadOnly ? (
             <button
+              ref={flagSummaryRef}
               type="button"
-              onClick={handleFlagClick}
+              onClick={() => setIsEditingFlag(true)}
+              aria-label={`${FLAG_COPY.title}: ${flagNote || FLAG_COPY.noNote}. ${FLAG_COPY.edit}`}
+              className="w-full flex items-center gap-2 min-h-[44px] pl-3 pr-3 rounded-lg bg-warning/5 border border-warning/20 text-left transition-colors hover:bg-warning/10 touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <Flag className="w-3.5 h-3.5 text-warning flex-shrink-0" aria-hidden="true" />
+              <span
+                className={cn(
+                  'flex-1 min-w-0 truncate text-sm',
+                  flagNote ? 'text-foreground' : 'text-muted-foreground'
+                )}
+              >
+                {flagNote || FLAG_COPY.noNote}
+              </span>
+              <span className="text-sm text-primary flex-shrink-0">{FLAG_COPY.edit}</span>
+            </button>
+          ) : isFlagged ? (
+            <div className="flex items-start gap-2 p-3 rounded-lg bg-warning/5 border border-warning/20">
+              <Flag className="w-3.5 h-3.5 mt-0.5 text-warning flex-shrink-0" aria-hidden="true" />
+              <p className="text-sm text-foreground">
+                {flagNote ? <>&ldquo;{flagNote}&rdquo;</> : FLAG_COPY.title}
+              </p>
+            </div>
+          ) : !isReadOnly ? (
+            <button
+              ref={addFlagRef}
+              type="button"
+              onClick={handleAddFlag}
               className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground hover:text-foreground transition-colors touch-manipulation py-2 -my-2 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <Flag className="w-3.5 h-3.5" />
-              Flag for coach
+              <Flag className="w-3.5 h-3.5" aria-hidden="true" />
+              {FLAG_COPY.add}
             </button>
-          )}
+          ) : null}
         </div>
       )}
     </div>

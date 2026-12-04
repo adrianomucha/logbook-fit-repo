@@ -1,3 +1,4 @@
+import { coachGoneReason } from "@logbook/shared/client-empty-states";
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/session";
 import { isAdminEmail } from "@/lib/admin";
@@ -42,10 +43,11 @@ export async function GET() {
           coachRelationship: {
             select: {
               status: true,
+              endedBy: true,
               coach: {
                 select: {
                   id: true,
-                  user: { select: { id: true, name: true, avatarUrl: true } },
+                  user: { select: { id: true, name: true, avatarUrl: true, deletedAt: true } },
                 },
               },
             },
@@ -59,19 +61,39 @@ export async function GET() {
     return NextResponse.json({ error: "User not found" }, { status: 404 });
   }
 
-  // An ended relationship means "no coach" everywhere in the client app —
-  // don't leak the old coach into the payload
+  // An ended relationship means "no coach" everywhere in the client app:
+  // don't leak the old coach into the payload. The one thing kept is why
+  // it ended when that was the coach's doing (coachGone), so the no-coach
+  // screen can say so.
+  const relationship = user.clientProfile?.coachRelationship ?? null;
   const clientProfile = user.clientProfile
     ? {
         ...user.clientProfile,
         coachRelationship:
-          user.clientProfile.coachRelationship?.status === "ACTIVE"
-            ? user.clientProfile.coachRelationship
+          relationship?.status === "ACTIVE"
+            ? {
+                status: relationship.status,
+                coach: {
+                  id: relationship.coach.id,
+                  user: {
+                    id: relationship.coach.user.id,
+                    name: relationship.coach.user.name,
+                    avatarUrl: relationship.coach.user.avatarUrl,
+                  },
+                },
+              }
             : null,
+        coachGone: coachGoneReason(
+          relationship && {
+            status: relationship.status,
+            endedBy: relationship.endedBy,
+            coachDeleted: relationship.coach.user.deletedAt !== null,
+          }
+        ),
       }
     : null;
 
-  // The paired account for the nav's one-click switch — only surfaced when
+  // The paired account for the nav's one-click switch: only surfaced when
   // it could actually be switched into (exists, live, not demo-locked).
   let linkedAccount: { role: "COACH" | "CLIENT"; name: string } | null = null;
   if (user.linkedUserId) {
@@ -93,14 +115,14 @@ export async function GET() {
     hasNativeApp: Boolean(nativeAppFirstSeenAt),
     clientProfile,
     linkedAccount,
-    // Lets the nav show the Admin entry point. Informational only — every
+    // Lets the nav show the Admin entry point. Informational only: every
     // /admin page and API independently re-checks the allowlist server-side.
     isAdmin: isAdminEmail(session.user.email),
   });
 }
 
 /**
- * DELETE /api/me — the signed-in person retires their own account.
+ * DELETE /api/me: the signed-in person retires their own account.
  *
  * Password re-entry is the confirmation: an open laptop or a borrowed phone
  * must not be enough to delete someone. The check runs through the same
@@ -108,7 +130,7 @@ export async function GET() {
  * Demo accounts are shared fixtures and can't be deleted by anyone.
  *
  * What deletion does is in lib/account-deletion.ts. The response is the
- * caller's cue to drop its session — the cookie or token stops working
+ * caller's cue to drop its session: the cookie or token stops working
  * regardless, since getSession() refuses deleted users.
  */
 export async function DELETE(req: Request) {

@@ -11,7 +11,7 @@ import { continuePlanSchema } from "@/lib/validations/schemas";
 
 /**
  * POST /api/coach/clients/[id]/plan/continue
- * Runs the client's finished plan again for another cycle — the one-tap
+ * Runs the client's finished plan again for another cycle: the one-tap
  * alternative to building a new block for a client who is doing fine on
  * this one. Body (optional): { startOn: "today" | "monday" }, default today.
  */

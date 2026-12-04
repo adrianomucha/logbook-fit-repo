@@ -31,6 +31,7 @@ import type { WorkoutPlan } from '@/types';
 import type { PlanSummary } from '@/types/api';
 import { rosterSummary } from '@logbook/shared/roster';
 import { CREATE_PLAN, INVITE_CLIENT } from '@logbook/shared/coach-copy';
+import { SITE_NAME } from '@/lib/seo';
 
 // The roster is the coach's home, so /coach opens on it; Plans is ?view=plans
 type View = 'clients' | 'plans';
@@ -101,7 +102,7 @@ export function CoachDashboard() {
   const [showRemoveSampleConfirm, setShowRemoveSampleConfirm] = useState(false);
 
   // --- API hooks ---
-  // Same /api/me request the nav's account menu makes — SWR dedups it
+  // Same /api/me request the nav's account menu makes: SWR dedups it
   const { user, isLoading: isUserLoading } = useCurrentUser();
   const { clients: dashboardClients, isLoading: isDashboardLoading, error: dashboardError, refresh: refreshDashboard } = useCoachDashboard();
   const { plans: apiPlans, createPlan, deletePlan, refresh: refreshPlans, isLoading: isPlansLoading } = useCoachPlans();
@@ -138,7 +139,7 @@ export function CoachDashboard() {
     return plan?.assignedTo.length ?? 0;
   };
 
-  // Names of clients on each plan — feeds the avatar stack on live rows
+  // Names of clients on each plan: feeds the avatar stack on live rows
   const getClientsForTemplate = (planId: string) => {
     const plan = apiPlans.find((p) => p.id === planId);
     return (
@@ -156,6 +157,12 @@ export function CoachDashboard() {
   useEffect(() => {
     setCurrentView(searchParams?.get('view') === 'plans' ? 'plans' : 'clients');
   }, [searchParams]);
+
+  // Both views share one route, so the page metadata titles them both
+  // "Clients": name the tab for the view that's actually showing
+  useEffect(() => {
+    document.title = `${currentView === 'plans' ? 'Plans' : 'Clients'} · ${SITE_NAME}`;
+  }, [currentView]);
 
   const handleUpdatePlan = () => {
     refreshPlans();
@@ -251,7 +258,7 @@ export function CoachDashboard() {
         isOpen={showInviteModal}
         onClose={() => {
           setShowInviteModal(false);
-          // The modal generates a link on open — reflect it in the guide
+          // The modal generates a link on open: reflect it in the guide
           refreshInvites();
         }}
       />
@@ -312,7 +319,7 @@ export function CoachDashboard() {
 
       <CoachNav activeTab={currentView} />
 
-      <div className="max-w-7xl mx-auto px-4 pt-5 sm:px-6 sm:pt-10 lg:px-8">
+      <main className="max-w-7xl mx-auto px-4 pt-5 sm:px-6 sm:pt-10 lg:px-8">
 
         {currentView === 'clients' && (
           <div className="space-y-6 sm:space-y-8">
@@ -338,12 +345,13 @@ export function CoachDashboard() {
             {isDashboardBootstrapping ? (
               // Same box the getting-started composition centres in, so the
               // spinner doesn't hand off to a screen that jumps
-              <div className="flex items-center justify-center py-12 sm:min-h-[calc(100dvh-6.5rem-1px)] sm:py-0 animate-enter">
-                <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+              <div role="status" className="flex items-center justify-center py-12 sm:min-h-[calc(100dvh-6.5rem-1px)] sm:py-0 animate-enter">
+                <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" aria-hidden="true" />
+                <span className="sr-only">Loading clients</span>
               </div>
             ) : dashboardError && dashboardClients.length === 0 ? (
               // A failed fetch must never masquerade as the "no clients yet"
-              // onboarding state — a coach with a full roster would see it
+              // onboarding state: a coach with a full roster would see it
               <LoadErrorState copy={ROSTER_LOAD_ERROR_COPY} onRetry={() => refreshDashboard()} />
             ) : showGettingStarted ? (
               <div className="animate-enter" style={{ animationDelay: '60ms' }}>
@@ -372,11 +380,11 @@ export function CoachDashboard() {
               </div>
             ) : (
               <>
-                {/* Sample-mode strip — persistent reminder + exit while exploring */}
+                {/* Sample-mode strip: persistent reminder + exit while exploring */}
                 {hasSampleClient && (
                   <div className="animate-enter flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3 rounded-xl border border-dashed border-border bg-muted/40 px-4 py-3">
                     <div className="flex items-center gap-2.5 flex-1 min-w-0">
-                      <FlaskConical className="w-4 h-4 text-muted-foreground shrink-0" />
+                      <FlaskConical className="w-4 h-4 text-muted-foreground shrink-0" aria-hidden="true" />
                       <p className="text-sm text-muted-foreground antialiased">
                         You&apos;re exploring with a sample client. The history is
                         generated, everything else is the real product.
@@ -424,8 +432,9 @@ export function CoachDashboard() {
 
             <section>
               {isPlansLoading ? (
-                <div className="flex items-center justify-center py-20">
-                  <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+                <div role="status" className="flex items-center justify-center py-20">
+                  <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" aria-hidden="true" />
+                  <span className="sr-only">Loading plans</span>
                 </div>
               ) : templates.length > 0 ? (
                 <PlanTemplateList
@@ -441,7 +450,7 @@ export function CoachDashboard() {
             </section>
           </div>
         )}
-      </div>
+      </main>
     </div>
   );
 }

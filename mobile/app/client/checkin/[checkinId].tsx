@@ -12,6 +12,7 @@ import { ChoiceGrid, type Choice } from '@/components/checkin/ChoiceGrid';
 import { BACK_HOME, CHECKIN_ALREADY_SENT, CHECKIN_EXPIRED, CHECKIN_LOAD_ERROR, CHECKIN_NOT_FOUND, checkInReplyNote } from '@logbook/shared/client-copy';
 import { PressableScale } from '@/components/motion';
 import { haptic } from '@/lib/haptics';
+import { useAnnounce } from '@/lib/a11y';
 
 const EFFORT_OPTIONS: Choice[] = [
   { value: 'EASY', label: 'Too Easy', emoji: '😴', tone: 'success' },
@@ -26,7 +27,7 @@ const FEELING_OPTIONS: Choice[] = [
   { value: 'RUN_DOWN', label: 'Run Down', emoji: '🥴', tone: 'destructive' },
 ];
 
-/** A centred card with an icon, title, body and the way back — the form's terminal states. */
+/** A centred card with an icon, title, body and the way back: the form's terminal states. */
 function Terminal({ icon, tone, title, body, onBack, onRetry }: { icon: 'alert-triangle' | 'check-circle'; tone: 'muted' | 'success'; title: string; body: string; onBack: () => void; onRetry?: () => void }) {
   return (
     <View className="flex-1 items-center justify-center bg-background px-4">
@@ -39,14 +40,14 @@ function Terminal({ icon, tone, title, body, onBack, onRetry }: { icon: 'alert-t
         ) : (
           <Feather name={icon} size={40} color="#a3a3a3" />
         )}
-        <Text className="mt-4 font-sans-bold text-lg tracking-tight text-foreground">{title}</Text>
+        <Text accessibilityRole="header" className="mt-4 font-sans-bold text-lg tracking-tight text-foreground">{title}</Text>
         <Text className="mb-5 mt-1.5 text-center font-sans text-sm text-muted-foreground">{body}</Text>
         {onRetry ? (
-          <Button variant="primary" className="mb-2 h-11 px-6" onPress={onRetry}>
+          <Button variant="primary" className="mb-2 min-h-11 px-6" onPress={onRetry}>
             {CHECKIN_LOAD_ERROR.retry}
           </Button>
         ) : null}
-        <Button variant={onRetry ? 'ghost' : 'primary'} className="h-11 px-6" onPress={onBack}>
+        <Button variant={onRetry ? 'ghost' : 'primary'} className="min-h-11 px-6" onPress={onBack}>
           {BACK_HOME}
         </Button>
       </View>
@@ -55,7 +56,7 @@ function Terminal({ icon, tone, title, body, onBack, onRetry }: { icon: 'alert-t
 }
 
 /**
- * The success screen replaces the form — the web's redesigned confirmation:
+ * The success screen replaces the form: the web's redesigned confirmation:
  * volt check, "Sent to <coach>", and a receipt of what was sent so the
  * moment isn't a void. Two ways onward: back to today, or the chat.
  */
@@ -86,7 +87,7 @@ function SentScreen({
       contentContainerStyle={{ paddingTop: insets.top + 40, paddingBottom: insets.bottom + 40, paddingHorizontal: 16 }}
     >
       <View className="gap-6">
-        {/* Volt check — the same celebration mark the workout-complete state carries */}
+        {/* Volt check: the same celebration mark the workout-complete state carries */}
         <View className="h-16 w-16 items-center justify-center rounded-full bg-brand">
           <Feather name="check" size={32} color="#1e2702" />
         </View>
@@ -119,11 +120,11 @@ function SentScreen({
         ) : null}
 
         <View className="gap-1.5 pt-1">
-          {/* Same volt CTA the today card uses — one clear way onward */}
+          {/* Same volt CTA the today card uses: one clear way onward */}
           <Button variant="brand" onPress={onHome}>
             {BACK_HOME}
           </Button>
-          <PressableScale onPress={onMessage} accessibilityRole="button" className="h-11 items-center justify-center rounded-xl">
+          <PressableScale onPress={onMessage} accessibilityRole="button" className="min-h-11 items-center justify-center rounded-xl">
             <Text className="font-sans-medium text-sm text-muted-foreground">Message {coachFirstName ?? 'your coach'}</Text>
           </PressableScale>
         </View>
@@ -132,7 +133,7 @@ function SentScreen({
   );
 }
 
-/** The client's check-in form — the web's ClientCheckInForm, one to one. */
+/** The client's check-in form: the web's ClientCheckInForm, one to one. */
 export default function CheckInScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -145,6 +146,8 @@ export default function CheckInScreen() {
   const [clientFeeling, setClientFeeling] = useState<string | null>(null);
   const [painBlockers, setPainBlockers] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
+  // The first problem, said aloud: the errors sit under their questions, out of VoiceOver's way
+  useAnnounce(Object.values(errors).find(Boolean));
   const [showSuccess, setShowSuccess] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -211,7 +214,7 @@ export default function CheckInScreen() {
     } catch (err) {
       haptic.error();
       if (err instanceof ApiError && err.status === 404) {
-        // Answered elsewhere or expired while the form sat open — refetch so
+        // Answered elsewhere or expired while the form sat open: refetch so
         // the right terminal screen renders instead of a dead end.
         await refresh();
         setErrors({ submit: 'This check-in is no longer open. It may have been answered already or expired.' });
@@ -234,11 +237,11 @@ export default function CheckInScreen() {
       >
         <View className="gap-8">
           <View className="py-4">
-            <Pressable onPress={goHome} hitSlop={8} className="mb-3 self-start">
+            <Pressable onPress={goHome} hitSlop={8} accessibilityRole="button" accessibilityLabel="Back" className="mb-3 self-start">
               <Text className="font-mono-medium text-[11px] uppercase tracking-[1.6px] text-muted-foreground">← Back</Text>
             </Pressable>
             <Eyebrow className="mb-1">Check-in</Eyebrow>
-            <Text className="font-sans-bold text-2xl tracking-tight text-foreground">Time to check in</Text>
+            <Text accessibilityRole="header" className="font-sans-bold text-2xl tracking-tight text-foreground">Time to check in</Text>
           </View>
 
           <View>
@@ -274,6 +277,7 @@ export default function CheckInScreen() {
           <View>
             <Text className="mb-3 font-mono-medium text-[11px] uppercase tracking-[1.6px] text-muted-foreground">Anything else for your coach?</Text>
             <TextInput
+              accessibilityLabel="Anything else for your coach?"
               className="min-h-[88px] rounded-md border border-input bg-background px-3 py-2 font-sans text-base text-foreground"
               placeholder="Right knee twinged on squats Wednesday"
               placeholderTextColor="#737373"

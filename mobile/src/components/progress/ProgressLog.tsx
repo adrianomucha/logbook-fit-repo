@@ -85,7 +85,8 @@ function Entry({ entry, first }: { entry: LogEntry; first: boolean }) {
       </View>
       {entry.kind === 'coach' ? (
         <View className="flex-1 rounded-xl bg-muted px-3.5 py-3">
-          <Text className="font-sans-semibold text-xs text-muted-foreground">{entry.title}</Text>
+          {/* foreground/70, not muted-foreground: on bg-muted that measures 4.34:1, under 4.5 */}
+          <Text className="font-sans-semibold text-xs text-foreground/70">{entry.title}</Text>
           <Text className="mt-1 font-sans text-sm leading-5 text-foreground">{entry.note}</Text>
         </View>
       ) : (
@@ -143,7 +144,7 @@ export function ProgressLog({ weeks }: { weeks: LogWeek[] }) {
         </View>
       ))}
       {weeks.length > LOG_PAGE_WEEKS ? (
-        <Pressable onPress={() => setShowAll((v) => !v)} className="h-11 flex-row items-center justify-center gap-1 active:opacity-60">
+        <Pressable onPress={() => setShowAll((v) => !v)} accessibilityRole="button" accessibilityState={{ expanded: showAll }} className="min-h-11 flex-row items-center justify-center gap-1 active:opacity-60">
           <Feather name={showAll ? 'chevron-up' : 'chevron-down'} size={16} color="#737373" />
           <Text className="font-mono text-[11px] uppercase tracking-[1.4px] text-muted-foreground">{showAll ? 'Show less' : 'Show earlier weeks'}</Text>
         </Pressable>

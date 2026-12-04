@@ -6,6 +6,8 @@ import { formatExercisePrescription, getCompletedSetsCount } from '@logbook/shar
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { Button, Eyebrow } from '@/components/ui';
 import { haptic } from '@/lib/haptics';
+import { FLAG_NOTE_PLACEHOLDER } from '@logbook/shared/flag-message';
+import { useAnnounce } from '@/lib/a11y';
 
 interface FlagMessageSheetProps {
   exercise: WorkoutExercise | null;
@@ -14,13 +16,14 @@ interface FlagMessageSheetProps {
   onSend: (message: string) => Promise<void>;
 }
 
-/** "Message coach" about a flagged exercise — the exercise context rides along automatically. */
+/** "Message coach" about a flagged exercise: the exercise context rides along automatically. */
 export function FlagMessageSheet({ exercise, onClose, onSend }: FlagMessageSheetProps) {
   const insets = useSafeAreaInsets();
   const { weightUnit } = useCurrentUser();
   const [message, setMessage] = useState('');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  useAnnounce(error);
 
   useEffect(() => {
     if (exercise) {
@@ -49,8 +52,8 @@ export function FlagMessageSheet({ exercise, onClose, onSend }: FlagMessageSheet
       <KeyboardAvoidingView className="flex-1 bg-background" behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View className="flex-1 px-5" style={{ paddingTop: 20, paddingBottom: insets.bottom + 16 }}>
           <View className="mb-4 flex-row items-center justify-between">
-            <Text className="font-sans-bold text-sm uppercase tracking-tight text-foreground">Message coach</Text>
-            <Pressable onPress={onClose} hitSlop={12} disabled={sending}>
+            <Text accessibilityRole="header" className="font-sans-bold text-sm uppercase tracking-tight text-foreground">Message coach</Text>
+            <Pressable onPress={onClose} hitSlop={12} disabled={sending} accessibilityRole="button">
               <Eyebrow>Close</Eyebrow>
             </Pressable>
           </View>
@@ -71,8 +74,9 @@ export function FlagMessageSheet({ exercise, onClose, onSend }: FlagMessageSheet
           ) : null}
 
           <TextInput
+            accessibilityLabel={exercise ? `Message for your coach about ${exercise.exercise.name}` : 'Message for your coach'}
             className="min-h-[120px] rounded-lg border border-input bg-background px-3 py-3 font-sans text-base text-foreground"
-            placeholder="Add more context for your coach..."
+            placeholder={FLAG_NOTE_PLACEHOLDER}
             placeholderTextColor="#737373"
             value={message}
             onChangeText={setMessage}

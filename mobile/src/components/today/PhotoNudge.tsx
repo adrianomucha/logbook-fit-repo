@@ -11,7 +11,7 @@ interface PhotoNudgeProps {
 
 /**
  * The coach sees the client as a monogram on their roster until a photo is
- * set — the web's nudge in WelcomeAwaitingPlan: the monogram they'd
+ * set: the web's nudge in WelcomeAwaitingPlan: the monogram they'd
  * otherwise be, one line, and a small outline action.
  */
 export function PhotoNudge({ clientName, coachName, onAddPhoto }: PhotoNudgeProps) {
@@ -28,7 +28,7 @@ export function PhotoNudge({ clientName, coachName, onAddPhoto }: PhotoNudgeProp
       <PressableScale
         onPress={onAddPhoto}
         accessibilityRole="button"
-        className="ml-12 h-9 flex-row items-center gap-1.5 self-start rounded-lg border border-border bg-background px-3"
+        className="ml-12 min-h-9 flex-row items-center gap-1.5 self-start rounded-lg border border-border bg-background px-3"
       >
         <Feather name="camera" size={14} color="#0a0a0a" />
         <Text className="font-sans-semibold text-sm text-foreground">Add photo</Text>

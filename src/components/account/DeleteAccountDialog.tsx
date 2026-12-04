@@ -21,7 +21,7 @@ interface DeleteAccountDialogProps {
 const CONFIRM_PHRASE = 'DELETE';
 
 /**
- * "Delete account" — reached from the danger zone in Settings → Account
+ * "Delete account": reached from the danger zone in Settings → Account
  * (both roles). Two proofs of intent: typing DELETE (can't be muscle
  * memory) and the password (can't be someone else at an open laptop). On
  * success the session is ended

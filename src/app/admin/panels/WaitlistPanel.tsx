@@ -7,6 +7,8 @@ import { BacklogNudge } from './BacklogNudge';
 import { setupCallLink } from '@/lib/setup-call';
 import { countBacklogNudges } from '@/lib/setup-call-nudge';
 import { callOutcomeCounts, upcomingCallPrep } from '@/lib/call-prep';
+import { channelFunnel } from '@/lib/channel-funnel';
+import { ChannelFunnel } from './ChannelFunnel';
 import { UpcomingCalls } from './UpcomingCalls';
 
 const dateFmt = new Intl.DateTimeFormat('en-US', {
@@ -160,7 +162,11 @@ export async function WaitlistPanel({ adminUserId }: { adminUserId?: string } = 
   const entries = [...rows].sort(upcomingCallFirst);
   // Who the one-off backlog email would still reach (none without a link)
   const backlogCount = setupCallLink() ? await countBacklogNudges() : 0;
-  const [calls, outcomes] = await Promise.all([upcomingCallPrep(), callOutcomeCounts()]);
+  const [calls, outcomes, funnel] = await Promise.all([
+    upcomingCallPrep(),
+    callOutcomeCounts(),
+    channelFunnel(),
+  ]);
   const upcomingCalls = entries.filter(
     (e) => e.callStatus === 'BOOKED' && e.callStartsAt && e.callStartsAt.getTime() >= Date.now()
   ).length;
@@ -172,18 +178,6 @@ export async function WaitlistPanel({ adminUserId }: { adminUserId?: string } = 
     },
     { PENDING: 0, INVITED: 0, JOINED: 0 } as Record<WaitlistStatus, number>
   );
-
-  // Signups per channel: the number that decides where the next push goes.
-  // Entries from before attribution existed have no source and group as
-  // "unknown" rather than being dropped from the count.
-  const bySource = [...
-    entries
-      .reduce((acc, entry) => {
-        const key = entry.source || 'unknown';
-        acc.set(key, (acc.get(key) ?? 0) + 1);
-        return acc;
-      }, new Map<string, number>())
-  ].sort((a, b) => b[1] - a[1]);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col py-10">
@@ -223,26 +217,7 @@ export async function WaitlistPanel({ adminUserId }: { adminUserId?: string } = 
 
         <UpcomingCalls calls={calls} outcomes={outcomes} timeZone={timeZone} />
 
-        {bySource.length > 0 && (
-          <div className="mt-8">
-            <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
-              By channel
-            </p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              {bySource.map(([source, count]) => (
-                <span
-                  key={source}
-                  className="inline-flex items-center gap-2 rounded-lg border border-border px-3 py-1.5 text-sm"
-                >
-                  <span className="font-medium">{source}</span>
-                  <span className="font-mono font-semibold tabular-nums text-muted-foreground">
-                    {count}
-                  </span>
-                </span>
-              ))}
-            </div>
-          </div>
-        )}
+        <ChannelFunnel rows={funnel.rows} total={funnel.total} />
 
         {/* min-h-0 lets the table shrink to the viewport and scroll inside
             this container, so the page itself never scrolls vertically */}

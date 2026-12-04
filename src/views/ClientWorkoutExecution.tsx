@@ -9,7 +9,7 @@ import { ExerciseCard } from '@/components/client/execution/ExerciseCard';
 import { FinishWorkoutButton } from '@/components/client/execution/FinishWorkoutButton';
 import { FlagMessageSheet } from '@/components/client/execution/FlagMessageSheet';
 import type { WorkoutExercise } from '@/types/api';
-import { groupBySuperset, isSuperset, exerciseLabel } from '@/lib/superset';
+import { groupBySuperset, groupContaining, isSuperset, exerciseLabel, restAfterSet } from '@/lib/superset';
 import { Link2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
@@ -21,13 +21,22 @@ import { WORKOUT_LOAD_ERROR_COPY, WORKOUT_NOT_FOUND_COPY } from '@logbook/shared
 import { StateView } from '@/components/states/StateView';
 import { format } from 'date-fns';
 import { buildFlagMessageContent } from '@logbook/shared/flag-message';
-import { formatExercisePrescription, getLoggedSetsCount, NOTHING_LOGGED_COPY } from '@logbook/shared/workout-execution';
+import {
+  FINISH_PARTIAL_COPY,
+  finishPartialMessage,
+  formatExercisePrescription,
+  getLoggedSetsCount,
+  NOTHING_LOGGED_COPY,
+} from '@logbook/shared/workout-execution';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useWorkoutClock } from '@/hooks/useWorkoutClock';
 import { EffortPicker } from '@/components/client/EffortPicker';
 import { workoutTitle } from '@logbook/shared/progress';
 import { parseSessionName } from '@logbook/shared/parse-session-name';
 import { AUTO_FINISHED_COPY } from '@logbook/shared/auto-finish';
+import { weekCompletedBy, type CompletedWeek } from '@logbook/shared/week-complete';
+import { useClientWeekOverview } from '@/hooks/api/useClientWeekOverview';
+import { WeekCompleteCelebration } from '@/components/client/execution/WeekCompleteCelebration';
 
 export function ClientWorkoutExecution() {
   const router = useRouter();
@@ -55,6 +64,9 @@ export function ClientWorkoutExecution() {
   const [isFinishing, setIsFinishing] = useState(false);
   const [showPartialConfirm, setShowPartialConfirm] = useState(false);
   const [showCelebration, setShowCelebration] = useState(false);
+  // Set when the workout just finished was the week's last one open
+  const [completedWeek, setCompletedWeek] = useState<CompletedWeek | null>(null);
+  const { weekOverview } = useClientWeekOverview();
   const [isSavingRating, setIsSavingRating] = useState(false);
   const [showRestartConfirm, setShowRestartConfirm] = useState(false);
   const [isRestarting, setIsRestarting] = useState(false);
@@ -71,10 +83,10 @@ export function ClientWorkoutExecution() {
     durationMin: number;
   } | null>(null);
 
-  // Auto-expand first incomplete exercise on load — once. Re-running whenever
+  // Auto-expand first incomplete exercise on load: once. Re-running whenever
   // expandedExerciseId goes null would make collapsing a card impossible (it
   // snaps back open) and pop the first card open after the last one completes.
-  // Viewing the page does NOT start the workout — the completion is created
+  // Viewing the page does NOT start the workout: the completion is created
   // on the first interaction.
   const didAutoExpandRef = useRef(false);
   useEffect(() => {
@@ -101,6 +113,8 @@ export function ClientWorkoutExecution() {
   // Auto-advance: when the currently-expanded exercise becomes fully complete,
   // collapse it and jump to the next incomplete exercise (scrolling it into view).
   const completeIdsRef = useRef<Set<string> | null>(null);
+  // The finished exercise's rest, counted down at the top of the next one
+  const [restBefore, setRestBefore] = useState<{ workoutExerciseId: string; seconds: number } | null>(null);
   useEffect(() => {
     if (isReadOnly || exercises.length === 0) return;
 
@@ -117,21 +131,27 @@ export function ClientWorkoutExecution() {
     const prev = completeIdsRef.current;
     completeIdsRef.current = nowComplete;
 
-    // Only react when the exercise the user is looking at just got completed.
+    // Only react when what the user has open just got completed: the whole
+    // superset, not one of its members, since its sets alternate.
+    const openGroup = groupContaining(exercises, expandedExerciseId);
     if (
-      expandedExerciseId &&
-      nowComplete.has(expandedExerciseId) &&
-      !prev.has(expandedExerciseId)
+      openGroup.length > 0 &&
+      openGroup.every((e) => nowComplete.has(e.workoutExerciseId)) &&
+      !openGroup.every((e) => prev.has(e.workoutExerciseId))
     ) {
       const next = exercises.find((e) => !isExerciseComplete(e));
       if (next) {
         setExpandedExerciseId(next.workoutExerciseId);
+        // A superset opens as one station: bring all of it into view, label included
+        const target = groupContaining(exercises, next.workoutExerciseId)[0] ?? next;
+        const rest = restAfterSet(openGroup, openGroup.length - 1);
+        setRestBefore(rest ? { workoutExerciseId: target.workoutExerciseId, seconds: rest } : null);
         // Scroll the next exercise to just below the sticky header. Measure the
         // header height (it varies with the title) so the row never hides under it.
         // Two frames: let the collapse/expand reflow settle before measuring.
         requestAnimationFrame(() =>
           requestAnimationFrame(() => {
-            const el = document.getElementById(`exercise-${next.workoutExerciseId}`);
+            const el = document.getElementById(`exercise-group-${target.workoutExerciseId}`);
             if (!el) return;
             const headerH =
               document.querySelector('header')?.getBoundingClientRect().height ?? 0;
@@ -141,6 +161,7 @@ export function ClientWorkoutExecution() {
         );
       } else {
         setExpandedExerciseId(null);
+        setRestBefore(null);
       }
     }
   }, [exercises, expandedExerciseId, isReadOnly]);
@@ -179,7 +200,7 @@ export function ClientWorkoutExecution() {
         question: content,
       });
 
-      // Send via messages API — recipient (the coach) is resolved server-side
+      // Send via messages API: recipient (the coach) is resolved server-side
       try {
         await apiFetch('/api/messages', {
           method: 'POST',
@@ -199,11 +220,15 @@ export function ClientWorkoutExecution() {
     [messageSheetExercise, completionId, weightUnit]
   );
 
-  // Handle exercise expand toggle
+  // A superset opens and closes as one station: its sets alternate, so
+  // every member stays open while any of them is
+  const openIds = new Set(
+    groupContaining(exercises, expandedExerciseId).map((e) => e.workoutExerciseId)
+  );
   const handleToggleExpand = (workoutExerciseId: string) => {
-    setExpandedExerciseId((prev) =>
-      prev === workoutExerciseId ? null : workoutExerciseId
-    );
+    setExpandedExerciseId(openIds.has(workoutExerciseId) ? null : workoutExerciseId);
+    // Choosing an exercise by hand ends the rest the last one handed over
+    setRestBefore(null);
   };
 
   // Handle finish workout
@@ -222,7 +247,7 @@ export function ClientWorkoutExecution() {
 
   // Complete the workout (starts it first if the user hasn't logged anything).
   // Ref guard: isFinishing state is stale within the same tick, so a fast
-  // double-tap would finish twice — the second call 400s after the first
+  // double-tap would finish twice: the second call 400s after the first
   // succeeds and used to toast an error over a successful finish.
   const finishingRef = useRef(false);
   const completeWorkout = async () => {
@@ -255,6 +280,8 @@ export function ClientWorkoutExecution() {
           durationMin: Math.max(1, Math.round(result.durationSec / 60)),
         });
       }
+      // The last workout of the week gets the week-complete screen
+      setCompletedWeek(weekCompletedBy(weekOverview, dayId));
       setShowCelebration(true);
       // No auto-dismiss timer: the effort-rating buttons are a live decision,
       // and a 6s redirect used to take them off screen mid-thought (WCAG 2.2.1).
@@ -313,7 +340,7 @@ export function ClientWorkoutExecution() {
           body: JSON.stringify({ effortRating: rating }),
         });
       } catch {
-        // Non-critical — effort rating can be given from dashboard later
+        // Non-critical: effort rating can be given from dashboard later
       }
     }
 
@@ -354,13 +381,27 @@ export function ClientWorkoutExecution() {
     );
   }
 
+  // The workout that closed out the week gets the week-complete screen
+  if (showCelebration && completedWorkoutData && completedWeek) {
+    return (
+      <WeekCompleteCelebration
+        week={completedWeek}
+        workoutTitle={workoutTitle(day.name ?? 'Workout')}
+        durationMin={completedWorkoutData.durationMin}
+        onRate={handleEffortRating}
+        onSkip={handleCelebrationDismiss}
+        isSavingRating={isSavingRating}
+      />
+    );
+  }
+
   // Celebration overlay with effort rating
   if (showCelebration && completedWorkoutData) {
     return (
       <div
         className="fixed inset-0 z-50 bg-background flex flex-col items-center justify-center p-6 pt-[env(safe-area-inset-top)] pb-[max(1.5rem,env(safe-area-inset-bottom))]"
       >
-        {/* Celebration Header — volt burst, mono eyebrow */}
+        {/* Celebration Header: volt burst, mono eyebrow */}
         <div className="text-center mb-8">
           <div className="w-20 h-20 mx-auto mb-5 rounded-full bg-brand flex items-center justify-center animate-completion-pop">
             <Check className="w-10 h-10 text-brand-foreground" strokeWidth={3} />
@@ -373,7 +414,7 @@ export function ClientWorkoutExecution() {
           </h1>
         </div>
 
-        {/* Workout Summary — flat stat blocks, mono data voice */}
+        {/* Workout Summary: flat stat blocks, mono data voice */}
         <div
           className="flex gap-2 sm:gap-3 mb-8 sm:mb-10 w-full max-w-xs animate-fade-in-up"
           style={{ animationDelay: '80ms' }}
@@ -438,7 +479,7 @@ export function ClientWorkoutExecution() {
         clockSec={clockSec}
       />
 
-      {/* Exercise list — open and full-width: bigger tap targets mid-workout */}
+      {/* Exercise list: open and full-width: bigger tap targets mid-workout */}
       <div
         className={cn(
           'px-4 pt-4 max-w-2xl mx-auto w-full flex-1',
@@ -468,20 +509,23 @@ export function ClientWorkoutExecution() {
                 id={`exercise-${exercise.workoutExerciseId}`}
                 exercise={exercise}
                 exerciseLabel={exerciseLabel(groupIndex + 1, memberIndex, group.length)}
-                isExpanded={expandedExerciseId === exercise.workoutExerciseId}
+                isExpanded={openIds.has(exercise.workoutExerciseId)}
                 onToggleExpand={() => handleToggleExpand(exercise.workoutExerciseId)}
                 onToggleSet={toggleSet}
                 onUpdateSet={updateSet}
                 onToggleFlag={() => toggleFlag(exercise.workoutExerciseId)}
                 onUpdateFlagNote={(note) => updateFlagNote(exercise.workoutExerciseId, note)}
                 onMessageCoach={() => handleMessageCoach(exercise.workoutExerciseId)}
+                restSeconds={restAfterSet(group, memberIndex)}
+                restBefore={restBefore?.workoutExerciseId === exercise.workoutExerciseId ? restBefore.seconds : null}
+                onSkipRestBefore={() => setRestBefore(null)}
                 isReadOnly={isReadOnly}
               />
             );
 
             if (!isSuperset(group)) {
               return (
-                <div key={group[0].workoutExerciseId} className="py-1.5">
+                <div key={group[0].workoutExerciseId} id={`exercise-group-${group[0].workoutExerciseId}`} className="py-1.5">
                   {renderCard(group[0], 0)}
                 </div>
               );
@@ -489,7 +533,7 @@ export function ClientWorkoutExecution() {
 
             // Superset: members share a volt left rail so they read as one station
             return (
-              <div key={group[0].workoutExerciseId} className="py-3.5">
+              <div key={group[0].workoutExerciseId} id={`exercise-group-${group[0].workoutExerciseId}`} className="py-3.5">
                 <div className="flex items-center gap-1.5 mb-1">
                   <Link2 className="w-3 h-3 text-muted-foreground/60" />
                   <span className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
@@ -546,10 +590,10 @@ export function ClientWorkoutExecution() {
         isOpen={showPartialConfirm}
         onClose={() => setShowPartialConfirm(false)}
         onConfirm={completeWorkout}
-        title="Finish this workout?"
-        message={`You've completed ${stats.exercisesDone} of ${stats.exercisesTotal} exercises. The rest will be logged as skipped.`}
-        confirmLabel="Finish workout"
-        cancelLabel="Keep going"
+        title={FINISH_PARTIAL_COPY.title}
+        message={finishPartialMessage(stats.exercisesDone, stats.exercisesTotal)}
+        confirmLabel={FINISH_PARTIAL_COPY.confirm}
+        cancelLabel={FINISH_PARTIAL_COPY.cancel}
         icon={Flag}
       />
     </div>

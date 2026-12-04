@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Text, TextInput, View } from 'react-native';
 import { haptic } from '@/lib/haptics';
 import type { TrackingType } from '@logbook/shared/reps';
@@ -15,11 +15,13 @@ interface SetRowProps {
   repsTarget?: string | number;
   /** Coach-prescribed weight, stored lb */
   weightTarget?: string | number;
-  /** The athlete's unit — the weight cell shows and takes this */
+  /** The athlete's unit: the weight cell shows and takes this */
   weightUnit: WeightUnit;
   actualReps?: number | null;
   /** Logged weight, stored lb */
   actualWeight?: number | null;
+  /** Weight logged on an earlier set, stored lb: shown in place of the target until this cell is edited */
+  carriedWeight?: number | null;
   /** Last session's result, compact ("52.5×8") */
   previous?: string;
   completed: boolean;
@@ -52,6 +54,7 @@ export function SetRow({
   weightUnit,
   actualReps,
   actualWeight,
+  carriedWeight,
   previous,
   completed,
   onToggle,
@@ -67,15 +70,29 @@ export function SetRow({
   const targetWeight = parseTargetWeight(weightTarget);
   const defaultWeight = targetWeight != null ? toDisplayWeight(targetWeight, weightUnit) : undefined;
   const loggedWeight = actualWeight != null ? toDisplayWeight(actualWeight, weightUnit) : undefined;
+  const carried = carriedWeight != null ? toDisplayWeight(carriedWeight, weightUnit) : undefined;
   const logWeight = (typed: number) =>
-    onChangeWeight?.(fromDisplayWeight(typed, weightUnit, [actualWeight, targetWeight]));
+    onChangeWeight?.(fromDisplayWeight(typed, weightUnit, [actualWeight, carriedWeight, targetWeight]));
 
   const [reps, setReps] = useState(
     actualReps != null ? String(actualReps) : defaultReps != null ? String(defaultReps) : ''
   );
   const [weight, setWeight] = useState(
-    loggedWeight != null ? String(loggedWeight) : defaultWeight != null ? String(defaultWeight) : ''
+    loggedWeight != null
+      ? String(loggedWeight)
+      : carried != null
+        ? String(carried)
+        : defaultWeight != null
+          ? String(defaultWeight)
+          : ''
   );
+
+  // Follow a weight changed on an earlier set until this set has its own
+  const weightEditedRef = useRef(false);
+  useEffect(() => {
+    if (weightEditedRef.current || actualWeight != null || completed || carried == null) return;
+    setWeight(String(carried));
+  }, [carried, actualWeight, completed]);
 
   const commitReps = (raw: string) => {
     const v = raw.replace(/[^\d]/g, '');
@@ -84,6 +101,7 @@ export function SetRow({
     if (!Number.isNaN(n) && n >= 0) onChangeReps?.(n);
   };
   const commitWeight = (raw: string) => {
+    weightEditedRef.current = true;
     const v = raw.replace(/[^\d.]/g, '');
     setWeight(v);
     const n = parseFloat(v);
@@ -115,20 +133,20 @@ export function SetRow({
     onToggle();
   };
 
-  // Countdown from whatever is in the seconds cell — the athlete can retype
-  // it to hold longer or shorter than prescribed — else the prescription.
+  // Countdown from whatever is in the seconds cell, the athlete can retype
+  // it to hold longer or shorter than prescribed, else the prescription.
   const typedSeconds = parseInt(reps, 10);
   const timerTarget = !Number.isNaN(typedSeconds) && typedSeconds > 0 ? typedSeconds : defaultReps;
   const showCountdown = isTime && showTimer && !completed && !isReadOnly;
 
   // Font size only, no line height: on iOS a lineHeight on a one-line
   // TextInput pushes the text below the middle of the box
-  const inputClass = `h-11 rounded-lg py-0 text-center font-mono-bold text-[16px] ${
+  const inputClass = `min-h-11 rounded-lg py-0 text-center font-mono-bold text-[16px] ${
     completed ? 'bg-transparent text-muted-foreground' : 'bg-muted/50 text-foreground'
   }`;
 
   const row = (
-    <View className={`h-14 flex-row items-center gap-2 ${showDivider ? 'border-t border-border/30' : ''}`}>
+    <View className={`min-h-14 flex-row items-center gap-2 ${showDivider ? 'border-t border-border/30' : ''}`}>
       <Text
         style={{ width: SET_COLS.set }}
         className={`font-mono-bold text-sm ${completed ? 'text-muted-foreground' : 'text-foreground'}`}
