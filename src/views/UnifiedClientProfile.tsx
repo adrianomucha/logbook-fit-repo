@@ -80,7 +80,7 @@ function daysAgoLabel(iso?: string | Date | null): string | null {
 // doesn't remount everything inside and snap open menus shut.
 function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
-    // Flush with the card edge below it — an inset here was one more left
+    // Flush with the card edge below it: an inset here was one more left
     // edge on a page that should have two (page gutter, card content)
     <div className="pb-3">
       <h2 className="font-mono text-[11px] uppercase tracking-[0.15em] text-muted-foreground font-medium antialiased">
@@ -90,7 +90,7 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
   );
 }
 
-// Card surface — hairline border, 16px radius. Padding matches the gap
+// Card surface: hairline border, 16px radius. Padding matches the gap
 // between cards (24px on desktop) so inside and outside share one rhythm.
 function SectionCard({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
@@ -823,16 +823,28 @@ export function UnifiedClientProfile() {
               />
             }
             breadcrumb={{ label: 'Clients', onClick: () => router.push('/coach') }}
+            mobileAction={primaryAction && (
+              <Button
+                variant="brand"
+                onClick={primaryAction.onClick}
+                disabled={primaryAction.disabled}
+                className="w-full h-11"
+              >
+                {primaryAction.label}
+              </Button>
+            )}
             action={
               <div className="flex items-center gap-2.5 shrink-0">
                 {primaryAction && (
-                  // The page's one lime action, the same Send check-in the check-in page has
+                  // The page's one lime action, the same Send check-in the check-in page has.
+                  // From sm up; on phones it sits under the title row instead
+                  // (mobileAction), where it can't squeeze the name into wrapping
                   <Button
                     variant="brand"
                     size="sm"
                     onClick={primaryAction.onClick}
                     disabled={primaryAction.disabled}
-                    className="tap-target"
+                    className="tap-target hidden sm:inline-flex"
                   >
                     {primaryAction.label}
                   </Button>

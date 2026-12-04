@@ -13,9 +13,12 @@ interface PageHeaderProps {
   breadcrumb?: { label: string; onClick: () => void };
   /** A face beside the title, for pages about one person */
   avatar?: ReactNode;
+  /** Phones only: rendered full-width under the title row, for a primary
+      action too wide to sit beside the name without wrapping it */
+  mobileAction?: ReactNode;
 }
 
-export function PageHeader({ title, eyebrow, subtitle, action, breadcrumb, avatar }: PageHeaderProps) {
+export function PageHeader({ title, eyebrow, subtitle, action, breadcrumb, avatar, mobileAction }: PageHeaderProps) {
   const crumb = breadcrumb && (
     <button
       onClick={breadcrumb.onClick}
@@ -66,6 +69,7 @@ export function PageHeader({ title, eyebrow, subtitle, action, breadcrumb, avata
           </div>
           {action}
         </div>
+        {mobileAction && <div className="mt-4 sm:hidden">{mobileAction}</div>}
       </div>
     );
   }
