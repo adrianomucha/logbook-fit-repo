@@ -3,7 +3,13 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 const db = vi.hoisted(() => ({
   clientProfile: { findUnique: vi.fn() },
   day: { findUnique: vi.fn() },
-  workoutCompletion: { findFirst: vi.fn(), findUnique: vi.fn(), update: vi.fn(), updateMany: vi.fn() },
+  workoutCompletion: {
+    findFirst: vi.fn(),
+    findUnique: vi.fn(),
+    update: vi.fn(),
+    updateMany: vi.fn(),
+    deleteMany: vi.fn(),
+  },
   workoutExercise: { findMany: vi.fn() },
   setCompletion: {
     groupBy: vi.fn(),
@@ -15,7 +21,7 @@ const db = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/prisma", () => ({ default: db }));
 
-import { InvalidStateError, ValidationError, workoutService } from "../workout";
+import { InvalidStateError, ValidationError, WorkoutNotFoundError, workoutService } from "../workout";
 
 const client = { role: "client" as const, clientProfileId: "client-1" };
 const NOW = new Date("2026-10-22T18:00:00Z");
@@ -37,6 +43,42 @@ describe("start", () => {
 
     await expect(workoutService.start(client, { dayId: "day-1" })).rejects.toBeInstanceOf(ValidationError);
     expect(db.workoutCompletion.findFirst).not.toHaveBeenCalled();
+  });
+});
+
+describe("discard", () => {
+  it("puts a workout in progress back to not started", async () => {
+    db.workoutCompletion.findFirst.mockResolvedValue({ id: "wc-1", clientId: "client-1", status: "IN_PROGRESS" });
+    db.workoutCompletion.deleteMany.mockResolvedValue({ count: 1 });
+
+    await expect(workoutService.discard(client, { completionId: "wc-1" })).resolves.toEqual({
+      id: "wc-1",
+      discarded: true,
+    });
+    expect(db.workoutCompletion.deleteMany).toHaveBeenCalledWith({
+      where: { id: "wc-1", clientId: "client-1", status: "IN_PROGRESS" },
+    });
+  });
+
+  it("never throws away a finished workout", async () => {
+    db.workoutCompletion.findFirst.mockResolvedValue({ id: "wc-1", clientId: "client-1", status: "COMPLETED" });
+
+    await expect(workoutService.discard(client, { completionId: "wc-1" })).rejects.toBeInstanceOf(InvalidStateError);
+    expect(db.workoutCompletion.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it("refuses when a finish lands first", async () => {
+    db.workoutCompletion.findFirst.mockResolvedValue({ id: "wc-1", clientId: "client-1", status: "IN_PROGRESS" });
+    db.workoutCompletion.deleteMany.mockResolvedValue({ count: 0 });
+
+    await expect(workoutService.discard(client, { completionId: "wc-1" })).rejects.toBeInstanceOf(InvalidStateError);
+  });
+
+  it("can't reach another client's workout", async () => {
+    db.workoutCompletion.findFirst.mockResolvedValue(null);
+
+    await expect(workoutService.discard(client, { completionId: "wc-9" })).rejects.toBeInstanceOf(WorkoutNotFoundError);
+    expect(db.workoutCompletion.deleteMany).not.toHaveBeenCalled();
   });
 });
 

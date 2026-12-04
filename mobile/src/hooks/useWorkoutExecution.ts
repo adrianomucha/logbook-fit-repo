@@ -339,6 +339,25 @@ export function useWorkoutExecution(dayId: string | null) {
     return result;
   }, [completionId, mutate]);
 
+  /**
+   * Reset a workout in progress to not started: the session is deleted, so
+   * the clock disappears and the next interaction starts a fresh one.
+   * Throws on failure so callers can handle.
+   */
+  const discardWorkout = useCallback(async () => {
+    if (!completionId || isReadOnly) return;
+    // Queued writes belong to the session being thrown away; a note saved
+    // after the reset would start the workout again
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    pendingSetsRef.current.clear();
+    for (const timer of noteDebounceRef.current.values()) clearTimeout(timer);
+    noteDebounceRef.current.clear();
+    pendingNotesRef.current.clear();
+    await apiFetch(`/api/client/workout/${completionId}/discard`, { method: 'POST' });
+    startPromiseRef.current = null;
+    await mutate();
+  }, [completionId, isReadOnly, mutate]);
+
   /** Finish the workout: throws on failure so callers can handle */
   const finishWorkout = useCallback(
     async (effortRating?: string) => {
@@ -384,6 +403,7 @@ export function useWorkoutExecution(dayId: string | null) {
     error,
     isLoading,
     restartWorkout,
+    discardWorkout,
     toggleSet,
     updateSet,
     toggleFlag,

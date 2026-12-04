@@ -14,7 +14,7 @@ import { Link2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import { ConfirmationModal } from '@/components/coach/ConfirmationModal';
-import { RESTART_WORKOUT_COPY } from '@logbook/shared/client-copy';
+import { RESET_WORKOUT_COPY, RESTART_WORKOUT_COPY } from '@logbook/shared/client-copy';
 import { Button } from '@/components/ui/button';
 import { Check, Flag, Loader2, RotateCcw } from 'lucide-react';
 import { WORKOUT_LOAD_ERROR_COPY, WORKOUT_NOT_FOUND_COPY } from '@logbook/shared/state-copy';
@@ -26,6 +26,7 @@ import {
   finishPartialMessage,
   formatExercisePrescription,
   getLoggedSetsCount,
+  hasLoggedProgress,
   NOTHING_LOGGED_COPY,
 } from '@logbook/shared/workout-execution';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
@@ -53,6 +54,7 @@ export function ClientWorkoutExecution() {
     error,
     isLoading,
     restartWorkout,
+    discardWorkout,
     toggleSet,
     updateSet,
     toggleFlag,
@@ -70,6 +72,8 @@ export function ClientWorkoutExecution() {
   const [isSavingRating, setIsSavingRating] = useState(false);
   const [showRestartConfirm, setShowRestartConfirm] = useState(false);
   const [isRestarting, setIsRestarting] = useState(false);
+  const [showResetConfirm, setShowResetConfirm] = useState(false);
+  const [isResetting, setIsResetting] = useState(false);
   const [messageSheetExercise, setMessageSheetExercise] = useState<WorkoutExercise | null>(null);
   const { weightUnit } = useCurrentUser();
   const clockSec = useWorkoutClock({
@@ -327,6 +331,25 @@ export function ClientWorkoutExecution() {
     }
   };
 
+  // Reset a workout in progress back to not started (a Start tapped by mistake)
+  const handleResetConfirm = async () => {
+    if (isResetting) return;
+    setIsResetting(true);
+    try {
+      await discardWorkout();
+      setShowResetConfirm(false);
+      didAutoExpandRef.current = false;
+      completeIdsRef.current = null;
+      setExpandedExerciseId(null);
+      setRestBefore(null);
+      toast.success(RESET_WORKOUT_COPY.done);
+    } catch {
+      toast.error(RESET_WORKOUT_COPY.failed);
+    } finally {
+      setIsResetting(false);
+    }
+  };
+
   // Handle effort rating selection
   const handleEffortRating = async (rating: string) => {
     if (isSavingRating) return;
@@ -470,6 +493,7 @@ export function ClientWorkoutExecution() {
         exercisesTotal={stats.exercisesTotal}
         onBack={handleBack}
         onRestart={handleRestartClick}
+        onReset={completionId && !isReadOnly ? () => setShowResetConfirm(true) : undefined}
         isReadOnly={isReadOnly}
         completedDate={
           isReadOnly && completion?.completedAt
@@ -582,6 +606,18 @@ export function ClientWorkoutExecution() {
         message={RESTART_WORKOUT_COPY.message}
         warningMessage={RESTART_WORKOUT_COPY.warning}
         confirmLabel={RESTART_WORKOUT_COPY.confirm}
+        confirmVariant="destructive"
+        icon={RotateCcw}
+      />
+
+      <ConfirmationModal
+        isOpen={showResetConfirm}
+        onClose={() => setShowResetConfirm(false)}
+        onConfirm={handleResetConfirm}
+        title={RESET_WORKOUT_COPY.title}
+        message={RESET_WORKOUT_COPY.message}
+        warningMessage={hasLoggedProgress(exercises) ? RESET_WORKOUT_COPY.warning : undefined}
+        confirmLabel={RESET_WORKOUT_COPY.confirm}
         confirmVariant="destructive"
         icon={RotateCcw}
       />

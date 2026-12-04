@@ -41,6 +41,11 @@ export function getLoggedSetsCount(exercises: WorkoutExercise[]): number {
   return exercises.reduce((sum, ex) => sum + Math.min(getCompletedSetsCount(ex), ex.sets), 0);
 }
 
+/** Anything a reset would throw away: a ticked set or a flag */
+export function hasLoggedProgress(exercises: WorkoutExercise[]): boolean {
+  return getLoggedSetsCount(exercises) > 0 || exercises.some((ex) => Boolean(ex.flag));
+}
+
 /** What the client sees on Finish with nothing logged, worded once for web and app. */
 export const NOTHING_LOGGED_COPY = {
   title: 'Nothing logged yet',

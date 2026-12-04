@@ -264,6 +264,32 @@ class WorkoutServiceImpl {
     return updated;
   }
 
+  /**
+   * Throw away a session that's still open: the day goes back to not
+   * started, as if Start was never tapped. For a Start tapped by mistake,
+   * or a session the client won't finish: without this the clock runs on
+   * and Today offers "Resume" with no way out. Sets and flags go with it
+   * (cascade); a message that referenced it keeps its text. A finished
+   * workout is history and is restarted instead, never discarded.
+   */
+  async discard(caller: Caller, params: { completionId: string }) {
+    const clientId = this.getClientId(caller);
+    const completion = await this.verifyOwnership(clientId, params.completionId);
+
+    if (completion.status !== "IN_PROGRESS") {
+      throw new InvalidStateError("Only a workout in progress can be reset");
+    }
+
+    // Guarded on the status too, so a finish landing first is never undone
+    const { count } = await this.db.workoutCompletion.deleteMany({
+      where: { id: params.completionId, clientId, status: "IN_PROGRESS" },
+    });
+    if (count === 0) {
+      throw new InvalidStateError("Only a workout in progress can be reset");
+    }
+    return { id: params.completionId, discarded: true as const };
+  }
+
   async finish(
     caller: Caller,
     params: { completionId: string; effortRating?: string },

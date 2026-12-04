@@ -7,7 +7,7 @@ import { haptic } from '@/lib/haptics';
 import { format } from 'date-fns';
 import type { WorkoutExercise } from '@logbook/shared/types/api';
 import { exerciseLabel, groupBySuperset, groupContaining, isSuperset, restAfterSet } from '@logbook/shared/superset';
-import { FLAG_ERROR, RESTART_WORKOUT_COPY } from '@logbook/shared/client-copy';
+import { FLAG_ERROR, RESET_WORKOUT_COPY, RESTART_WORKOUT_COPY } from '@logbook/shared/client-copy';
 import {
   FINISH_PARTIAL_COPY,
   finishPartialMessage,
@@ -15,6 +15,7 @@ import {
   getCompletedSetsCount,
   getLoggedSetsCount,
   getNextIncompleteExerciseId,
+  hasLoggedProgress,
   isExerciseComplete,
   NOTHING_LOGGED_COPY,
   stripDayPrefix,
@@ -65,6 +66,7 @@ export default function WorkoutScreen() {
     error,
     isLoading,
     restartWorkout,
+    discardWorkout,
     toggleSet,
     updateSet,
     toggleFlag,
@@ -81,6 +83,7 @@ export default function WorkoutScreen() {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [isFinishing, setIsFinishing] = useState(false);
   const [isRestarting, setIsRestarting] = useState(false);
+  const [isResetting, setIsResetting] = useState(false);
   const [messageExercise, setMessageExercise] = useState<WorkoutExercise | null>(null);
   const [celebration, setCelebration] = useState<{ exercisesDone: number; exercisesTotal: number; durationMin: number } | null>(null);
   // Set when the workout just finished was the week's last one open
@@ -233,6 +236,38 @@ export default function WorkoutScreen() {
     ]);
   };
 
+  // Back to not started: for a Start tapped by mistake, or a session the
+  // client won't finish. Without it the clock runs on with no way out.
+  const onResetPress = () => {
+    haptic.warning();
+    const message = hasLoggedProgress(exercises)
+      ? `${RESET_WORKOUT_COPY.message} ${RESET_WORKOUT_COPY.warning}`
+      : RESET_WORKOUT_COPY.message;
+    Alert.alert(RESET_WORKOUT_COPY.title, message, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: RESET_WORKOUT_COPY.confirm,
+        style: 'destructive',
+        onPress: async () => {
+          if (isResetting) return;
+          setIsResetting(true);
+          try {
+            await discardWorkout();
+            didAutoExpand.current = false;
+            completeIds.current = null;
+            setExpandedId(null);
+            setRestBefore(null);
+          } catch {
+            haptic.error();
+            Alert.alert(RESET_WORKOUT_COPY.failed);
+          } finally {
+            setIsResetting(false);
+          }
+        },
+      },
+    ]);
+  };
+
   const onToggleFlag = async (workoutExerciseId: string) => {
     haptic.tap();
     const wasFlagged = Boolean(exercises.find((e) => e.workoutExerciseId === workoutExerciseId)?.flag);
@@ -364,8 +399,8 @@ export default function WorkoutScreen() {
                 accessible
                 accessibilityRole="timer"
                 accessibilityLabel={`${WORKOUT_CLOCK_LABEL} ${formatWorkoutClock(clockSec)}`}
-                // The restart button's own padding already spaces it from the clock
-                className={`${isReadOnly ? '' : 'mr-2 '}flex-row items-center gap-1`}
+                // The header button's own padding already spaces it from the clock
+                className={`${isReadOnly || completionId ? '' : 'mr-2 '}flex-row items-center gap-1`}
               >
                 <Feather name="clock" size={13} color="#737373" />
                 <Text className="font-mono text-sm text-muted-foreground" style={{ fontVariant: ['tabular-nums'] }}>
@@ -375,6 +410,10 @@ export default function WorkoutScreen() {
             ) : null}
             {isReadOnly ? (
               <Pressable onPress={onRestartPress} disabled={isRestarting} hitSlop={8} accessibilityRole="button" accessibilityLabel="Restart workout" className="h-10 w-10 items-center justify-center active:opacity-70">
+                <Feather name="rotate-ccw" size={18} color="#737373" />
+              </Pressable>
+            ) : completionId ? (
+              <Pressable onPress={onResetPress} disabled={isResetting} hitSlop={8} accessibilityRole="button" accessibilityLabel={RESET_WORKOUT_COPY.label} className="h-10 w-10 items-center justify-center active:opacity-70">
                 <Feather name="rotate-ccw" size={18} color="#737373" />
               </Pressable>
             ) : null}

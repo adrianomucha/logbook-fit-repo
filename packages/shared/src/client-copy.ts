@@ -46,7 +46,24 @@ export const RESTART_WORKOUT_COPY = {
   confirm: 'Restart workout',
 } as const;
 
-export type EffortRating = 'EASY' | 'MEDIUM' | 'HARD';
+/**
+ * Asked before a workout in progress goes back to not started: for a Start
+ * tapped by mistake, or a session the client won't finish. The workout
+ * screen's header offers it while the session is open.
+ */
+export const RESET_WORKOUT_COPY = {
+  title: 'Reset this workout?',
+  message: 'The clock stops and the workout goes back to not started.',
+  /** Only when something was logged: an empty session loses nothing */
+  warning: 'The sets, flags and notes you logged are cleared.',
+  confirm: 'Reset workout',
+  /** The header button's screen-reader name */
+  label: 'Reset workout',
+  done: 'Workout reset',
+  failed: "Couldn't reset the workout. Please try again.",
+} as const;
+
+export type EffortRating ='EASY' | 'MEDIUM' | 'HARD';
 
 /** "How did that feel?" after a workout: the same three answers wherever it's asked */
 export const EFFORT_CHOICES: { value: EffortRating; label: string }[] = [

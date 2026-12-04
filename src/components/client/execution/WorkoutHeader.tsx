@@ -1,5 +1,6 @@
 import { ArrowLeft, Clock, RotateCcw } from 'lucide-react';
 import { formatWorkoutClock, WORKOUT_CLOCK_LABEL } from '@logbook/shared/workout-clock';
+import { RESET_WORKOUT_COPY } from '@logbook/shared/client-copy';
 
 /**
  * Drop a leading "Day N" prefix from the title, the day number already lives in
@@ -19,6 +20,8 @@ interface WorkoutHeaderProps {
   exercisesTotal: number;
   onBack: () => void;
   onRestart?: () => void;
+  /** Offered while a session is open: puts the workout back to not started */
+  onReset?: () => void;
   isReadOnly?: boolean;
   completedDate?: string;
   /** Elapsed workout seconds for the clock; undefined hides it (not started yet). */
@@ -32,6 +35,7 @@ export function WorkoutHeader({
   exercisesTotal,
   onBack,
   onRestart,
+  onReset,
   isReadOnly,
   completedDate,
   clockSec,
@@ -40,6 +44,10 @@ export function WorkoutHeader({
     exercisesTotal > 0
       ? Math.round((exercisesDone / exercisesTotal) * 100)
       : 0;
+  // Restart for a finished workout, reset for one in progress: one slot
+  const headerAction = isReadOnly
+    ? onRestart && { onClick: onRestart, label: 'Restart workout' }
+    : onReset && { onClick: onReset, label: RESET_WORKOUT_COPY.label };
   const eyebrow = [dayLabel, isReadOnly ? completedDate : null]
     .filter(Boolean)
     .join(' · ');
@@ -47,7 +55,8 @@ export function WorkoutHeader({
   return (
     <header className="sticky top-0 z-10 bg-background/85 backdrop-blur-sm border-b border-border pt-[env(safe-area-inset-top)]">
       <div className="max-w-2xl mx-auto px-4 pb-4">
-        {/* Top row: back + progress count (+ restart when viewing a finished workout) */}
+        {/* Top row: back + progress count (+ restart when viewing a finished
+            workout, or reset while one is in progress) */}
         <div className="flex items-center justify-between h-12">
           <button
             type="button"
@@ -62,19 +71,19 @@ export function WorkoutHeader({
             {clockSec !== undefined && (
               <span
                 role="timer"
-                // The restart button's own padding already spaces it from the clock
-                className={`${isReadOnly && onRestart ? '' : 'mr-2 '}inline-flex items-center gap-1 font-mono text-sm tabular-nums text-muted-foreground`}
+                // The header button's own padding already spaces it from the clock
+                className={`${headerAction ? '' : 'mr-2 '}inline-flex items-center gap-1 font-mono text-sm tabular-nums text-muted-foreground`}
               >
                 <Clock className="w-3.5 h-3.5" aria-hidden="true" />
                 <span className="sr-only">{WORKOUT_CLOCK_LABEL} </span>
                 {formatWorkoutClock(clockSec)}
               </span>
             )}
-            {isReadOnly && onRestart && (
+            {headerAction && (
               <button
                 type="button"
-                onClick={onRestart}
-                aria-label="Restart workout"
+                onClick={headerAction.onClick}
+                aria-label={headerAction.label}
                 className="text-muted-foreground hover:text-foreground p-2 touch-manipulation active:scale-[0.92] transition-[color,transform] duration-150"
               >
                 <RotateCcw className="w-[18px] h-[18px]" />
