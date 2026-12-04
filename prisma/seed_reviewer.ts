@@ -24,8 +24,8 @@
  * of the plan, the two weeks of history, the check-ins and the chat. Run it
  * again right before each App Store submission, so a reviewer never opens a
  * plan that has ended or a check-in someone already answered. Existing
- * accounts are reused and their password is reset to REVIEWER_PASSWORD
- * (which is how you rotate it).
+ * accounts are reused, renamed back to the names below, and their password
+ * is reset to REVIEWER_PASSWORD (which is how you rotate it).
  */
 import "dotenv/config";
 import bcrypt from "bcryptjs";
@@ -44,6 +44,12 @@ const prisma = new PrismaClient();
 const COACH_EMAIL = process.env.REVIEWER_COACH_EMAIL?.trim().toLowerCase();
 const CLIENT_EMAIL = process.env.REVIEWER_CLIENT_EMAIL?.trim().toLowerCase();
 const PASSWORD = process.env.REVIEWER_PASSWORD;
+
+// Plain names and a real-sounding bio: the reviewer sees the coach's name on
+// Today, in chat and on check-ins, and App Store screenshots come from here
+const COACH_NAME = "Casey Morgan";
+const COACH_BIO = "Strength coach. Simple plans, done consistently.";
+const CLIENT_NAME = "Sam Taylor";
 
 const PLAN_NAME = "Foundations: 3 days a week";
 // Earlier versions of this script made a 4-week plan under this name
@@ -197,8 +203,8 @@ async function ensureUser(email: string, name: string, role: "COACH" | "CLIENT",
     if (existing.role !== role) {
       throw new Error(`${email} exists with role ${existing.role}, expected ${role}`);
     }
-    await prisma.user.update({ where: { id: existing.id }, data: { passwordHash } });
-    console.log(`✓ ${role} exists, password reset: ${email}`);
+    await prisma.user.update({ where: { id: existing.id }, data: { name, passwordHash } });
+    console.log(`✓ ${role} exists, name and password reset: ${email}`);
     return existing;
   }
   const user = await prisma.user.create({ data: { email, name, role, passwordHash } });
@@ -272,15 +278,15 @@ async function main() {
   const passwordHash = await bcrypt.hash(PASSWORD, 10);
 
   // 1. Coach
-  const coachUser = await ensureUser(COACH_EMAIL, "Casey Reviewer (Coach)", "COACH", passwordHash);
+  const coachUser = await ensureUser(COACH_EMAIL, COACH_NAME, "COACH", passwordHash);
   const coachProfile = await prisma.coachProfile.upsert({
     where: { userId: coachUser.id },
-    create: { userId: coachUser.id, bio: "App Review coach account." },
-    update: {},
+    create: { userId: coachUser.id, bio: COACH_BIO },
+    update: { bio: COACH_BIO },
   });
 
   // 2. Client
-  const clientUser = await ensureUser(CLIENT_EMAIL, "Sam Reviewer (Client)", "CLIENT", passwordHash);
+  const clientUser = await ensureUser(CLIENT_EMAIL, CLIENT_NAME, "CLIENT", passwordHash);
   const clientProfile = await prisma.clientProfile.upsert({
     where: { userId: clientUser.id },
     create: { userId: clientUser.id },

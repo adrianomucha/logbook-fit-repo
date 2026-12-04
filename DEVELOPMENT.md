@@ -172,8 +172,8 @@ REVIEWER_PASSWORD="$(openssl rand -base64 24)" \
 
 Keep the password in your password manager only. The script refuses the demo
 emails and weak passwords, and re-running it with a new `REVIEWER_PASSWORD`
-rotates the credentials. Rename the accounts from their profile settings if
-"Casey Reviewer" bothers you.
+rotates the credentials. The accounts are named Casey Morgan (coach) and Sam
+Taylor (client); a rename from profile settings lasts until the next run.
 
 **Through the product, starting empty.** Exercises the real onboarding path
 every time you set one up:
