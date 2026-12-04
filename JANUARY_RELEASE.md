@@ -5,9 +5,11 @@ One list of everything between today and the January release. Written
 `COACH_UX_BACKLOG.md` and the Notion weekly priorities against the code on
 `main` (0144ea2). Those docs stay as background; this is the list to work from.
 
-**Assumed scope (change it here if wrong):** the web app opens to coaches
-beyond the hand-invited beta, and the iOS client app is live on the App Store.
-No release date is set yet.
+**Scope (decided 2026-12-04):** launch around **January 15, 2027**. The iOS
+client app is live on the App Store, and coaches still join by invite from the
+waitlist, in bigger batches than the hand-invited beta. It stays free. Open
+registration and paid plans start together in **March**; section 7 and
+`BILLING_PLAN.md` carry that work through April.
 
 Effort: S (under half a day) · M (1 to 2 days) · L (multi-day).
 Owner: **A** = Adrian (needs your accounts or your call) · **C** = can be done
@@ -17,17 +19,69 @@ in a Claude Code session.
 
 ## 0. Decide first (these change the rest of the list)
 
-- [ ] **Pick the date.** Everything below is sequenced backwards from it. (A)
-- [ ] **Coach signup: open or still invite-only?** Today a coach can only sign
+All four decided 2026-12-04.
+
+- [x] **Pick the date.** Everything below is sequenced backwards from it. (A)
+      *Decided:* around January 15, 2027. See the timeline below.
+- [x] **Coach signup: open or still invite-only?** Today a coach can only sign
       up from a waitlist invite. Opening it is one env var
       (`OPEN_COACH_SIGNUP=true`), and the landing page now follows that same
       switch (see section 4), so no rewrite is needed. (A)
-- [ ] **Free or paid in January?** There is no billing code. If January is
+      *Decided:* invite-only in January; open registration in March. Leave
+      `OPEN_COACH_SIGNUP` unset until then. The landing page already shows the
+      waitlist version while it is unset.
+- [x] **Free or paid in January?** There is no billing code. If January is
       still free, say so on the landing page and in the terms. If paid, that is
       an L item of its own and should be the first thing started. (A)
-- [ ] **Staging database: yes or no.** There is only the production Supabase
+      *Decided:* free through the launch. Not charging on February 1: the terms
+      promise notice "before anything costs money", the landing page says "well
+      before", and a coach invited mid-January would get two weeks. Instead:
+      - Prices and the founding price published by February 1 at the latest
+        (at the launch if decided by then), so every beta coach gets at least
+        a month's notice.
+      - Billing built in February, live in March with open registration.
+      - New coaches from March get a 30-day free trial, no card up front.
+        Thirty, not the common fourteen, because the loop is weekly: a coach
+        needs three or four check-ins to judge it.
+      - Beta coaches stay free until April 1, 2027, then pay the founding price
+        for as long as they keep their account. With 30-day trials nobody new
+        pays before April anyway, so billing gets a month of real use first.
+      - A coach who doesn't pay goes read-only. Nothing is deleted.
+
+      The work is section 7; the design is `BILLING_PLAN.md`.
+- [x] **Staging database: yes or no.** There is only the production Supabase
       project, so TestFlight builds and App Review both run against production.
       Acceptable for January if decided on purpose. (A)
+      *Decided:* yes, set up after the iOS submission and before the billing
+      work (section 3). App Review and the external TestFlight group stay on
+      production: Apple reviews the build that ships, which talks to
+      production, and the external testers are real clients with real coaches.
+      Staging is for everything else: Vercel previews (which today write to
+      the production database), rehearsing migrations, test accounts, and
+      Stripe test mode.
+
+## Timeline
+
+Worked back from January 15. Week of:
+
+- **Dec 7:** fix the support mail (section 3), ship the new iOS build (with
+  `APPLE_TEAM_ID` set in production), create the reviewer account, fill in
+  the privacy labels, start the external TestFlight group (Beta App Review
+  takes about a day).
+- **Dec 14:** the external TestFlight week with real clients, and the iPhone
+  half of the end-to-end pass.
+- **By Dec 18:** submit for review with "Manually release this version", so an
+  early approval waits for launch day and the holiday slowdown is off the
+  critical path.
+- **Late December:** staging database.
+- **Early January:** production env check, crons, backup drill, coach signup
+  on a phone, three coaches through unaided, decide prices.
+- **January 15:** release the app, set `NEXT_PUBLIC_APP_STORE_URL`, invite a
+  bigger waitlist batch, launch push.
+- **February 1:** prices published, notice email to every beta coach.
+- **February:** build billing on staging.
+- **March:** open registration and paid plans, together.
+- **April 1:** beta coaches' free period ends.
 
 ## 1. iOS app to the App Store (longest lead time, start now)
 
@@ -67,7 +121,9 @@ slows over the December holidays. Aim to submit by mid-December.
       *Built, switched on by one setting:* once `NEXT_PUBLIC_APP_STORE_URL` is
       set (`https://apps.apple.com/app/id6824789302` when the listing is live),
       a client on an iPhone is offered the real app, not Add to Home Screen.
-- [ ] **Submit for review.** (A)
+- [ ] **Submit for review** by December 18, with "Manually release this
+      version" selected in App Store Connect. An early approval then waits,
+      and you press release on launch day. (A)
 
 ## 2. Must fix before real users (verified still open in code)
 
@@ -194,6 +250,18 @@ a client screen, to `mobile/` as well.
       address (also the contact in the terms and privacy policy) receives
       nothing. Add mail forwarding for the domain in Vercel DNS, merge its SPF
       with Resend's, and send a test mail from outside before submitting.
+- [ ] **Staging database**, after the iOS submission and before the billing
+      work in February. (A creates and sets env, C wires, M)
+      - A second Supabase project (the free tier is enough, though it pauses
+        after a week unused), with the pg_cron sweep scheduled there too.
+      - Vercel's Preview environment gets its own `DATABASE_URL` and
+        `DIRECT_URL`, plus `MIGRATE_ON_PREVIEW=true` (see `DEVELOPMENT.md`,
+        Deploying).
+      - Run the refreshed `prisma/seed.ts` there.
+      - A fixed staging address, and the `development` profile in
+        `mobile/eas.json` pointed at it. The `production` profile, TestFlight
+        and App Review stay on production.
+      - Test accounts live there from then on, not in production.
 
 ## 4. Getting coaches in (from the Notion weekly priorities, all unchecked)
 
@@ -207,7 +275,7 @@ a client screen, to `mobile/` as well.
       is live and the pages name the iPhone app and link to it. Read the
       open-signup wording in `src/lib/offer.ts` before flipping the switch.
       The terms now say "beta", not "private beta", so they hold either way.
-      Going paid is still its own item.
+      Going paid is section 7.
 - [ ] **Coach signup journey tested end to end** on a phone: form,
       confirmation email, invite, first login. (A, S)
 - [x] **Conversion tracking**: tell apart visits, signup starts and
@@ -222,6 +290,9 @@ a client screen, to `mobile/` as well.
 - [ ] **Three coaches through signup unaided**, fix the biggest confusion. (A)
 - [ ] **Launch push**: one post, direct outreach to a short list of coaches,
       and a note to everyone on the waitlist. (A)
+      Signup stays invite-only until March, so the push fills the waitlist,
+      not the app. Decide how many invites a week you can onboard: the page
+      promises every beta coach a setup call.
 
 ## 5. Should do if time allows
 
@@ -254,7 +325,39 @@ a client screen, to `mobile/` as well.
 - Add, remove and reorder weeks and days in the plan builder.
 - Concurrent plan edits (last write wins), roster pagination.
 - One account being both coach and client.
-- Billing, unless section 0 says otherwise.
+- Billing: built in February, live in March (section 7).
+
+## 7. After launch: paid plans and open registration (February to April)
+
+The design, and why each piece is the way it is, is in `BILLING_PLAN.md`.
+
+- [ ] **Decide the prices** by early January: tiers by number of active
+      clients, the amount for each, and the founding price for each. (A)
+- [ ] **Publish them by February 1:** a pricing page, the terms (prices,
+      monthly renewal, cancelling, refunds, the founding-price promise), the
+      privacy policy (Stripe as payment processor), and an email to every beta
+      coach saying they are free until April 1, then the founding price.
+      (A decides, C drafts, S to M)
+- [ ] **Stripe account in live mode:** business details, bank account,
+      statement descriptor, Checkout branding, Stripe Tax on, and an
+      accountant's view on where you must register for sales tax or VAT. (A)
+- [ ] **Build billing on staging in Stripe test mode,** shipped dark behind
+      `BILLING_ENABLED`: schema, the one access rule, Checkout, the Customer
+      Portal, the webhook, the client limit at invite, screens, banners and
+      emails. (C, L)
+- [ ] **Exempt the accounts that must never lock:** your own, the App Review
+      reviewer pair and QA accounts. (A + C, S)
+- [ ] **One real charge in live mode** on your own card, then refund it. (A, S)
+- [ ] **Early March:** set `OPEN_COACH_SIGNUP=true` and `BILLING_ENABLED=true`
+      in the same deploy. Rewrite the open-signup wording in
+      `src/lib/offer.ts` first: it says "free during the beta" and promises the
+      founding price to everyone who joins, where March coaches get the 30-day
+      trial and the regular price. Email beta coaches that they can pick a
+      plan now and their first charge lands April 1. (A + C, S)
+- [ ] **Late March:** check the automatic reminders (7 days and 1 day before
+      April 1) reached the beta coaches who have no plan yet. (A, S)
+- [ ] **April 1:** beta coaches without a plan go read-only. Check `/admin`
+      for who did and didn't subscribe. (A)
 
 ---
 
