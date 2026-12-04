@@ -626,12 +626,12 @@ function FlaggedExercisesSection({
 
   return (
     <div>
-      <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground font-medium antialiased mb-1.5">
+      <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground font-medium antialiased mb-3">
         Flagged this week <span className="tabular-nums">· {flags.length}</span>
       </p>
       <div className="space-y-2">
         {displayed.map(({ flag, exerciseName, workoutName, date }) => (
-          <div key={flag.id} className="rounded-lg border bg-muted/40 p-3">
+          <div key={flag.id} className="rounded-xl border bg-muted/40 p-4">
             {/* Ask sits beside the name and meta only, so a long note can use
                 the tile's full width instead of a column squeezed by the button */}
             <div className="flex items-start justify-between gap-3">
