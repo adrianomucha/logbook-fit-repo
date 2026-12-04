@@ -64,6 +64,32 @@ Apple processes the build for 5–30 minutes, then it appears under
    and uploads to TestFlight on its own (`.github/workflows/testflight.yml`).
    The build number goes up automatically each time.
 
+### When the one-click build isn't enough
+
+The GitHub build runs without your Apple login, so it can only reuse the
+signing it finds on Expo. It can't change what the app is allowed to do
+on Apple's side. When a change adds a new capability to the app (in
+`app.json`: Associated Domains, Sign in with Apple, a new entitlement,
+an App Group), do this once:
+
+1. Turn the capability on for `fit.logbook.app` at
+   [developer.apple.com → Identifiers](https://developer.apple.com/account/resources/identifiers/list).
+2. Run the first build after it from your computer, signed in to Apple,
+   so EAS renews the provisioning profile:
+   ```bash
+   cd ~/logbook-fit-repo/mobile
+   git pull
+   npm install
+   npx eas-cli@latest build --platform ios --profile production --auto-submit
+   ```
+   Answer yes to logging in to Apple, yes to reusing the distribution
+   certificate, and yes to creating or replacing the provisioning profile.
+   Keep the copy outside iCloud Drive: syncing `node_modules` makes installs
+   slow and builds flaky.
+
+After that, Run workflow works again. A GitHub build that tries first fails
+in Xcode with "Provisioning profile … doesn't include the … capability".
+
 ## 5. Testers
 
 **Internal testers** (you, up to 100 people on the App Store Connect team):
