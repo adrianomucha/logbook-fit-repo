@@ -14,14 +14,14 @@ import { Link2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import { ConfirmationModal } from '@/components/coach/ConfirmationModal';
+import { RESTART_WORKOUT_COPY } from '@logbook/shared/client-copy';
 import { Button } from '@/components/ui/button';
 import { Check, Flag, Loader2, RotateCcw } from 'lucide-react';
 import { WORKOUT_LOAD_ERROR_COPY, WORKOUT_NOT_FOUND_COPY } from '@logbook/shared/state-copy';
 import { StateView } from '@/components/states/StateView';
 import { format } from 'date-fns';
 import { buildFlagMessageContent } from '@logbook/shared/flag-message';
-import { getLoggedSetsCount, NOTHING_LOGGED_COPY } from '@logbook/shared/workout-execution';
-import { formatWeight } from '@logbook/shared/weight-units';
+import { formatExercisePrescription, getLoggedSetsCount, NOTHING_LOGGED_COPY } from '@logbook/shared/workout-execution';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useWorkoutClock } from '@/hooks/useWorkoutClock';
 import { EffortPicker } from '@/components/client/EffortPicker';
@@ -165,14 +165,8 @@ export function ClientWorkoutExecution() {
 
       const setsCompleted = getCompletedSetsCount(messageSheetExercise);
 
-      // Build prescription text
-      const parts: string[] = [`${messageSheetExercise.sets}x`];
-      if (messageSheetExercise.reps) parts.push(messageSheetExercise.reps);
-      // In the sender's unit, labelled — the text is frozen once sent
-      if (messageSheetExercise.weight) {
-        parts.push(`@ ${formatWeight(messageSheetExercise.weight, weightUnit)}`);
-      }
-      const prescription = parts.join(' ');
+      // In the sender's unit, labelled: the text is frozen once sent
+      const prescription = formatExercisePrescription(messageSheetExercise, weightUnit);
 
       // Exercise context travels inside the message text so the coach sees it
       // in any chat surface; the reference ids link it to the workout data
@@ -340,7 +334,7 @@ export function ClientWorkoutExecution() {
     return (
       <div className="min-h-dvh bg-background p-3 sm:p-4 flex items-center justify-center">
         <StateView art={WORKOUT_LOAD_ERROR_COPY.art} title={WORKOUT_LOAD_ERROR_COPY.title} tail={WORKOUT_LOAD_ERROR_COPY.tail}>
-          <Button onClick={handleBack} className="active:scale-[0.96] transition-transform duration-150">
+          <Button onClick={handleBack}>
             {WORKOUT_LOAD_ERROR_COPY.back}
           </Button>
         </StateView>
@@ -352,7 +346,7 @@ export function ClientWorkoutExecution() {
     return (
       <div className="min-h-dvh bg-background p-3 sm:p-4 flex items-center justify-center">
         <StateView art={WORKOUT_NOT_FOUND_COPY.art} title={WORKOUT_NOT_FOUND_COPY.title} tail={WORKOUT_NOT_FOUND_COPY.tail}>
-          <Button onClick={handleBack} className="active:scale-[0.96] transition-transform duration-150">
+          <Button onClick={handleBack}>
             {WORKOUT_NOT_FOUND_COPY.back}
           </Button>
         </StateView>
@@ -368,7 +362,7 @@ export function ClientWorkoutExecution() {
       >
         {/* Celebration Header — volt burst, mono eyebrow */}
         <div className="text-center mb-8">
-          <div className="w-20 h-20 mx-auto mb-5 rounded-full bg-brand flex items-center justify-center animate-in zoom-in duration-300">
+          <div className="w-20 h-20 mx-auto mb-5 rounded-full bg-brand flex items-center justify-center animate-completion-pop">
             <Check className="w-10 h-10 text-brand-foreground" strokeWidth={3} />
           </div>
           <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground mb-1.5">
@@ -380,7 +374,10 @@ export function ClientWorkoutExecution() {
         </div>
 
         {/* Workout Summary — flat stat blocks, mono data voice */}
-        <div className="flex gap-2 sm:gap-3 mb-8 sm:mb-10 w-full max-w-xs">
+        <div
+          className="flex gap-2 sm:gap-3 mb-8 sm:mb-10 w-full max-w-xs animate-fade-in-up"
+          style={{ animationDelay: '80ms' }}
+        >
           <div className="flex-1 bg-muted/60 rounded-xl px-3 py-5 sm:py-6 text-center">
             <p className="font-mono text-2xl font-bold tabular-nums leading-none">
               {completedWorkoutData.exercisesDone}/{completedWorkoutData.exercisesTotal}
@@ -396,7 +393,7 @@ export function ClientWorkoutExecution() {
         </div>
 
         {/* Effort Rating */}
-        <div className="text-center">
+        <div className="text-center animate-fade-in-up" style={{ animationDelay: '140ms' }}>
           <p id="celebration-effort-label" className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground mb-4">
             How did that feel?
           </p>
@@ -537,10 +534,10 @@ export function ClientWorkoutExecution() {
         isOpen={showRestartConfirm}
         onClose={() => setShowRestartConfirm(false)}
         onConfirm={handleRestartConfirm}
-        title="Restart this workout?"
-        message="You'll start again from the first set."
-        warningMessage="All progress, flags, and notes from this workout are cleared."
-        confirmLabel="Restart workout"
+        title={RESTART_WORKOUT_COPY.title}
+        message={RESTART_WORKOUT_COPY.message}
+        warningMessage={RESTART_WORKOUT_COPY.warning}
+        confirmLabel={RESTART_WORKOUT_COPY.confirm}
         confirmVariant="destructive"
         icon={RotateCcw}
       />

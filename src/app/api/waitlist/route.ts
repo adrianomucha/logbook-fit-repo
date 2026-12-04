@@ -3,7 +3,6 @@ import prisma from "@/lib/prisma";
 import { parseBody } from "@/lib/validations/parseBody";
 import { waitlistSchema, waitlistQualifySchema } from "@/lib/validations/schemas";
 import { waitlistLimiter, getClientIp } from "@/lib/rate-limit";
-import { sendWaitlistWelcome } from "@/lib/services/email";
 
 export async function POST(req: Request) {
   try {
@@ -25,8 +24,8 @@ export async function POST(req: Request) {
     // to the sign-in instead of parking them on the list. This does disclose
     // that the email is registered, but signup's "Email already registered"
     // response discloses the same thing, so it opens no new enumeration
-    // channel. (Repeat WAITLIST signups below stay a quiet no-op, since being on
-    // the list is not an account and stays undisclosed.)
+    // channel. (Repeat WAITLIST signups below answer like a first one, since
+    // being on the list is not an account and stays undisclosed.)
     const registered = await prisma.user.findFirst({
       where: { email, deletedAt: null },
       select: { id: true },
@@ -35,19 +34,18 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "already_registered" }, { status: 409 });
     }
 
-    // Only the first signup for an email creates a row; repeats are quiet
-    // no-ops so the response never reveals whether an email was already on
-    // the list. `createMany({ skipDuplicates })` tells us if a row was added.
-    const { count } = await prisma.waitlistEntry.createMany({
+    // Only the first signup for an email creates a row; repeats answer the
+    // same way so the response never reveals whether an email was already on
+    // the list.
+    //
+    // No email here: the welcome goes out once the confirmation card is done
+    // (POST /api/waitlist/welcome), worded for what happened there, and not
+    // at all to a coach who books a call (their invite covers it). A repeat
+    // signup is re-sent the welcome by the same route.
+    await prisma.waitlistEntry.createMany({
       data: [{ email, source, medium, campaign, referrer }],
       skipDuplicates: true,
     });
-
-    // Send the confirmation only on a genuinely new signup, and only as a
-    // best-effort side effect: a mail failure must not fail the request.
-    if (count > 0) {
-      await sendWaitlistWelcome(email);
-    }
 
     return NextResponse.json({ ok: true }, { status: 201 });
   } catch (error) {

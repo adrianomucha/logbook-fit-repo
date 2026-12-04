@@ -1,11 +1,12 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { FlatList, Pressable, Text, TextInput, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { Alert, FlatList, Pressable, Text, TextInput, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { format } from 'date-fns';
 import type { Message } from '@logbook/shared/types';
 import { stripFlagContext } from '@logbook/shared/flag-message';
-import { chatRowsNewestFirst, type ChatRow } from '@logbook/shared/chat-rows';
+import { chatRowsNewestFirst, LOAD_EARLIER_FAILED, type ChatRow } from '@logbook/shared/chat-rows';
 import { UserAvatar } from '@/components/UserAvatar';
+import { haptic } from '@/lib/haptics';
 
 /** Server-side cap on message content (sendMessageSchema) */
 const MAX_MESSAGE_LENGTH = 5000;
@@ -107,6 +108,7 @@ export function ChatView({
   const send = async () => {
     const content = draft.trim();
     if (!content) return;
+    haptic.tap();
     justSentRef.current = true;
     setDraft('');
     setSendError(null);
@@ -114,6 +116,7 @@ export function ChatView({
       await onSendMessage(content);
     } catch {
       // Restore the draft so a failed send never eats the message
+      haptic.error();
       setDraft(content);
       setSendError('Message failed to send. Please try again.');
     }
@@ -235,7 +238,10 @@ export function ChatView({
                 <Pressable
                   onPress={() => {
                     suppressRef.current = true;
-                    void onLoadEarlier();
+                    onLoadEarlier().catch(() => {
+                      haptic.error();
+                      Alert.alert(LOAD_EARLIER_FAILED);
+                    });
                   }}
                   disabled={isLoadingEarlier} className="rounded-full bg-muted/60 px-3.5 py-2 active:opacity-70">
                   <Text className="font-mono-bold text-[10px] uppercase tracking-[1.5px] text-muted-foreground">
@@ -259,11 +265,14 @@ export function ChatView({
 
       <View className="border-t border-border/50 px-4 py-2.5">
         {sendError ? <Text className="mb-1.5 font-sans text-xs text-destructive-text">{sendError}</Text> : null}
-        <View className="flex-row items-center gap-2">
-          <View className="min-h-[44px] flex-1 justify-center rounded-full bg-muted/40 px-4">
+        <View className="flex-row items-end gap-2">
+          <View className="min-h-[44px] flex-1 justify-center rounded-[22px] bg-muted/40 px-4">
+            {/* Wraps and grows like the web composer; return still sends */}
             <TextInput
               ref={inputRef}
-              className="py-2.5 font-sans text-base text-foreground"
+              multiline
+              submitBehavior="submit"
+              className="max-h-[132px] py-2.5 font-sans text-base text-foreground"
               placeholder={`Message ${peerFirst}...`}
               placeholderTextColor="#737373"
               value={draft}
@@ -271,7 +280,6 @@ export function ChatView({
               maxLength={MAX_MESSAGE_LENGTH}
               returnKeyType="send"
               onSubmitEditing={send}
-              blurOnSubmit={false}
               accessibilityLabel={`Message to ${peerName}`}
             />
           </View>
@@ -280,7 +288,7 @@ export function ChatView({
             disabled={!hasInput}
             accessibilityRole="button"
             accessibilityLabel="Send message"
-            className={`h-10 w-10 items-center justify-center rounded-full ${hasInput ? 'bg-brand active:opacity-80' : 'bg-muted/40'}`}
+            className={`mb-0.5 h-10 w-10 items-center justify-center rounded-full ${hasInput ? 'bg-brand active:opacity-80' : 'bg-muted/40'}`}
             style={{ transform: [{ scale: hasInput ? 1 : 0.9 }] }}
           >
             <Feather name="send" size={16} color={hasInput ? '#1e2702' : '#c4c4c4'} />

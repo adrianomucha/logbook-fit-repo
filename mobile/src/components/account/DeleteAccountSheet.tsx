@@ -4,6 +4,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import { ApiError, apiFetch } from '@/lib/api';
 import { Button, Eyebrow } from '@/components/ui';
+import { PressableScale } from '@/components/motion';
+import { haptic } from '@/lib/haptics';
+import { DELETE_ACCOUNT_EFFECTS } from '@logbook/shared/client-copy';
 
 /** The typed phrase that arms the delete button. Exact, case-sensitive. */
 const CONFIRM_PHRASE = 'DELETE';
@@ -23,6 +26,8 @@ export function DeleteAccountSheet({ visible, onClose, role, onDeleted }: { visi
 
   useEffect(() => {
     if (!visible) return;
+    // This sheet is the confirm in front of the one action that can't be undone
+    haptic.warning();
     setPassword('');
     setConfirmText('');
     setIsDeleting(false);
@@ -39,6 +44,7 @@ export function DeleteAccountSheet({ visible, onClose, role, onDeleted }: { visi
       await apiFetch('/api/me', { method: 'DELETE', body: JSON.stringify({ password }) });
       await onDeleted();
     } catch (e) {
+      haptic.error();
       setError(e instanceof ApiError && (e.status === 403 || e.status === 429) ? e.message : 'Couldn’t delete the account. Nothing was changed. Try again.');
       setIsDeleting(false);
     }
@@ -59,9 +65,7 @@ export function DeleteAccountSheet({ visible, onClose, role, onDeleted }: { visi
           <View className="gap-2">
             <Text className="font-sans text-sm leading-5 text-muted-foreground">You’ll be signed out everywhere and won’t be able to sign in again.</Text>
             <Text className="font-sans text-sm leading-5 text-muted-foreground">
-              {role === 'COACH'
-                ? 'Your clients lose their assigned plans and the chat with you, and any open invite links stop working. Your plans and exercise library go with the account.'
-                : 'Your coach loses their plan assignment and the chat with you. Your name and email are removed; the workouts and check-ins you completed stay in your coach’s history under “Deleted account”.'}
+              {DELETE_ACCOUNT_EFFECTS[role === 'COACH' ? 'COACH' : 'CLIENT']}
             </Text>
           </View>
 
@@ -100,15 +104,15 @@ export function DeleteAccountSheet({ visible, onClose, role, onDeleted }: { visi
 
           <View className="mt-6 flex-row items-center justify-end gap-2">
             <Button variant="ghost" className="h-11 px-4" onPress={onClose} disabled={isDeleting}>Keep my account</Button>
-            <Pressable
+            <PressableScale
               onPress={remove}
               disabled={isDeleting || !isArmed}
               accessibilityRole="button"
-              className={`h-11 flex-row items-center justify-center gap-2 rounded-xl bg-destructive px-5 active:opacity-80 ${isDeleting || !isArmed ? 'opacity-60' : ''}`}
+              className={`h-11 flex-row items-center justify-center gap-2 rounded-xl bg-destructive px-5 ${isDeleting || !isArmed ? 'opacity-60' : ''}`}
             >
               <Feather name="trash-2" size={16} color="#fafafa" />
               <Text className="font-sans-bold text-sm uppercase tracking-[0.7px] text-destructive-foreground">Delete account</Text>
-            </Pressable>
+            </PressableScale>
           </View>
         </View>
       </KeyboardAvoidingView>

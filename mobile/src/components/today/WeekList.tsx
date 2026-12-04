@@ -1,6 +1,7 @@
 import { Pressable, Text, View } from 'react-native';
 import { WORKOUT_MARK_LABEL, workoutMark, type WeekDayInfo } from '@logbook/shared/workout-week-helpers';
 import { parseSessionName } from '@logbook/shared/parse-session-name';
+import { exerciseCountLabel } from '@logbook/shared/client-copy';
 import { Eyebrow } from '@/components/ui';
 import { WorkoutMarkIcon } from '@/components/WorkoutMarkIcon';
 
@@ -41,7 +42,7 @@ export function WeekList({ days, onOpenDay }: WeekListProps) {
               <Text className={`font-sans-semibold text-[15px] tracking-tight ${isCompleted ? 'text-muted-foreground' : 'text-foreground'}`} numberOfLines={1}>
                 {parsed.title}
               </Text>
-              <Text className="mt-0.5 font-mono text-[10px] text-muted-foreground">{count} exercises</Text>
+              <Text className="mt-0.5 font-mono text-[10px] text-muted-foreground">{exerciseCountLabel(count)}</Text>
             </View>
             {/* The same mark as the Progress stepper */}
             <View className="flex-row items-center gap-2">

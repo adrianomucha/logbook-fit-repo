@@ -10,6 +10,8 @@
  * Icons stay with each app (lucide on web, Feather on native).
  */
 
+import { SUPPORT_PATH } from './support';
+
 export type SettingsRole = 'coach' | 'client';
 
 export const SETTINGS_SECTION_IDS = ['profile', 'preferences', 'account'] as const;
@@ -75,6 +77,11 @@ export const SETTINGS_SECTION_COPY: Record<
 export const SETTINGS_FIELD_COPY = {
   email: { label: 'Email', hint: 'The address you sign in with.' },
   memberSince: { label: 'Member since' },
+  // The way to reach us, from inside both apps. The page is on the web app.
+  help: {
+    label: 'Help',
+    links: [{ label: 'Support', path: SUPPORT_PATH }],
+  },
   // App Store guideline 5.1.1(i): the privacy policy must be reachable from
   // inside the app, not only from the store listing. Paths are on the web app.
   legal: {

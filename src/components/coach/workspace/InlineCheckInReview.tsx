@@ -5,6 +5,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
   Check,
+  ChevronDown,
+  ChevronUp,
   ClipboardCheck,
   SendHorizonal,
   Flag,
@@ -618,13 +620,16 @@ function FlaggedExercisesSection({
   flags: FlaggedExerciseWithContext[];
   onMessageAboutFlag?: (flag: ExerciseFlag, exerciseName: string) => void;
 }) {
+  const [showAll, setShowAll] = useState(false);
+  const displayed = showAll ? flags : flags.slice(0, 3);
+
   return (
     <div>
       <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-warning-text font-medium antialiased mb-3">
         Flagged this week · {flags.length}
       </p>
       <div className="space-y-2">
-        {flags.slice(0, 3).map(({ flag, exerciseName, workoutName, date }) => (
+        {displayed.map(({ flag, exerciseName, workoutName, date }) => (
           <div key={flag.id} className="rounded-xl bg-warning/10 px-4 py-3.5 flex items-center justify-between gap-4">
             <div className="flex-1 min-w-0">
               <p className="flex items-center gap-2 text-sm font-bold text-warning-text">
@@ -659,9 +664,15 @@ function FlaggedExercisesSection({
         ))}
 
         {flags.length > 3 && (
-          <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted-foreground font-medium">
-            +{flags.length - 3} more flagged
-          </p>
+          <button
+            type="button"
+            onClick={() => setShowAll(!showAll)}
+            aria-expanded={showAll}
+            className="tap-target flex items-center gap-1 font-mono text-[10px] uppercase tracking-[0.12em] text-muted-foreground hover:text-foreground font-medium transition-colors"
+          >
+            {showAll ? <ChevronUp className="w-3 h-3" aria-hidden="true" /> : <ChevronDown className="w-3 h-3" aria-hidden="true" />}
+            {showAll ? 'Show less' : `+${flags.length - 3} more flagged`}
+          </button>
         )}
       </div>
     </div>

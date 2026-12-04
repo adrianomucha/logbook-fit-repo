@@ -6,7 +6,16 @@ import { Switch } from '@/components/ui/switch';
 import { ChevronLeft, Library, Link2, Loader2, Plus, Search, Trash2 } from 'lucide-react';
 import { Exercise } from '@/types';
 import { cn } from '@/lib/utils';
-import { exerciseLibrary, ExerciseTemplate, searchExercises } from '@/lib/exercise-library';
+import useSWR from 'swr';
+import { toast } from 'sonner';
+import { EXERCISE_LIBRARY } from '@logbook/shared/coach-copy';
+import { apiFetch } from '@/lib/api-client';
+import {
+  buildLibraryRows,
+  filterLibraryRows,
+  type LibraryRow,
+  type OwnExercise,
+} from '@/lib/exercise-library';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { TallyMark } from '@/components/brand/LogoMark';
 import { FieldLabel, FieldShell, StatusLine } from '../shared/formSurfaces';
@@ -26,12 +35,13 @@ function toFormWeight(stored: string | number | undefined, unit: WeightUnit): st
 interface ExerciseEditorContentProps {
   /** Existing exercise to edit, or null for new exercise */
   exercise: Exercise | null;
-  /** Called when exercise is saved */
-  onSave: (exercise: Exercise) => void | Promise<void>;
+  /** Called when exercise is saved. Resolve false if the save failed: the editor then stays open. */
+  onSave: (exercise: Exercise) => boolean | void | Promise<boolean | void>;
   /** Called to close the editor */
   onClose: () => void;
   /** Called when exercise is deleted (only shown when editing existing) */
-  onDelete?: () => void;
+  /** Resolve false if the delete failed: the editor then stays open. */
+  onDelete?: () => boolean | void | Promise<boolean | void>;
   /** Exercise number for display (1-indexed) */
   exerciseNumber?: number;
   /** Whether this is rendered inline (true) or standalone */
@@ -41,6 +51,10 @@ interface ExerciseEditorContentProps {
   /** Name of the day this exercise belongs to — shown for context in the header */
   dayName?: string | null;
 }
+
+// The plan API's limits (addWorkoutExerciseSchema)
+const MAX_SETS = 20;
+const MAX_REST_SECONDS = 600;
 
 /**
  * Exercise editor content — renders inline (no Sheet wrapper).
@@ -61,11 +75,37 @@ export function ExerciseEditorContent({
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
 
-  // Get unique categories from the library
-  const categories = useMemo(() =>
-    Array.from(new Set(exerciseLibrary.map((ex) => ex.category))),
-    []
+  // The coach's own exercises come first; starters fill in what they
+  // haven't used yet. Until the fetch lands the starters stand alone.
+  const { data: ownExercises, mutate: mutateOwn } = useSWR<OwnExercise[]>('/api/exercises');
+  const libraryRows = useMemo(() => buildLibraryRows(ownExercises ?? []), [ownExercises]);
+
+  const categories = useMemo(
+    () => Array.from(new Set(libraryRows.map((ex) => ex.category))),
+    [libraryRows]
   );
+
+  // Two-tap remove for one of the coach's own exercises
+  const [armedRemoveId, setArmedRemoveId] = useState<string | null>(null);
+  const [removingId, setRemovingId] = useState<string | null>(null);
+  const handleRemoveFromLibrary = async (row: LibraryRow) => {
+    if (!row.ownId || removingId) return;
+    if (armedRemoveId !== row.ownId) {
+      setArmedRemoveId(row.ownId);
+      return;
+    }
+    setRemovingId(row.ownId);
+    try {
+      await apiFetch(`/api/exercises/${row.ownId}`, { method: 'DELETE' });
+      await mutateOwn();
+      toast.success(EXERCISE_LIBRARY.removed(row.name));
+    } catch {
+      toast.error(EXERCISE_LIBRARY.removeFailed);
+    } finally {
+      setRemovingId(null);
+      setArmedRemoveId(null);
+    }
+  };
 
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -113,18 +153,13 @@ export function ExerciseEditorContent({
   }, [exercise, open, weightUnit]);
 
   // Filter exercises from library
-  const filteredLibrary = useMemo(() => {
-    if (searchQuery) {
-      return searchExercises(searchQuery);
-    }
-    if (selectedCategory) {
-      return exerciseLibrary.filter((ex) => ex.category === selectedCategory);
-    }
-    return exerciseLibrary;
-  }, [searchQuery, selectedCategory]);
+  const filteredLibrary = useMemo(
+    () => filterLibraryRows(libraryRows, searchQuery, selectedCategory),
+    [libraryRows, searchQuery, selectedCategory]
+  );
 
   // Select from library (for new exercises)
-  const handleSelectFromLibrary = (template: ExerciseTemplate) => {
+  const handleSelectFromLibrary = (template: LibraryRow) => {
     setName(template.name);
     setTrackingType(template.trackingType || 'REPS');
     if (template.defaultSets) setSets(template.defaultSets.toString());
@@ -134,7 +169,7 @@ export function ExerciseEditorContent({
   };
 
   // Replace with library exercise (for existing)
-  const handleReplaceWithLibrary = (template: ExerciseTemplate) => {
+  const handleReplaceWithLibrary = (template: LibraryRow) => {
     setName(template.name);
     const templateType = template.trackingType || 'REPS';
     if (templateType !== trackingType) {
@@ -172,19 +207,36 @@ export function ExerciseEditorContent({
       id: exercise?.id || `ex-${Date.now()}`,
       name: name.trim(),
       trackingType,
-      sets: Math.max(1, parseInt(sets) || 3),
+      // The inputs' max only limits the stepper, not typing: keep to what the
+      // server accepts so "25 sets" saves as 20 and doesn't fail outright
+      sets: Math.min(MAX_SETS, Math.max(1, parseInt(sets) || 3)),
       reps,
       weight: savedWeight,
-      restSeconds: restSeconds ? Math.max(0, parseInt(restSeconds)) : undefined,
+      restSeconds: restSeconds ? Math.min(MAX_REST_SECONDS, Math.max(0, parseInt(restSeconds))) : undefined,
       notes: notes.trim() || undefined,
       supersetWithPrevious: previousExerciseName ? supersetWithPrevious : false,
     };
+    let saved: boolean | void;
     try {
-      await onSave(savedExercise);
+      saved = await onSave(savedExercise);
     } finally {
       setIsSaving(false);
     }
-    onClose();
+    // A failed save keeps the editor open, so nothing typed is lost
+    if (saved !== false) onClose();
+  };
+
+  const handleDelete = async () => {
+    if (!onDelete || isSaving) return;
+    setIsSaving(true);
+    let deleted: boolean | void;
+    try {
+      deleted = await onDelete();
+    } finally {
+      setIsSaving(false);
+    }
+    if (deleted !== false) onClose();
+    else setShowDeleteConfirm(false);
   };
 
   const canSave = name.trim().length > 0 && parseInt(sets) > 0;
@@ -229,6 +281,37 @@ export function ExerciseEditorContent({
   );
   const unitSuffix = 'pointer-events-none absolute inset-y-0 right-4 flex items-center pb-1.5 font-mono text-xs text-muted-foreground';
 
+  const removeControl = !isNew && onDelete && (
+    showDeleteConfirm ? (
+      <div className="flex items-center justify-center gap-3 py-1">
+        <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">Remove?</span>
+        <Button
+          variant="destructive"
+          size="sm"
+          disabled={isSaving}
+          onClick={handleDelete}
+        >
+          Remove
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => setShowDeleteConfirm(false)}
+        >
+          Cancel
+        </Button>
+      </div>
+    ) : (
+      <button
+        onClick={() => setShowDeleteConfirm(true)}
+        className={removeLink}
+      >
+        <Trash2 className="w-3.5 h-3.5" />
+        Remove exercise
+      </button>
+    )
+  );
+
   return (
     <>
       {/* Header — a mono back link to the day, the same shape as the page's
@@ -240,7 +323,7 @@ export function ExerciseEditorContent({
             aria-label={`Back to ${dayName || 'workout'}`}
             className="group flex items-center gap-0.5 -ms-1.5 min-w-0 font-mono text-[11px] uppercase tracking-[0.12em] font-medium text-muted-foreground hover:text-foreground transition-colors rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring tap-target"
           >
-            <ChevronLeft className="w-3.5 h-3.5 shrink-0 group-hover:-translate-x-0.5 transition-transform duration-150" />
+            <ChevronLeft className="w-3.5 h-3.5 shrink-0" />
             <span className="truncate">{dayName || 'Workout'}</span>
           </button>
 
@@ -310,16 +393,22 @@ export function ExerciseEditorContent({
             </div>
             <div className="divide-y">
               {filteredLibrary.map((ex) => (
+                <div key={ex.key} className="flex items-stretch">
                 <button
-                  key={ex.id}
                   onClick={() => isNew ? handleSelectFromLibrary(ex) : handleReplaceWithLibrary(ex)}
-                  className="w-full flex items-center gap-3 text-left px-4 sm:px-5 py-3 transition-colors hover:bg-muted/60 active:bg-muted/80 group"
+                  className="flex-1 min-w-0 flex items-center gap-3 text-left px-4 sm:px-5 py-3 transition-colors hover:bg-muted/60 active:bg-muted/80 group"
                 >
                   <div className="flex-1 min-w-0">
-                    <p className="font-bold text-sm leading-snug truncate group-hover:translate-x-0.5 transition-transform duration-150">
+                    <p className="font-bold text-sm leading-snug truncate">
                       {ex.name}
                     </p>
                     <p className="mt-0.5 font-mono text-[10px] uppercase tracking-[0.12em] text-muted-foreground truncate antialiased">
+                      {ex.ownId && (
+                        <>
+                          <span className="text-foreground">{EXERCISE_LIBRARY.yours}</span>
+                          <span className="text-border mx-1.5" aria-hidden="true">/</span>
+                        </>
+                      )}
                       {ex.category}
                       {ex.equipment && <span className="text-border mx-1.5" aria-hidden="true">/</span>}
                       {ex.equipment}
@@ -333,6 +422,30 @@ export function ExerciseEditorContent({
                     </span>
                   )}
                 </button>
+                {ex.ownId && (
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveFromLibrary(ex)}
+                    onBlur={() => setArmedRemoveId(null)}
+                    disabled={removingId === ex.ownId}
+                    aria-label={armedRemoveId === ex.ownId ? EXERCISE_LIBRARY.confirmRemove : EXERCISE_LIBRARY.remove(ex.name)}
+                    className={cn(
+                      'shrink-0 flex items-center gap-1.5 px-3 sm:px-4 text-xs font-medium transition-colors tap-target',
+                      'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:opacity-50',
+                      armedRemoveId === ex.ownId
+                        ? 'text-destructive-text bg-destructive/10'
+                        : 'text-muted-foreground/60 hover:text-destructive-text'
+                    )}
+                  >
+                    {removingId === ex.ownId ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                    )}
+                    {armedRemoveId === ex.ownId && <span>{EXERCISE_LIBRARY.confirmRemove}</span>}
+                  </button>
+                )}
+                </div>
               ))}
               {filteredLibrary.length === 0 && (
                 <div className="flex flex-col items-center text-center py-10 px-8">
@@ -375,7 +488,7 @@ export function ExerciseEditorContent({
                   value={sets}
                   onChange={(e) => setSets(e.target.value)}
                   min={1}
-                  max={20}
+                  max={MAX_SETS}
                   className={numberInput}
                 />
               </FieldShell>
@@ -435,7 +548,7 @@ export function ExerciseEditorContent({
                     onChange={(e) => setRestSeconds(e.target.value)}
                     placeholder="60"
                     min={0}
-                    max={600}
+                    max={MAX_REST_SECONDS}
                     aria-label="Rest in seconds"
                     className={cn(numberInput, 'pr-10')}
                   />
@@ -487,7 +600,7 @@ export function ExerciseEditorContent({
             <Button
               onClick={handleSave}
               disabled={!canSave || isSaving}
-              className="w-full h-12 rounded-xl bg-brand text-brand-foreground hover:bg-brand/90 text-sm font-bold uppercase tracking-wider active:scale-[0.98] transition-[background-color,transform] duration-150"
+              className="w-full h-12 rounded-xl bg-brand text-brand-foreground hover:bg-brand/90 text-sm font-bold uppercase tracking-wider"
             >
               {isSaving ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -496,56 +609,14 @@ export function ExerciseEditorContent({
               )}
             </Button>
 
-            {!isNew && onDelete && (
-              showDeleteConfirm ? (
-                <div className="flex items-center justify-center gap-3 py-1">
-                  <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">Remove?</span>
-                  <Button
-                    variant="destructive"
-                    size="sm"
-                    onClick={() => {
-                      onDelete();
-                      onClose();
-                    }}
-                  >
-                    Remove
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setShowDeleteConfirm(false)}
-                  >
-                    Cancel
-                  </Button>
-                </div>
-              ) : (
-                <button
-                  onClick={() => setShowDeleteConfirm(true)}
-                  className={removeLink}
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  Remove exercise
-                </button>
-              )
-            )}
+            {removeControl}
           </div>
         ) : (
           <div className="space-y-2">
             <StatusLine tone="idle">
               {isNew ? 'Pick one, or switch to custom' : 'Pick one to replace this exercise'}
             </StatusLine>
-            {!isNew && onDelete && (
-              <button
-                onClick={() => {
-                  onDelete();
-                  onClose();
-                }}
-                className={removeLink}
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-                Remove exercise
-              </button>
-            )}
+            {removeControl}
           </div>
         )}
       </div>

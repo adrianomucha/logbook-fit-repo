@@ -1,11 +1,14 @@
 import Link from 'next/link';
 import { Check, NotebookPen } from 'lucide-react';
-import { WaitlistForm } from '@/components/landing/WaitlistForm';
+import { OfferCta } from '@/components/landing/OfferCta';
 import { SheetToPlan } from '@/components/landing/SheetToPlan';
 import { JoinListSection, LandingFooter, LandingHeader } from '@/components/landing/LandingChrome';
 import { FaqSection, faqJsonLd, type FaqItem } from '@/components/landing/FaqSection';
-import { FOUNDING_PRICE, FORM_PROMISES } from '@/lib/landing-copy';
+import { getOffer } from '@/lib/offer';
 import { SITE_URL, absoluteUrl, pageMetadata } from '@/lib/seo';
+
+// Waitlist or open signup: the same switch the homepage reads
+const OFFER = getOffer();
 
 const PATH = '/spreadsheet-migration';
 
@@ -84,11 +87,11 @@ const FAQ: FaqItem[] = [
   },
   {
     q: 'What if my file doesn’t come across cleanly?',
-    a: 'Every coach in the beta gets a setup call. Bring the file and we’ll get your first program in with you, and use what tripped it up to improve the importer.',
+    a: OFFER.copy.importHelp,
   },
   {
     q: 'What does it cost?',
-    a: FOUNDING_PRICE,
+    a: OFFER.copy.price,
   },
 ];
 
@@ -143,7 +146,7 @@ export default function SpreadsheetMigrationPage() {
                 you say so.
               </p>
               <div className="mt-10 w-full max-w-md">
-                <WaitlistForm campaign={CAMPAIGN} promises={FORM_PROMISES} />
+                <OfferCta offer={OFFER} campaign={CAMPAIGN} showPromises />
               </div>
             </div>
           </div>
@@ -151,7 +154,7 @@ export default function SpreadsheetMigrationPage() {
 
         {/* The before and after */}
         <section className="border-b border-border/70">
-          <div className="mx-auto max-w-5xl px-4 py-16 sm:px-6 sm:py-24">
+          <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
             <div className="mx-auto max-w-2xl text-center">
               <p className="mb-3 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground antialiased">
                 Keep your programming
@@ -266,21 +269,24 @@ export default function SpreadsheetMigrationPage() {
             </p>
             <Link
               href="/"
-              className="mt-8 inline-flex rounded-lg border border-border px-4 py-2 text-sm font-medium antialiased transition-colors hover:bg-accent"
+              className="mt-8 inline-flex min-h-11 items-center rounded-lg border border-border px-4 text-sm font-medium antialiased transition-[background-color,transform] duration-150 ease-out-strong hover:bg-accent active:scale-[0.97] active:bg-accent"
             >
               See how Logbook.fit works
             </Link>
           </div>
         </section>
 
-        <FaqSection title="Before you switch." items={FAQ} />
+        <FaqSection
+          title="Before you switch."
+          intro="What coaches ask before they move their programs over."
+          items={FAQ}
+        />
 
-        <JoinListSection campaign={CAMPAIGN}>
-          Ten coaches at a time. Every one gets a setup call where we bring your
-          first program across with you.
+        <JoinListSection offer={OFFER} campaign={CAMPAIGN}>
+          {OFFER.copy.closingBody.spreadsheet}
         </JoinListSection>
       </main>
-      <LandingFooter />
+      <LandingFooter offer={OFFER} />
     </div>
   );
 }

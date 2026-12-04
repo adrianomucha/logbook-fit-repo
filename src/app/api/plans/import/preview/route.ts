@@ -8,6 +8,7 @@ import { createPlanSchema } from "@/lib/validations/schemas";
 import {
   applyImportChoices,
   collectImportExercises,
+  importExerciseLookup,
   defaultImportPick,
   IMPORT_CHOICE_PLACEHOLDER,
   importErrorBody,
@@ -167,20 +168,26 @@ export const POST = withCoach(
     }
 
     const wanted = collectImportExercises(plan);
+    // Matched the way the import itself will (see importExerciseLookup), so
+    // "adds N new exercises" is what actually happens
     const existingExercises = await prisma.exercise.findMany({
-      where: {
-        ...coachScope(coachProfileId),
-        name: { in: wanted.map((w) => w.name), mode: "insensitive" },
-      },
-      select: { name: true },
+      where: coachScope(coachProfileId),
+      select: { id: true, name: true, deletedAt: true },
     });
-    const known = new Set(existingExercises.map((e) => e.name.toLowerCase()));
+    const library = importExerciseLookup(existingExercises);
 
     const preview: PlanImportPreview = {
       source,
       rows,
       plan,
-      newExercises: wanted.map((w) => w.name).filter((name) => !known.has(name.toLowerCase())),
+      newExercises: wanted
+        .map((w) => w.name)
+        .filter((name) => {
+          if (library.find(name)) return false;
+          // Two spellings of one new exercise in the sheet are one addition
+          library.add(name, name);
+          return true;
+        }),
       choices,
       notes,
       weightUnit,

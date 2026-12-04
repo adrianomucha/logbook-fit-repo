@@ -1,3 +1,5 @@
+'use client';
+
 import { useEffect, useId, useRef, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useCheckIn } from '@/hooks/api/useCheckIn';
@@ -9,7 +11,7 @@ import { AlertTriangle, Check, Loader2 } from 'lucide-react';
 import { WorkoutMarkIcon } from '@/components/WorkoutMarkIcon';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
-import { BACK_HOME, CHECKIN_ALREADY_SENT, CHECKIN_EXPIRED, checkInReplyNote } from '@logbook/shared/client-copy';
+import { BACK_HOME, CHECKIN_ALREADY_SENT, CHECKIN_EXPIRED, CHECKIN_LOAD_ERROR, CHECKIN_NOT_FOUND, checkInReplyNote } from '@logbook/shared/client-copy';
 
 // Selected states reuse the app's effort color semantics (SessionCompleteCard,
 // workout history): easy/fresh = success, strained = warning, run down = destructive.
@@ -31,7 +33,7 @@ export function ClientCheckInForm() {
   const checkinId = params?.checkinId ?? null;
   const router = useRouter();
 
-  const { checkIn, isLoading, submitClientResponse, refresh } = useCheckIn(checkinId);
+  const { checkIn, error, isLoading, submitClientResponse, refresh } = useCheckIn(checkinId);
   const { coach } = useCurrentUser();
   const coachFirstName = coach?.user.name?.split(' ')[0] ?? null;
 
@@ -72,16 +74,26 @@ export function ClientCheckInForm() {
     );
   }
 
-  // Not found
+  // A failed request is not a missing check-in: say so and offer a retry,
+  // or a dropped connection reads as "your coach's check-in expired"
   if (!checkIn) {
+    const missing = !error || (error instanceof ApiError && (error.status === 404 || error.status === 403));
+    const copy = missing ? CHECKIN_NOT_FOUND : CHECKIN_LOAD_ERROR;
     return (
       <div className="min-h-dvh bg-background p-3 sm:p-4 flex items-center justify-center">
         <div className="max-w-md w-full bg-card rounded-2xl overflow-hidden border border-border/70 animate-enter">
           <div className="text-center py-12 px-6">
             <AlertTriangle className="w-10 h-10 mx-auto mb-4 text-muted-foreground/60" />
-            <h2 className="text-lg font-bold mb-1.5 tracking-tight antialiased">Check-in not found</h2>
-            <p className="text-sm text-muted-foreground mb-5 antialiased">This check-in doesn&apos;t exist or has expired.</p>
-            <Button onClick={() => router.push('/client')} className="active:scale-[0.96] transition-transform duration-150">{BACK_HOME}</Button>
+            <h2 className="text-lg font-bold mb-1.5 tracking-tight antialiased">{copy.title}</h2>
+            <p className="text-sm text-muted-foreground mb-5 antialiased">{copy.body}</p>
+            {missing ? (
+              <Button onClick={() => router.push('/client')}>{BACK_HOME}</Button>
+            ) : (
+              <div className="flex flex-col items-center gap-2">
+                <Button onClick={() => refresh()}>{CHECKIN_LOAD_ERROR.retry}</Button>
+                <Button variant="ghost" onClick={() => router.push('/client')}>{BACK_HOME}</Button>
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -185,7 +197,7 @@ export function ClientCheckInForm() {
             <AlertTriangle className="w-10 h-10 mx-auto mb-4 text-muted-foreground/60" />
             <h2 className="text-lg font-bold mb-1.5 tracking-tight antialiased">Check-in expired</h2>
             <p className="text-sm text-muted-foreground mb-5 antialiased">{CHECKIN_EXPIRED}</p>
-            <Button onClick={() => router.push('/client')} className="active:scale-[0.96] transition-transform duration-150">{BACK_HOME}</Button>
+            <Button onClick={() => router.push('/client')}>{BACK_HOME}</Button>
           </div>
         </div>
       </div>
@@ -203,7 +215,7 @@ export function ClientCheckInForm() {
             </div>
             <h2 className="text-lg font-bold mb-1.5 tracking-tight antialiased">Already sent</h2>
             <p className="text-sm text-muted-foreground mb-5 antialiased">{CHECKIN_ALREADY_SENT}</p>
-            <Button onClick={() => router.push('/client')} className="active:scale-[0.96] transition-transform duration-150">{BACK_HOME}</Button>
+            <Button onClick={() => router.push('/client')}>{BACK_HOME}</Button>
           </div>
         </div>
       </div>
@@ -406,7 +418,7 @@ export function ClientCheckInForm() {
         <Button
           onClick={handleSubmit}
           disabled={isSubmitting}
-          className="w-full h-14 text-sm font-bold uppercase tracking-wider bg-brand text-brand-foreground hover:bg-brand/90 active:scale-[0.97] transition-[background-color,transform] duration-150"
+          className="w-full h-14 text-sm font-bold uppercase tracking-wider bg-brand text-brand-foreground hover:bg-brand/90"
           size="lg"
         >
           {isSubmitting ? (

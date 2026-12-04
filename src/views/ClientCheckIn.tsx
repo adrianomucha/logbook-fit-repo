@@ -1,16 +1,19 @@
+'use client';
+
 import { UserAvatar } from '@/components/UserAvatar';
 import { useState, useMemo, useRef, useEffect, ReactNode } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useCoachClientProfile } from '@/hooks/api/useCoachClientProfile';
 import { useCheckIn, createCheckInForClient } from '@/hooks/api/useCheckIn';
 import { usePlanDetail } from '@/hooks/api/usePlanDetail';
-import { apiFetch } from '@/lib/api-client';
+import { ApiError, apiFetch } from '@/lib/api-client';
 import type { ClientDetail } from '@/types/api';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Check, ChevronDown, Flag, Loader2 } from 'lucide-react';
 import { CoachNav } from '@/components/coach/CoachNav';
+import { LoadErrorState } from '@/components/coach/EmptyStates';
 import { PageHeader } from '@/components/coach/PageHeader';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
@@ -23,7 +26,7 @@ import { workoutTitle } from '@logbook/shared/progress';
 import { WORKOUT_MARK_LABEL } from '@logbook/shared/workout-week-helpers';
 import { AUTO_FINISHED_COPY } from '@logbook/shared/auto-finish';
 import { WorkoutMarkIcon } from '@/components/WorkoutMarkIcon';
-import { NO_ACTIVE_CHECKIN_COPY } from '@logbook/shared/state-copy';
+import { NO_ACTIVE_CHECKIN_COPY, PROFILE_LOAD_ERROR_COPY } from '@logbook/shared/state-copy';
 import { StateView } from '@/components/states/StateView';
 
 /* ── Brand surface helpers — same vocabulary as the client profile ── */
@@ -93,7 +96,7 @@ export function ClientCheckIn() {
   const clientId = params?.clientId ?? null;
   const router = useRouter();
 
-  const { client, isLoading: isClientLoading, refresh: refreshClient } = useCoachClientProfile(clientId);
+  const { client, error: clientError, isLoading: isClientLoading, refresh: refreshClient } = useCoachClientProfile(clientId);
 
   // Plan detail resolves flagged workoutExerciseIds to exercise names —
   // flags key by the client's plan copy, which is exactly activePlan
@@ -158,8 +161,9 @@ export function ClientCheckIn() {
     try {
       await createCheckInForClient(clientId);
       await refreshClient();
-    } catch {
-      toast.error('Failed to send check-in. Please try again.');
+    } catch (err) {
+      toast.error(err instanceof ApiError && err.status === 409 ? err.message : 'Failed to send check-in. Please try again.');
+      refreshClient(); // a 409 means one already exists: pull it into view
     } finally {
       setIsCreating(false);
     }
@@ -222,6 +226,19 @@ export function ClientCheckIn() {
     );
   }
 
+  // Fetch failure: distinct from "not found", so a network or server error
+  // never reads as the client having been removed
+  if (clientError && !client && !(clientError instanceof ApiError && clientError.status === 404)) {
+    return (
+      <div className="min-h-dvh bg-background pb-24 sm:pb-4">
+        <CoachNav activeTab="clients" />
+        <div className="max-w-7xl mx-auto px-4 pt-5 sm:px-6 sm:pt-10 lg:px-8">
+          <LoadErrorState copy={PROFILE_LOAD_ERROR_COPY} onRetry={() => refreshClient()} />
+        </div>
+      </div>
+    );
+  }
+
   // Client not found
   if (!client) {
     return (
@@ -231,7 +248,7 @@ export function ClientCheckIn() {
           <SectionCard className="max-w-md mx-auto text-center py-12 animate-enter">
             <h2 className="text-xl font-bold mb-2 tracking-tight antialiased">Can’t find this client</h2>
             <p className="text-sm text-muted-foreground mb-5 antialiased">They may have been removed, or the link might be outdated.</p>
-            <Button onClick={() => router.push('/coach')} className="active:scale-[0.96] transition-transform duration-150">Back to clients</Button>
+            <Button onClick={() => router.push('/coach')}>Back to clients</Button>
           </SectionCard>
         </div>
       </div>
@@ -259,7 +276,7 @@ export function ClientCheckIn() {
               Your response is on its way to {clientName}.
             </p>
             <div className="space-y-2">
-              <Button onClick={handleBack} className="w-full active:scale-[0.96] transition-transform duration-150">
+              <Button onClick={handleBack} className="w-full">
                 Back to {firstName}’s profile
               </Button>
               <Button variant="ghost" onClick={() => router.push('/coach')} className="w-full text-muted-foreground">
@@ -296,7 +313,7 @@ export function ClientCheckIn() {
         </StateView>
 
         {completedCheckIns.length > 0 && (
-          <div className="animate-enter" style={{ animationDelay: '200ms' }}>
+          <div className="animate-enter" style={{ animationDelay: '80ms' }}>
             <PreviousCheckInsList checkIns={completedCheckIns} />
           </div>
         )}
@@ -314,7 +331,7 @@ export function ClientCheckIn() {
         subtitle={`Sent ${sentAgo}`}
         onBack={handleBack}
       >
-        <div className="animate-enter" style={{ animationDelay: '100ms' }}>
+        <div className="animate-enter" style={{ animationDelay: '40ms' }}>
           <SectionCard className="max-w-2xl text-center py-10">
             <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 bg-warning/10 text-warning-text font-mono text-[10px] uppercase tracking-[0.12em] font-medium antialiased">
               <span className="w-1.5 h-1.5 rounded-full bg-warning animate-pulse" aria-hidden="true" />
@@ -366,12 +383,12 @@ export function ClientCheckIn() {
           </SectionCard>
         </div>
 
-        <div className="animate-enter" style={{ animationDelay: '200ms' }}>
+        <div className="animate-enter" style={{ animationDelay: '80ms' }}>
           <CheckInWorkouts client={client} exerciseNames={exerciseNames} weeklyTarget={plan?.workoutsPerWeek ?? null} />
         </div>
 
         {completedCheckIns.length > 0 && (
-          <div className="animate-enter" style={{ animationDelay: '300ms' }}>
+          <div className="animate-enter" style={{ animationDelay: '120ms' }}>
             <PreviousCheckInsList checkIns={completedCheckIns} />
           </div>
         )}
@@ -405,7 +422,7 @@ export function ClientCheckIn() {
         <div className="space-y-6 sm:space-y-8 min-w-0">
           {/* Client response — the page's headline data: bare mono-labelled
               vitals, no box-in-box */}
-          <section className="animate-enter" style={{ animationDelay: '100ms' }}>
+          <section className="animate-enter" style={{ animationDelay: '40ms' }}>
             <SectionLabel>{firstName}’s response</SectionLabel>
             <SectionCard>
               {/* Answers in the brand's instrument-readout voice — mono caps,
@@ -462,20 +479,20 @@ export function ClientCheckIn() {
           {/* Recent workouts — the client-profile payload carries the review
               context the check-in payload lacks: abandoned sessions, mid-workout
               exercise flags, and prescription deviations */}
-          <div className="animate-enter" style={{ animationDelay: '175ms' }}>
+          <div className="animate-enter" style={{ animationDelay: '80ms' }}>
             <CheckInWorkouts client={client} exerciseNames={exerciseNames} weeklyTarget={plan?.workoutsPerWeek ?? null} />
           </div>
 
           {/* Previous check-ins close the reading column (desktop) */}
           {completedCheckIns.length > 0 && (
-            <div className="hidden lg:block animate-enter" style={{ animationDelay: '250ms' }}>
+            <div className="hidden lg:block animate-enter" style={{ animationDelay: '120ms' }}>
               <PreviousCheckInsList checkIns={completedCheckIns} />
             </div>
           )}
         </div>
 
         {/* Action column — composer and CTA as one unit, pinned on desktop */}
-        <section className="lg:sticky lg:top-6 animate-enter" style={{ animationDelay: '150ms' }}>
+        <section className="lg:sticky lg:top-6 animate-enter" style={{ animationDelay: '60ms' }}>
           <SectionLabel>Your response</SectionLabel>
           <SectionCard>
             <div>
@@ -526,7 +543,7 @@ export function ClientCheckIn() {
 
         {/* Previous check-ins after the action on mobile */}
         {completedCheckIns.length > 0 && (
-          <div className="lg:hidden animate-enter" style={{ animationDelay: '250ms' }}>
+          <div className="lg:hidden animate-enter" style={{ animationDelay: '120ms' }}>
             <PreviousCheckInsList checkIns={completedCheckIns} />
           </div>
         )}

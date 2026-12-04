@@ -6,6 +6,7 @@ import {
   Strong,
 } from '@/components/legal/LegalPage';
 import { pageMetadata } from '@/lib/seo';
+import { SUPPORT_EMAIL } from '@logbook/shared/support';
 
 // Bare title: the root layout's template appends "· Logbook.fit".
 export const metadata = pageMetadata({
@@ -15,10 +16,10 @@ export const metadata = pageMetadata({
   path: '/privacy',
 });
 
-const CONTACT_EMAIL = 'hello@logbook.fit';
+const CONTACT_EMAIL = SUPPORT_EMAIL;
 
 /**
- * Plain-English privacy policy for the private beta. Written to satisfy
+ * Plain-English privacy policy for the beta. Written to satisfy
  * CalOPPA (conspicuous policy, categories collected, Do Not Track disclosure)
  * without GDPR apparatus — the beta is US-only. Keep this page in sync with
  * what the app actually collects; it deliberately names specifics (check-in
@@ -29,7 +30,7 @@ export default function PrivacyPage() {
     <LegalPage
       kicker="Legal"
       title="Privacy Policy"
-      updated="October 20, 2026"
+      updated="December 3, 2026"
       toc={[
         'The short version',
         'What we collect',
@@ -167,7 +168,10 @@ export default function PrivacyPage() {
           We keep your data while your account is active. You can delete your
           account yourself from the account menu (your name and email are
           removed; workouts and check-ins you shared with a coach stay in
-          their history as “Deleted account”). If you&rsquo;d rather we do it,
+          their history as “Deleted account”). When a coach deletes their
+          account, their plans and exercise library are deleted too, except
+          the workouts their clients already logged, which stay in each
+          client&rsquo;s history. If you&rsquo;d rather we do it,
           or want everything gone, email us at{' '}
           <a
             href={`mailto:${CONTACT_EMAIL}`}

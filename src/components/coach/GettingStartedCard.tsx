@@ -5,12 +5,15 @@ import { Check, Copy, FlaskConical, Loader2, Plus, UserPlus, UserRound } from 'l
 import { Button } from '@/components/ui/button';
 import { QUICK_START_EXERCISES } from '@/lib/quick-start-exercises';
 import type { CoachInvite } from '@/types/api';
-import { CREATE_PLAN, INVITE_CLIENT } from '@logbook/shared/coach-copy';
+import { CREATE_PLAN, INVITE_CLIENT, PAST_CLIENT } from '@logbook/shared/coach-copy';
 import { WorkoutMarkIcon } from '@/components/WorkoutMarkIcon';
+import { SetupCallPrompt } from '@/components/coach/SetupCallPrompt';
 
 interface GettingStartedCardProps {
   /** Time-of-day greeting — doubles as the brand kicker on this screen */
   greeting: string;
+  /** The coach's email, prefilled in the setup-call booking popup */
+  email: string;
   /** Coach has uploaded a profile photo */
   hasPhoto: boolean;
   /** Coach has written a bio */
@@ -19,15 +22,22 @@ interface GettingStartedCardProps {
   hasPlan: boolean;
   /** Name of the first plan, shown in the done state */
   planName?: string;
+  /** That plan has no exercises yet, so the server would refuse to assign it */
+  planIsEmpty?: boolean;
   /** Latest still-shareable invite, if any */
   pendingInvite: CoachInvite | null;
   /** Latest invite expired without being used (and none pending) */
   lastInviteExpired: boolean;
   onSetUpProfile: () => void;
   onCreatePlan: () => void;
+  /** Opens the first plan in the editor */
+  onEditPlan: () => void;
   onInviteClient: () => void;
   onAddSampleClient: () => void;
   isAddingSample: boolean;
+  /** Ended relationships. Above zero, this coach is not new: their clients left */
+  pastClientCount?: number;
+  onOpenPastClients?: () => void;
 }
 
 function daysUntil(iso: string): number {
@@ -47,17 +57,22 @@ function daysUntil(iso: string): number {
  */
 export function GettingStartedCard({
   greeting,
+  email,
   hasPhoto,
   hasBio,
   hasPlan,
   planName,
+  planIsEmpty = false,
   pendingInvite,
   lastInviteExpired,
   onSetUpProfile,
   onCreatePlan,
+  onEditPlan,
   onInviteClient,
   onAddSampleClient,
   isAddingSample,
+  pastClientCount = 0,
+  onOpenPastClients,
 }: GettingStartedCardProps) {
   const [copied, setCopied] = useState(false);
 
@@ -119,7 +134,6 @@ export function GettingStartedCard({
           variant="outline"
           size="sm"
           onClick={onSetUpProfile}
-          className="active:scale-[0.96] transition-transform duration-150"
         >
           <UserRound className="w-4 h-4 mr-1.5" />
           Set up profile
@@ -128,27 +142,41 @@ export function GettingStartedCard({
     },
     {
       key: 'plan',
-      done: hasPlan,
-      title: hasPlan ? (
-        <>
-          First plan created{planName ? <>: <span className="text-foreground">{planName}</span></> : ''}
-        </>
-      ) : (
+      // An empty plan can't be assigned, so it doesn't earn the tick
+      done: hasPlan && !planIsEmpty,
+      title: !hasPlan ? (
         'Build your first plan'
+      ) : (
+        <>
+          {planIsEmpty ? 'Add exercises to your first plan' : 'First plan created'}
+          {planName ? <>: <span className="text-foreground">{planName}</span></> : ''}
+        </>
       ),
-      body: hasPlan
-        ? 'Ready to assign the moment a client joins.'
-        : 'Design the plan once, then assign it to everyone who needs it.',
-      action: !hasPlan && (
+      body: !hasPlan
+        ? 'Design the plan once, then assign it to everyone who needs it.'
+        : planIsEmpty
+          ? 'It has no exercises yet, so it can’t be assigned.'
+          : 'Ready to assign the moment a client joins.',
+      action: !hasPlan ? (
         <Button
           variant="outline"
           size="sm"
           onClick={onCreatePlan}
-          className="active:scale-[0.96] transition-transform duration-150"
         >
           <Plus className="w-4 h-4 mr-1.5" />
           {CREATE_PLAN}
         </Button>
+      ) : (
+        planIsEmpty && (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={onEditPlan}
+          >
+            <Plus className="w-4 h-4 mr-1.5" />
+            Add exercises
+          </Button>
+        )
       ),
     },
     {
@@ -182,7 +210,6 @@ export function GettingStartedCard({
             variant="outline"
             size="sm"
             onClick={handleCopy}
-            className="active:scale-[0.96] transition-transform duration-150"
           >
             {copied ? <Check className="w-4 h-4 mr-1.5" /> : <Copy className="w-4 h-4 mr-1.5" />}
             {copied ? 'Copied!' : 'Copy link'}
@@ -200,7 +227,6 @@ export function GettingStartedCard({
         <Button
           size="sm"
           onClick={onInviteClient}
-          className="active:scale-[0.96] transition-transform duration-150"
         >
           <UserPlus className="w-4 h-4 mr-1.5" />
           {INVITE_CLIENT}
@@ -276,8 +302,10 @@ export function GettingStartedCard({
                   />
                 )}
                 {/* The same marks as the client's week and welcome steps:
-                    lime tick done, dashed ring next, plain ring after */}
-                <span className="z-10 shrink-0 bg-card rounded-full" aria-hidden="true">
+                    lime tick done, dashed ring next, plain ring after.
+                    self-start keeps the white backing to the mark's own
+                    size: stretched to the row, it hid most of the spine. */}
+                <span className="z-10 shrink-0 self-start bg-card rounded-full" aria-hidden="true">
                   <WorkoutMarkIcon mark={step.done ? 'done' : i === nextIndex ? 'next' : 'upcoming'} size={28} />
                 </span>
                 <div className="min-w-0 pt-0.5">
@@ -301,26 +329,46 @@ export function GettingStartedCard({
           </ol>
         </div>
 
-        {/* Sample-client escape hatch — feel the product before anyone joins */}
-        <div className="max-w-md rounded-xl border border-dashed border-border bg-muted/30 p-3.5 sm:p-4 lg:col-start-1 lg:row-start-2">
-          <p className="text-[13px] leading-[1.5] text-muted-foreground antialiased sm:leading-relaxed">
-            Want to see it working first? Add a demo client with a week of
-            training and a check-in to review. Remove them anytime.
-          </p>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={onAddSampleClient}
-            disabled={isAddingSample}
-            className="mt-3 active:scale-[0.96] transition-transform duration-150"
-          >
-            {isAddingSample ? (
-              <Loader2 className="w-4 h-4 mr-1.5 animate-spin" />
-            ) : (
-              <FlaskConical className="w-4 h-4 mr-1.5" />
-            )}
-            {isAddingSample ? 'Setting up…' : 'Try a sample client'}
-          </Button>
+        {/* Under the brand: the setup call (when there's one to book or
+            coming up), then the sample-client escape hatch */}
+        <div className="max-w-md space-y-3 lg:col-start-1 lg:row-start-2">
+          {/* A coach whose clients have all left lands here too. Say so, and
+              keep their history one tap away: the roster that normally
+              carries this link is not on screen. */}
+          {pastClientCount > 0 && onOpenPastClients && (
+            <div className="rounded-xl border border-border bg-card p-3.5 sm:p-4">
+              <p className="text-[13px] leading-[1.5] text-muted-foreground antialiased sm:leading-relaxed">
+                {PAST_CLIENT.noneActive}
+              </p>
+              <Button variant="outline" size="sm" onClick={onOpenPastClients} className="mt-3">
+                {PAST_CLIENT.listLink(pastClientCount)}
+              </Button>
+            </div>
+          )}
+
+          <SetupCallPrompt email={email} />
+
+          {/* Sample-client escape hatch: feel the product before anyone joins */}
+          <div className="rounded-xl border border-dashed border-border bg-muted/30 p-3.5 sm:p-4">
+            <p className="text-[13px] leading-[1.5] text-muted-foreground antialiased sm:leading-relaxed">
+              Want to see it working first? Add a demo client with a week of
+              training and a check-in to review. Remove them anytime.
+            </p>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={onAddSampleClient}
+              disabled={isAddingSample}
+              className="mt-3"
+            >
+              {isAddingSample ? (
+                <Loader2 className="w-4 h-4 mr-1.5 animate-spin" />
+              ) : (
+                <FlaskConical className="w-4 h-4 mr-1.5" />
+              )}
+              {isAddingSample ? 'Setting up…' : 'Try a sample client'}
+            </Button>
+          </div>
         </div>
       </div>
     </section>

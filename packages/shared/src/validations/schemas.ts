@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MAX_SETS_PER_REQUEST } from "../set-writes";
 import { WEIGHT_UNITS } from "../weight-units";
 
 // Weights travel in lb (the storage unit). 2,500 lb leaves room for a kg
@@ -193,7 +194,10 @@ export const addWorkoutExerciseSchema = z.object({
   supersetWithPrevious: z.boolean().optional(),
 });
 
-export const updateWorkoutExerciseSchema = addWorkoutExerciseSchema.omit({
+// exerciseId is optional here: sent only when the coach swaps the exercise
+// itself ("Replace"), never on an ordinary edit of sets and reps. The route
+// refuses the swap once the client has logged sets on the row.
+export const updateWorkoutExerciseSchema = addWorkoutExerciseSchema.partial({
   exerciseId: true,
 });
 
@@ -207,14 +211,23 @@ export const createCheckInSchema = z.object({
 
 const effortRatingEnum = z.enum(["EASY", "MEDIUM", "HARD"]);
 
+/** How the client's body feels: the four answers both apps offer. */
+export const CLIENT_FEELINGS = ["FRESH", "NORMAL", "TIRED", "RUN_DOWN"] as const;
+
 export const clientRespondSchema = z.object({
   effortRating: effortRatingEnum.optional(),
-  painBlockers: z.string().max(1000).optional(),
-  clientFeeling: z.string().max(1000).optional(),
+  // The column is VARCHAR(500); a longer note used to pass here and 500
+  painBlockers: z.string().max(500).optional(),
+  // One of the form's four answers, not free text: the coach's screens map
+  // it to a label and a colour, and anything else rendered as nothing
+  clientFeeling: z.enum(CLIENT_FEELINGS).optional(),
 });
 
 export const coachRespondSchema = z.object({
-  coachFeedback: z.string().max(2000).optional(),
+  // Both review screens refuse an empty reply; so does the server. A
+  // check-in completed with no words would push "your coach replied" at
+  // the client with nothing to read.
+  coachFeedback: z.string().trim().min(1, "Write a response before completing the check-in").max(2000),
   planAdjustment: z.boolean().optional(),
 });
 
@@ -292,6 +305,10 @@ export const planStartChoiceSchema = z.enum(["today", "monday"]);
 export const assignPlanSchema = z.object({
   clientProfileId: z.string().uuid(),
   startOn: planStartChoiceSchema.optional(),
+  // Only the "build a new plan for this client" flow sets this: the coach
+  // creates the plan and fills it in on the client's copy. Picking an
+  // existing template that happens to be empty is refused.
+  allowEmpty: z.boolean().optional(),
 });
 
 export const continuePlanSchema = z.object({
@@ -410,12 +427,14 @@ export const updateSetsSchema = z.object({
       })
     )
     .min(1)
-    .max(100),
+    .max(MAX_SETS_PER_REQUEST),
 });
 
 export const flagExerciseSchema = z.object({
   workoutExerciseId: z.string().uuid(),
-  note: z.string().max(500).optional(),
+  // The column is VARCHAR(200) and both apps cap the field there; 500 here
+  // let a longer note through validation to fail in the database
+  note: z.string().max(200).optional(),
 });
 
 export const unflagExerciseSchema = z.object({
@@ -474,6 +493,18 @@ export const WAITLIST_CURRENT_TOOLS = [
 ] as const;
 
 /** Each answer is saved as soon as it's picked, so either can come alone. */
+/** The admin marks how a past setup call went. */
+export const setupCallOutcomeSchema = z.object({
+  outcome: z.enum(['COMPLETED', 'NO_SHOW']),
+  /** With NO_SHOW: also email the coach a link to book another time */
+  email: z.boolean().optional(),
+});
+
+/** The confirmation card is done (or being left): send the welcome. */
+export const waitlistWelcomeSchema = z.object({
+  email: z.string().trim().toLowerCase().email().max(255),
+});
+
 export const waitlistQualifySchema = z
   .object({
     email: z.string().trim().toLowerCase().email().max(255),
@@ -502,6 +533,9 @@ export const clientErrorReportSchema = z.object({
   digest: z.string().trim().max(100).optional(),
   url: z.string().trim().max(1000).optional(),
   stack: z.string().max(4000).optional(),
+  // Which app crashed. Absent from the web's reports (older cached clients
+  // included), so absent means web.
+  platform: z.enum(["web", "ios", "android"]).optional(),
 });
 
 // ──────────────────────────────────────

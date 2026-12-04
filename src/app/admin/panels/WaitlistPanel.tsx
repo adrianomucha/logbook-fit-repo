@@ -1,8 +1,13 @@
 import { Download } from 'lucide-react';
-import type { WaitlistStatus } from '@prisma/client';
+import type { SetupCallStatus, WaitlistStatus } from '@prisma/client';
 import { waitlistInvitePath } from '@/lib/waitlist';
 import prisma from '@/lib/prisma';
 import { InviteActions } from './InviteActions';
+import { BacklogNudge } from './BacklogNudge';
+import { setupCallLink } from '@/lib/setup-call';
+import { countBacklogNudges } from '@/lib/setup-call-nudge';
+import { callOutcomeCounts, upcomingCallPrep } from '@/lib/call-prep';
+import { UpcomingCalls } from './UpcomingCalls';
 
 const dateFmt = new Intl.DateTimeFormat('en-US', {
   month: 'short',
@@ -44,9 +49,97 @@ function StatusBadge({
   );
 }
 
+/**
+ * The setup call cell: when it is (in the admin's own time zone), struck
+ * through when cancelled, muted once it's in the past.
+ */
+function CallCell({
+  status,
+  startsAt,
+  nudgedAt,
+  timeZone,
+}: {
+  status: SetupCallStatus | null;
+  startsAt: Date | null;
+  /** When the "book your setup call" reminder went out, if it has */
+  nudgedAt: Date | null;
+  timeZone: string;
+}) {
+  if (!status || !startsAt) {
+    if (!nudgedAt) return <span className="text-muted-foreground">–</span>;
+    const reminded = new Intl.DateTimeFormat('en-US', {
+      month: 'short',
+      day: 'numeric',
+      timeZone,
+    }).format(nudgedAt);
+    return <span className="text-muted-foreground">Reminded {reminded}</span>;
+  }
+  const label = new Intl.DateTimeFormat('en-US', {
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+    timeZone,
+  }).format(startsAt);
+  if (status === 'COMPLETED' || status === 'NO_SHOW') {
+    return (
+      <span className="text-muted-foreground">
+        {label} {status === 'COMPLETED' ? 'completed' : 'no-show'}
+      </span>
+    );
+  }
+  if (status === 'CANCELLED') {
+    return (
+      <span className="text-muted-foreground">
+        <span className="line-through">{label}</span> cancelled
+      </span>
+    );
+  }
+  const past = startsAt.getTime() < Date.now();
+  return (
+    <span className={past ? 'text-muted-foreground' : 'font-semibold text-foreground'}>
+      {label}
+    </span>
+  );
+}
+
+/** Upcoming setup calls first, soonest at the top; then everyone else, newest first. */
+function upcomingCallFirst(
+  a: { callStatus: SetupCallStatus | null; callStartsAt: Date | null; createdAt: Date },
+  b: { callStatus: SetupCallStatus | null; callStartsAt: Date | null; createdAt: Date }
+): number {
+  const now = Date.now();
+  const upcoming = (e: typeof a) =>
+    e.callStatus === 'BOOKED' && e.callStartsAt && e.callStartsAt.getTime() >= now
+      ? e.callStartsAt.getTime()
+      : null;
+  const ua = upcoming(a);
+  const ub = upcoming(b);
+  if (ua !== null && ub !== null) return ua - ub;
+  if (ua !== null) return -1;
+  if (ub !== null) return 1;
+  return b.createdAt.getTime() - a.createdAt.getTime();
+}
+
 /** Waitlist tab. Access is checked once by the /admin page that renders it. */
-export async function WaitlistPanel() {
-  const entries = await prisma.waitlistEntry.findMany({
+export async function WaitlistPanel({ adminUserId }: { adminUserId?: string } = {}) {
+  const admin = adminUserId
+    ? await prisma.user.findUnique({
+        where: { id: adminUserId },
+        select: { timezone: true },
+      })
+    : null;
+  const timeZone = (() => {
+    const tz = admin?.timezone || 'UTC';
+    try {
+      new Intl.DateTimeFormat('en-US', { timeZone: tz });
+      return tz;
+    } catch {
+      return 'UTC';
+    }
+  })();
+
+  const rows = await prisma.waitlistEntry.findMany({
     orderBy: { createdAt: 'desc' },
     select: {
       id: true,
@@ -59,8 +152,18 @@ export async function WaitlistPanel() {
       source: true,
       clientCount: true,
       currentTool: true,
+      callStatus: true,
+      callStartsAt: true,
+      callNudgedAt: true,
     },
   });
+  const entries = [...rows].sort(upcomingCallFirst);
+  // Who the one-off backlog email would still reach (none without a link)
+  const backlogCount = setupCallLink() ? await countBacklogNudges() : 0;
+  const [calls, outcomes] = await Promise.all([upcomingCallPrep(), callOutcomeCounts()]);
+  const upcomingCalls = entries.filter(
+    (e) => e.callStatus === 'BOOKED' && e.callStartsAt && e.callStartsAt.getTime() >= Date.now()
+  ).length;
 
   const counts = entries.reduce(
     (acc, e) => {
@@ -101,18 +204,24 @@ export async function WaitlistPanel() {
               <span className="font-mono text-[11px] uppercase tracking-[0.08em]">
                 {' '}
                 · {counts.PENDING} pending · {counts.INVITED} invited ·{' '}
-                {counts.JOINED} joined
+                {counts.JOINED} joined · {upcomingCalls} upcoming{' '}
+                {upcomingCalls === 1 ? 'call' : 'calls'}
               </span>
             </p>
           </div>
-          <a
-            href="/api/waitlist/export"
-            className="inline-flex h-10 items-center gap-2 rounded-lg bg-foreground px-4 text-sm font-bold uppercase tracking-wider text-background transition-opacity hover:opacity-90"
-          >
-            <Download className="h-4 w-4" />
-            Download CSV
-          </a>
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            {backlogCount > 0 && <BacklogNudge count={backlogCount} />}
+            <a
+              href="/api/waitlist/export"
+              className="inline-flex h-10 items-center gap-2 rounded-lg bg-foreground px-4 text-sm font-bold uppercase tracking-wider text-background transition-opacity hover:opacity-90"
+            >
+              <Download className="h-4 w-4" />
+              Download CSV
+            </a>
+          </div>
         </div>
+
+        <UpcomingCalls calls={calls} outcomes={outcomes} timeZone={timeZone} />
 
         {bySource.length > 0 && (
           <div className="mt-8">
@@ -153,6 +262,7 @@ export async function WaitlistPanel() {
                   <th className="px-4 py-3 font-medium">Clients</th>
                   <th className="px-4 py-3 font-medium">Uses</th>
                   <th className="px-4 py-3 font-medium">Joined</th>
+                  <th className="px-4 py-3 font-medium">Setup call</th>
                   <th className="px-4 py-3 font-medium">Status</th>
                   <th className="px-4 py-3 text-right font-medium">
                     <span className="sr-only">Actions</span>
@@ -177,6 +287,14 @@ export async function WaitlistPanel() {
                     </td>
                     <td className="px-4 py-3 font-mono tabular-nums text-muted-foreground">
                       {dateFmt.format(entry.createdAt)}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3 font-mono tabular-nums">
+                      <CallCell
+                        status={entry.callStatus}
+                        startsAt={entry.callStartsAt}
+                        nudgedAt={entry.callNudgedAt}
+                        timeZone={timeZone}
+                      />
                     </td>
                     <td className="px-4 py-3">
                       <StatusBadge
@@ -210,7 +328,9 @@ export async function WaitlistPanel() {
 
         <p className="mt-4 text-xs text-muted-foreground">
           Sending an invite emails a single-use signup link. Re-sending
-          replaces the previous link, so it also works as a revoke.
+          replaces the previous link, so it also works as a revoke. Booking a
+          setup call on Cal.com sends the invite on its own, and call times
+          show in your time zone ({timeZone}).
         </p>
       </div>
     </div>

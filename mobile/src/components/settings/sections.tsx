@@ -8,6 +8,8 @@ import { useSWRConfig } from 'swr';
 import { passwordSchema } from '@logbook/shared/validations/schemas';
 import { WEIGHT_UNITS, WEIGHT_UNIT_SETTING, weightUnitLabel, type WeightUnit } from '@logbook/shared/weight-units';
 import { LEAVE_COACH_COPY } from '@logbook/shared/leave-coach';
+import { ACCOUNT_DELETED } from '@logbook/shared/client-copy';
+import { UNREAD_MESSAGES_KEY } from '@/hooks/useUnreadMessages';
 import { SETTINGS_FIELD_COPY, SETTINGS_SECTION_COPY, type SettingsSectionId } from '@logbook/shared/settings-sections';
 import { ApiError, apiFetch } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
@@ -19,6 +21,11 @@ import { UserAvatar } from '@/components/UserAvatar';
 import { PasswordRules } from '@/components/auth/PasswordRules';
 import { NotificationPreferenceTile } from '@/components/notifications/NotificationPreferenceTile';
 import { DeleteAccountSheet } from '@/components/account/DeleteAccountSheet';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { DURATION } from '@logbook/shared/motion';
+import { FormError } from '@/components/ui';
+import { EASE_OUT, FadeInUp, PressableScale } from '@/components/motion';
+import { haptic } from '@/lib/haptics';
 
 /**
  * The settings panes — the web's components/settings/sections.tsx for the
@@ -63,15 +70,15 @@ function SectionHeader({ section }: { section: SettingsSectionId }) {
 function SaveButton({ label, onPress, disabled, busy }: { label: string; onPress: () => void; disabled?: boolean; busy?: boolean }) {
   const off = disabled || busy;
   return (
-    <Pressable
+    <PressableScale
       onPress={onPress}
       disabled={off}
       accessibilityRole="button"
-      className={`h-11 flex-row items-center justify-center gap-1.5 rounded-lg bg-primary px-5 active:scale-[0.96] ${off ? 'opacity-50' : ''}`}
+      className={`h-11 flex-row items-center justify-center gap-1.5 rounded-lg bg-primary px-5 ${off ? 'opacity-50' : ''}`}
     >
       {busy ? <ActivityIndicator size="small" color="#fafafa" /> : null}
       <Text className="font-sans-semibold text-sm text-primary-foreground">{label}</Text>
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -94,12 +101,29 @@ function useFlash(): [string | null, (message: string) => void] {
 }
 
 function Flash({ message }: { message: string | null }) {
-  if (!message) return <View className="flex-1" />;
+  // The last message stays in place while the line fades out; without it the
+  // text would vanish the moment `message` clears and there would be nothing
+  // left to fade.
+  const [shown, setShown] = useState(message);
+  const opacity = useSharedValue(0);
+  useEffect(() => {
+    if (message) {
+      setShown(message);
+      opacity.value = withTiming(1, { duration: DURATION.state, easing: EASE_OUT });
+    } else {
+      opacity.value = withTiming(0, { duration: DURATION.enter, easing: EASE_OUT });
+    }
+  }, [message, opacity]);
+  const style = useAnimatedStyle(() => ({ opacity: opacity.value }));
   return (
-    <View className="flex-1 flex-row items-center gap-1.5" accessibilityLiveRegion="polite">
-      <Feather name="check" size={12} color="#157f3c" />
-      <Text className="font-mono-medium text-[10px] uppercase tracking-[1.4px] text-success-text">{message}</Text>
-    </View>
+    <Animated.View className="flex-1 flex-row items-center gap-1.5" style={style} accessibilityLiveRegion="polite">
+      {shown ? (
+        <>
+          <Feather name="check" size={12} color="#157f3c" />
+          <Text className="font-mono-medium text-[10px] uppercase tracking-[1.4px] text-success-text">{shown}</Text>
+        </>
+      ) : null}
+    </Animated.View>
   );
 }
 
@@ -149,7 +173,9 @@ export function ProfileSection() {
       await uploadAvatar(asset.uri);
       await refresh();
       setFlash('Photo updated');
+      haptic.success();
     } catch (e) {
+      haptic.error();
       Alert.alert("Couldn't upload the photo", e instanceof Error ? e.message : undefined);
     } finally {
       setIsPhotoBusy(false);
@@ -163,7 +189,9 @@ export function ProfileSection() {
       await removeAvatar();
       await refresh();
       setFlash('Photo removed');
+      haptic.success();
     } catch (e) {
+      haptic.error();
       Alert.alert("Couldn't remove the photo", e instanceof Error ? e.message : undefined);
     } finally {
       setIsPhotoBusy(false);
@@ -180,7 +208,9 @@ export function ProfileSection() {
       await apiFetch('/api/account/profile', { method: 'PUT', body: JSON.stringify({ name: name.trim() }) });
       await refresh();
       setFlash('Profile saved');
+      haptic.success();
     } catch (e) {
+      haptic.error();
       Alert.alert("Couldn't save your profile", e instanceof Error ? e.message : undefined);
     } finally {
       setIsSaving(false);
@@ -196,12 +226,12 @@ export function ProfileSection() {
           <FieldLabel>Photo & name</FieldLabel>
           <View className="flex-row items-center gap-3">
             <View className="relative">
-              <Pressable
+              <PressableScale
                 onPress={() => void pickPhoto()}
                 disabled={isPhotoBusy}
                 accessibilityRole="button"
                 accessibilityLabel={avatarUrl ? 'Change profile photo' : 'Add profile photo'}
-                className="overflow-hidden rounded-full active:scale-[0.96]"
+                className="overflow-hidden rounded-full"
               >
                 <UserAvatar name={name.trim() || savedName || 'You'} avatarUrl={avatarUrl} size={44} textSize={16} />
                 {isPhotoBusy ? (
@@ -209,7 +239,7 @@ export function ProfileSection() {
                     <ActivityIndicator size="small" color="#0a0a0a" />
                   </View>
                 ) : null}
-              </Pressable>
+              </PressableScale>
               <View
                 pointerEvents="none"
                 className="absolute -bottom-0.5 -right-0.5 h-4 w-4 items-center justify-center rounded-full border-2 border-card bg-foreground"
@@ -232,7 +262,7 @@ export function ProfileSection() {
           <View className="flex-row items-baseline justify-between gap-2">
             <FieldHint>JPG, PNG, or WebP, up to 4MB.</FieldHint>
             {avatarUrl ? (
-              <Pressable onPress={() => void handlePhotoRemove()} disabled={isPhotoBusy} hitSlop={8} className="min-h-[32px] justify-center">
+              <Pressable onPress={() => void handlePhotoRemove()} disabled={isPhotoBusy} hitSlop={8} className="min-h-[32px] justify-center active:opacity-60">
                 <Text className="font-sans text-xs text-muted-foreground">Remove photo</Text>
               </Pressable>
             ) : null}
@@ -259,6 +289,7 @@ function WeightUnitField() {
 
   const handleChange = async (next: WeightUnit) => {
     if (!user || next === weightUnit || isSaving) return;
+    haptic.select();
     setIsSaving(true);
     try {
       await refresh(
@@ -270,6 +301,7 @@ function WeightUnitField() {
       );
       setFlash(WEIGHT_UNIT_SETTING.saved(next));
     } catch (e) {
+      haptic.error();
       Alert.alert("Couldn't change the unit", e instanceof Error ? e.message : undefined);
     } finally {
       setIsSaving(false);
@@ -290,7 +322,7 @@ function WeightUnitField() {
                 accessibilityState={{ checked: active, disabled: isSaving }}
                 disabled={isSaving}
                 onPress={() => void handleChange(unit)}
-                className={`flex-1 items-center justify-center rounded-lg ${active ? 'border border-border bg-card' : ''}`}
+                className={`flex-1 items-center justify-center rounded-lg active:opacity-60 ${active ? 'border border-border bg-card' : ''}`}
               >
                 <Text className={`font-mono-medium text-[11px] uppercase tracking-[1.3px] ${active ? 'text-foreground' : 'text-muted-foreground'}`}>
                   {weightUnitLabel(unit)}
@@ -372,6 +404,7 @@ function PasswordField() {
   };
 
   const failField = (field: 'current' | 'new' | null, message: string) => {
+    haptic.error();
     setError(message);
     setErrorField(field);
     if (field === 'current') currentRef.current?.focus();
@@ -400,6 +433,7 @@ function PasswordField() {
       if (res.session) await saveSession(res.session);
       close();
       setFlash(copy.saved);
+      haptic.success();
     } catch (e) {
       // A 400 is the wrong current password; anything else (429, 500) is
       // the form's problem, not a field's
@@ -424,20 +458,21 @@ function PasswordField() {
               ••••••••
             </Text>
           )}
-          <Pressable
+          <PressableScale
             onPress={() => setIsOpen(true)}
             accessibilityRole="button"
-            className="h-9 items-center justify-center rounded-md border border-border bg-background px-3 active:scale-[0.96]"
+            className="h-9 items-center justify-center rounded-md border border-border bg-background px-3"
           >
             <Text className="font-sans-medium text-sm text-foreground">{copy.open}</Text>
-          </Pressable>
+          </PressableScale>
         </View>
       </View>
     );
   }
 
   return (
-    <View className="gap-4 border-t border-border/60 py-3.5">
+    // Fades up as it opens: a one-line row just became a three-field form
+    <FadeInUp className="gap-4 border-t border-border/60 py-3.5">
       <View className="gap-1">
         <FieldLabel>{copy.open}</FieldLabel>
         <FieldHint>{copy.hint}</FieldHint>
@@ -479,25 +514,20 @@ function PasswordField() {
         {newPassword.length > 0 ? <PasswordRules password={newPassword} /> : null}
       </View>
 
-      {error ? (
-        <View className="flex-row items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2.5">
-          <Feather name="alert-triangle" size={14} color="#c52020" style={{ marginTop: 2 }} />
-          <Text className="flex-1 font-sans text-sm text-destructive-text">{error}</Text>
-        </View>
-      ) : null}
+      {error ? <FormError>{error}</FormError> : null}
 
       <View className="flex-row items-center justify-end gap-2 pt-1">
-        <Pressable
+        <PressableScale
           onPress={close}
           disabled={isSaving}
           accessibilityRole="button"
-          className={`h-11 items-center justify-center rounded-lg px-4 active:scale-[0.96] ${isSaving ? 'opacity-50' : ''}`}
+          className={`h-11 items-center justify-center rounded-lg px-4 ${isSaving ? 'opacity-50' : ''}`}
         >
           <Text className="font-sans-medium text-sm text-foreground">{copy.cancel}</Text>
-        </Pressable>
+        </PressableScale>
         <SaveButton label={copy.submit} onPress={() => void handleSubmit()} disabled={!currentPassword || !newPassword} busy={isSaving} />
       </View>
-    </View>
+    </FadeInUp>
   );
 }
 
@@ -529,10 +559,11 @@ export function AccountSection() {
 
       <CoachingRow />
 
-      <View className="border-t border-border/60 py-3.5">
-        <FieldLabel>{SETTINGS_FIELD_COPY.legal.label}</FieldLabel>
+      {[SETTINGS_FIELD_COPY.help, SETTINGS_FIELD_COPY.legal].map((group) => (
+      <View key={group.label} className="border-t border-border/60 py-3.5">
+        <FieldLabel>{group.label}</FieldLabel>
         <View className="mt-1 flex-row flex-wrap gap-x-4 gap-y-1">
-          {SETTINGS_FIELD_COPY.legal.links.map((link) => (
+          {group.links.map((link) => (
             <Pressable
               key={link.path}
               onPress={() => void WebBrowser.openBrowserAsync(webUrl(link.path))}
@@ -545,6 +576,7 @@ export function AccountSection() {
           ))}
         </View>
       </View>
+      ))}
 
       {/* The one destructive action, behind its own sheet (type DELETE + password) */}
       <View className="mt-4 rounded-xl border border-destructive/30 bg-destructive/5 p-4">
@@ -555,14 +587,14 @@ export function AccountSection() {
         <Text className="mt-1.5 font-sans text-xs leading-5 text-muted-foreground">
           Deleting your account removes your name and email everywhere. Your coach keeps their history under “Deleted account”. This can’t be undone.
         </Text>
-        <Pressable
+        <PressableScale
           onPress={() => setIsDeleteOpen(true)}
           accessibilityRole="button"
-          className="mt-3 h-11 flex-row items-center justify-center gap-1.5 self-start rounded-lg border border-destructive/40 bg-background px-4 active:scale-[0.96]"
+          className="mt-3 h-11 flex-row items-center justify-center gap-1.5 self-start rounded-lg border border-destructive/40 bg-background px-4"
         >
           <Feather name="trash-2" size={14} color="#c52020" />
           <Text className="font-sans-semibold text-sm text-destructive-text">Delete account…</Text>
-        </Pressable>
+        </PressableScale>
       </View>
 
       <DeleteAccountSheet
@@ -572,6 +604,8 @@ export function AccountSection() {
         onDeleted={async () => {
           setIsDeleteOpen(false);
           await signOut();
+          // The sign-in screen says nothing on its own: confirm it happened
+          Alert.alert(ACCOUNT_DELETED.title, ACCOUNT_DELETED.body);
         }}
       />
     </View>
@@ -589,6 +623,7 @@ function CoachingRow() {
   if (!coach) return null;
 
   const leave = () => {
+    haptic.warning();
     Alert.alert(LEAVE_COACH_COPY.title, `${LEAVE_COACH_COPY.message(coach.user.name)} ${LEAVE_COACH_COPY.warning}`, [
       { text: 'Cancel', style: 'cancel' },
       {
@@ -597,9 +632,11 @@ function CoachingRow() {
         onPress: async () => {
           try {
             await apiFetch('/api/client/coach', { method: 'DELETE' });
-            // Refetch the profile — this row disappears and the app drops to the no-coach state
-            await mutate('/api/me');
+            // Refetch the profile — this row disappears and the app drops to the no-coach state.
+            // The chat is closed too, so its unread badge must not linger.
+            await Promise.all([mutate('/api/me'), mutate(UNREAD_MESSAGES_KEY)]);
           } catch {
+            haptic.error();
             Alert.alert(LEAVE_COACH_COPY.failedTitle, LEAVE_COACH_COPY.failed);
           }
         },

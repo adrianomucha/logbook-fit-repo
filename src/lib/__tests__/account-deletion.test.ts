@@ -3,6 +3,9 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 const tx = vi.hoisted(() => ({
   user: { findFirst: vi.fn(), update: vi.fn(), updateMany: vi.fn() },
   clientInvite: { updateMany: vi.fn() },
+  coachProfile: { update: vi.fn() },
+  plan: { deleteMany: vi.fn() },
+  exercise: { deleteMany: vi.fn() },
   pushSubscription: { deleteMany: vi.fn() },
   // Used by endCoachClientRelationshipIn
   coachClientRelationship: { update: vi.fn() },
@@ -34,6 +37,8 @@ beforeEach(() => {
   tx.coachClientRelationship.update.mockResolvedValue({});
   tx.clientInvite.updateMany.mockResolvedValue({ count: 0 });
   tx.user.updateMany.mockResolvedValue({ count: 0 });
+  tx.plan.deleteMany.mockResolvedValue({ count: 0 });
+  tx.exercise.deleteMany.mockResolvedValue({ count: 0 });
 });
 
 describe("deleteAccount", () => {
@@ -51,7 +56,16 @@ describe("deleteAccount", () => {
 
     const summary = await deleteAccount("u-client");
 
-    expect(summary).toEqual({ role: "CLIENT", relationshipsEnded: 1, invitesRevoked: 0 });
+    expect(summary).toEqual({
+      role: "CLIENT",
+      relationshipsEnded: 1,
+      invitesRevoked: 0,
+      plansDeleted: 0,
+      exercisesDeleted: 0,
+    });
+    // A client owns no plans or exercises
+    expect(tx.plan.deleteMany).not.toHaveBeenCalled();
+    expect(tx.exercise.deleteMany).not.toHaveBeenCalled();
     expect(tx.coachClientRelationship.update).toHaveBeenCalledWith(
       expect.objectContaining({
         where: { id: "rel-1" },
@@ -84,10 +98,30 @@ describe("deleteAccount", () => {
       clientProfile: null,
     });
     tx.clientInvite.updateMany.mockResolvedValue({ count: 3 });
+    tx.plan.deleteMany.mockResolvedValue({ count: 4 });
+    tx.exercise.deleteMany.mockResolvedValue({ count: 30 });
 
     const summary = await deleteAccount("u-coach");
 
-    expect(summary).toEqual({ role: "COACH", relationshipsEnded: 2, invitesRevoked: 3 });
+    expect(summary).toEqual({
+      role: "COACH",
+      relationshipsEnded: 2,
+      invitesRevoked: 3,
+      plansDeleted: 4,
+      exercisesDeleted: 30,
+    });
+    // Plans a client trained on stay (their history); the rest go, and then
+    // every exercise no kept plan uses. Order matters: relationships end
+    // first so no plan is still assigned, plans go before exercises.
+    expect(tx.plan.deleteMany).toHaveBeenCalledWith({
+      where: { coachId: "coach-1", completions: { none: {} }, assignedTo: { none: {} } },
+    });
+    expect(tx.exercise.deleteMany).toHaveBeenCalledWith({
+      where: { coachId: "coach-1", workoutExercises: { none: {} } },
+    });
+    const order = (fn: { mock: { invocationCallOrder: number[] } }) => fn.mock.invocationCallOrder.at(-1)!;
+    expect(order(tx.clientProfile.update)).toBeLessThan(order(tx.plan.deleteMany));
+    expect(order(tx.plan.deleteMany)).toBeLessThan(order(tx.exercise.deleteMany));
     expect(tx.coachClientRelationship.update).toHaveBeenCalledTimes(2);
     expect(tx.coachClientRelationship.update).toHaveBeenCalledWith(
       expect.objectContaining({ data: expect.objectContaining({ endedBy: "COACH" }) })
@@ -97,6 +131,11 @@ describe("deleteAccount", () => {
     expect(tx.clientInvite.updateMany).toHaveBeenCalledWith({
       where: { coachId: "coach-1", status: "PENDING" },
       data: { status: "EXPIRED" },
+    });
+    // The bio is personal text and goes with the name and email
+    expect(tx.coachProfile.update).toHaveBeenCalledWith({
+      where: { id: "coach-1" },
+      data: { bio: null },
     });
   });
 

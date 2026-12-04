@@ -1,5 +1,6 @@
 'use client';
 
+import { ACCOUNT_DELETED } from '@logbook/shared/client-copy';
 import { useEffect, useState } from 'react';
 import { signIn } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
@@ -8,13 +9,14 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ArrowRight, UserCog, User, Loader2 } from 'lucide-react';
 import { AuthShell, AuthDivider, AuthFieldLabel } from '@/components/auth/AuthShell';
+import { FormError } from '@/components/ui/form-error';
 import { isDemoModeEnabled } from '@/lib/demo';
 import { LOGIN_ERROR_DEMO_LOCKED, LOGIN_ERROR_RATE_LIMITED } from '@/lib/auth-errors';
+import { SIGN_IN_ERROR } from '@logbook/shared/auth-copy';
 
 const LOGIN_ERROR_MESSAGES: Record<string, string> = {
-  [LOGIN_ERROR_RATE_LIMITED]:
-    'Too many sign-in attempts. Wait 15 minutes and try again — or reset your password below.',
-  [LOGIN_ERROR_DEMO_LOCKED]: 'Demo access is switched off on this deployment.',
+  [LOGIN_ERROR_RATE_LIMITED]: SIGN_IN_ERROR.rateLimited,
+  [LOGIN_ERROR_DEMO_LOCKED]: SIGN_IN_ERROR.demoLocked,
 };
 
 /**
@@ -52,24 +54,35 @@ export default function LoginPage() {
   // Sent here from an invite link by a returning client — say why. Read after
   // mount: the URL isn't known while prerendering.
   const [acceptingInvite, setAcceptingInvite] = useState(false);
+  // Arrived straight from deleting an account: confirm it happened
+  const [justDeleted, setJustDeleted] = useState(false);
   useEffect(() => {
     setAcceptingInvite(callbackPathFromLocation()?.startsWith('/signup?invite=') ?? false);
+    setJustDeleted(new URLSearchParams(window.location.search).get('deleted') === '1');
   }, []);
 
   const handleLogin = async (loginEmail: string, loginPassword: string, loadingKey: string) => {
     setError('');
     setLoading(loadingKey);
 
-    const result = await signIn('credentials', {
-      email: loginEmail,
-      password: loginPassword,
-      redirect: false,
-    });
-
-    setLoading(null);
+    // signIn rejects when the request never gets an answer; without the
+    // catch the button would spin forever with nothing said
+    let result: Awaited<ReturnType<typeof signIn>>;
+    try {
+      result = await signIn('credentials', {
+        email: loginEmail,
+        password: loginPassword,
+        redirect: false,
+      });
+    } catch {
+      setError(SIGN_IN_ERROR.network);
+      return;
+    } finally {
+      setLoading(null);
+    }
 
     if (result?.error) {
-      setError(LOGIN_ERROR_MESSAGES[result.error] ?? 'Invalid email or password');
+      setError(LOGIN_ERROR_MESSAGES[result.error] ?? SIGN_IN_ERROR.invalid);
       return;
     }
 
@@ -82,13 +95,17 @@ export default function LoginPage() {
     }
 
     // Fetch the user's role to redirect correctly
-    const meRes = await fetch('/api/me');
-    if (meRes.ok) {
-      const user = await meRes.json();
-      router.push(user.role === 'COACH' ? '/coach' : '/client');
-    } else {
-      router.push('/');
+    try {
+      const meRes = await fetch('/api/me');
+      if (meRes.ok) {
+        const user = await meRes.json();
+        router.push(user.role === 'COACH' ? '/coach' : '/client');
+        return;
+      }
+    } catch {
+      // Signed in all the same: the home page sends them to the right app
     }
+    router.push('/');
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -111,6 +128,13 @@ export default function LoginPage() {
         </p>
       </div>
 
+      {justDeleted && (
+        <div role="status" className="mt-5 rounded-lg border border-border bg-secondary/50 px-3.5 py-3">
+          <p className="text-sm font-semibold antialiased">{ACCOUNT_DELETED.title}</p>
+          <p className="mt-0.5 text-sm leading-relaxed text-muted-foreground antialiased">{ACCOUNT_DELETED.body}</p>
+        </div>
+      )}
+
       <AuthDivider />
 
       <form onSubmit={handleSubmit} className="space-y-5">
@@ -123,6 +147,13 @@ export default function LoginPage() {
             onChange={(e) => setEmail(e.target.value)}
             placeholder="you@example.com"
             autoComplete="email"
+            // The phone keyboard: an email layout, and no capitalising or
+            // correcting an address
+            inputMode="email"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            enterKeyHint="next"
             className="h-12 rounded-lg border-border/60 bg-secondary/50 px-3.5 transition-colors focus-visible:bg-background"
             required
           />
@@ -132,7 +163,10 @@ export default function LoginPage() {
             <AuthFieldLabel htmlFor="password">Password</AuthFieldLabel>
             <Link
               href="/forgot-password"
-              className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground antialiased transition-colors hover:text-foreground"
+              // A taller hit area that grows upward only, into the gap above.
+              // Not the centred tap-target helper: anything that reaches down
+              // toward the password field steals taps meant for its top edge.
+              className="-mt-5 inline-block pt-5 font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground antialiased transition-colors hover:text-foreground active:text-foreground"
             >
               Forgot password?
             </Link>
@@ -144,18 +178,15 @@ export default function LoginPage() {
             onChange={(e) => setPassword(e.target.value)}
             placeholder="Your password"
             autoComplete="current-password"
+            enterKeyHint="go"
             className="h-12 rounded-lg border-border/60 bg-secondary/50 px-3.5 transition-colors focus-visible:bg-background"
             required
           />
         </div>
-        {error && (
-          <p role="alert" className="border-l-2 border-destructive pl-3 text-sm text-destructive-text">
-            {error}
-          </p>
-        )}
+        {error && <FormError>{error}</FormError>}
         <Button
           type="submit"
-          className="h-12 w-full rounded-lg bg-brand text-sm font-bold uppercase tracking-wider text-brand-foreground transition-transform duration-150 hover:bg-brand/90 active:scale-[0.98]"
+          className="h-12 w-full rounded-lg bg-brand text-sm font-bold uppercase tracking-wider text-brand-foreground hover:bg-brand/90"
           disabled={loading === 'form'}
         >
           {loading === 'form' ? (

@@ -1,4 +1,5 @@
 import { ImageResponse } from 'next/og';
+import { getOffer } from '@/lib/offer';
 
 export const runtime = 'nodejs';
 
@@ -12,14 +13,16 @@ const INK = '#0a0a0a';
 
 /**
  * Unfurl card for the landing page: what Twitter/X, LinkedIn, Slack, iMessage
- * and WhatsApp render when someone shares the waitlist link. Mirrors the hero's
+ * and WhatsApp render when someone shares the homepage link. Mirrors the hero's
  * dark canvas and display type so the preview and the page read as one thing.
+ * The top line follows the same signup switch the page does (see offer.ts).
  *
  * Deliberately no photo: at 1200×630 the screenshots in the page body turn to
  * mush, and the wordmark + volt slash survive the thumbnail crops these
  * platforms apply.
  */
 export default function OpengraphImage() {
+  const { copy } = getOffer();
   return new ImageResponse(
     (
       <div
@@ -34,7 +37,7 @@ export default function OpengraphImage() {
         }}
       >
         <div style={{ display: 'flex', fontSize: 26, letterSpacing: 6, color: '#a3a3a3' }}>
-          PRIVATE BETA · JOIN THE WAITLIST
+          {copy.shareEyebrow}
         </div>
 
         {/* Same three lines as the hero h1, so the preview and the page a

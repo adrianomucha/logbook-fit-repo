@@ -61,6 +61,18 @@ enum WaitlistStatus {
   JOINED
 }
 
+// The setup call booked on Cal.com, kept apart from WaitlistStatus: the invite
+// lifecycle and the call lifecycle move independently (a coach can join and
+// then cancel the call, or be invited by hand and never book one).
+enum SetupCallStatus {
+  BOOKED
+  CANCELLED
+  // Set by the admin once the call's time has passed (api/admin/waitlist/
+  // [id]/call): it happened, or the coach didn't show
+  COMPLETED
+  NO_SHOW
+}
+
 enum FeedbackCategory {
   BUG
   IDEA
@@ -628,6 +640,29 @@ model WaitlistEntry {
   // The second confirmation-screen question: what they coach on today
   // (WAITLIST_CURRENT_TOOLS). Spreadsheet coaches are who the importer is for.
   currentTool String?
+
+  // The setup call, written by the Cal.com webhook (api/webhooks/cal). Booking
+  // one sends the beta invite straight away, so the coach arrives on the call
+  // with an account. callBookingUid is Cal.com's booking uid: it matches a
+  // later cancellation to this booking.
+  callStatus     SetupCallStatus?
+  callStartsAt   DateTime?
+  // The coach's IANA time zone from the booking, so emails show their time
+  callTimeZone   String?
+  callBookingUid String?          @unique
+  callBookedAt   DateTime?
+  // When the one-time "book your setup call" reminder went out to a coach
+  // who joined but didn't book (lib/setup-call-nudge.ts). Null: never sent.
+  callNudgedAt   DateTime?
+  // When the "create your account before your call" reminder went out to a
+  // coach who booked but hadn't used their invite (lib/setup-call-emails.ts)
+  callPrepSentAt DateTime?
+
+  // When the "you're on the list" welcome went out. Sent once the
+  // confirmation card is finished, worded for what happened there (see
+  // api/waitlist/welcome), with the daily job as the backstop for anyone who
+  // closed the tab. Null: not sent yet.
+  welcomeSentAt DateTime?
 
   createdAt DateTime @default(now())
 

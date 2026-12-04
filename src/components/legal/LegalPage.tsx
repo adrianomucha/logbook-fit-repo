@@ -2,7 +2,8 @@ import Link from 'next/link';
 import { Logo } from '@/components/brand/LogoMark';
 
 /**
- * Shared frame + typography for the public legal pages (/privacy, /terms).
+ * Shared frame + typography for the public legal pages (/privacy, /terms)
+ * and the support page (/support).
  * No typography plugin in this project, so the prose rhythm is set here once
  * instead of being re-specified per page.
  */
@@ -21,15 +22,18 @@ function slugify(title: string): string {
 
 export function LegalPage({
   kicker,
+  kickerHref = '/legal',
   title,
   updated,
   toc,
   children,
 }: {
   kicker: string;
+  /** Where the kicker links. The legal documents point back at the index. */
+  kickerHref?: string;
   title: string;
-  /** Human-readable "Last updated" date, e.g. "August 6, 2026". */
-  updated: string;
+  /** Human-readable "Last updated" date, e.g. "August 6, 2026". Left out, no date line is shown. */
+  updated?: string;
   /** Section titles, in order — must match the LegalSection titles below. */
   toc?: string[];
   children: React.ReactNode;
@@ -55,7 +59,7 @@ export function LegalPage({
 
       <main className="mx-auto w-full max-w-4xl px-4 py-12 sm:px-6 sm:py-16">
         <Link
-          href="/legal"
+          href={kickerHref}
           className="mb-3 flex w-fit items-center gap-1.5 rounded-sm font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground antialiased transition-colors hover:text-foreground"
         >
           <span className="h-1.5 w-1.5 rounded-full bg-brand" aria-hidden="true" />
@@ -64,9 +68,11 @@ export function LegalPage({
         <h1 className="text-balance text-4xl font-bold uppercase leading-[0.95] tracking-tight antialiased sm:text-5xl">
           {title}
         </h1>
-        <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground antialiased">
-          Last updated: {updated}
-        </p>
+        {updated && (
+          <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground antialiased">
+            Last updated: {updated}
+          </p>
+        )}
 
         <div className="mt-10 lg:grid lg:grid-cols-[minmax(0,1fr)_13rem] lg:gap-12">
           {/* On-this-page nav — the Google/Stripe convention. Mobile gets a
@@ -106,6 +112,9 @@ export function LegalPage({
             © 2026 Logbook.fit · All rights reserved
           </p>
           <nav className="flex items-center gap-5 text-sm text-muted-foreground antialiased">
+            <Link href="/support" className="transition-colors hover:text-foreground">
+              Support
+            </Link>
             <Link href="/legal" className="transition-colors hover:text-foreground">
               Legal
             </Link>

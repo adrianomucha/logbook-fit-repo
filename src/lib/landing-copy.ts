@@ -25,3 +25,25 @@ export const FORM_PROMISES = [
  */
 export const WAITLIST_NEXT_STEPS =
   'Your invite comes to this inbox when your spot opens. We let coaches in a small batch at a time so each one gets a setup call, where we bring your programs across with you.';
+
+/**
+ * The confirmation screen's last step, for coaches: book the setup call on
+ * Cal.com, which sends the invite straight away (see lib/setup-call.ts).
+ */
+export const SETUP_CALL_OFFER = {
+  lead: 'Last step, and the quickest way in:',
+  prompt: 'Book your setup call and your invite comes straight away.',
+  detail: 'A video call where we bring your programs across with you.',
+  cta: 'Pick a time',
+  skip: 'Not now',
+  /** On the sign-off, for a coach who said "Not now" */
+  reconsider: 'Want in sooner? Book your setup call',
+} as const;
+
+/**
+ * After booking: get into the product before the call. The invite is already
+ * on its way, and the in-app importer reads the coach's spreadsheet, so the
+ * call is for fixing what didn't come across, not for starting from zero.
+ */
+export const SETUP_CALL_PREP =
+  'Before the call, create your account from the invite and import your program from the spreadsheet you coach from. Anything that doesn’t come across, we’ll fix together on the call.';

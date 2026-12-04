@@ -34,6 +34,7 @@ import {
   type WeightUnit,
 } from '@logbook/shared/weight-units';
 import { LEAVE_COACH_COPY } from '@logbook/shared/leave-coach';
+import { UNREAD_MESSAGES_KEY } from '@/hooks/api/useUnreadMessages';
 import {
   SETTINGS_FIELD_COPY,
   SETTINGS_SECTION_COPY,
@@ -348,7 +349,6 @@ export function ProfileSection({ role }: { role: SettingsRole }) {
           <Button
             onClick={handleSave}
             disabled={!isDirty || isSaving || !name.trim()}
-            className="active:scale-[0.96] transition-transform duration-150"
           >
             {isSaving && <Loader2 className="w-3.5 h-3.5 me-1.5 animate-spin" />}
             Save profile
@@ -407,10 +407,10 @@ function WeightUnitField({ role }: { role: SettingsRole }) {
               disabled={isSaving}
               onClick={() => void handleChange(unit)}
               className={cn(
-                'flex-1 rounded-lg font-mono text-[11px] uppercase tracking-[0.12em] font-medium transition-colors touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                'flex-1 rounded-lg font-mono text-[11px] uppercase tracking-[0.12em] font-medium transition-[color,background-color,border-color,transform] duration-150 ease-out-strong active:scale-[0.97] touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                 isActive
                   ? 'bg-card text-foreground border border-border/70'
-                  : 'text-muted-foreground hover:text-foreground'
+                  : 'text-muted-foreground hover:text-foreground active:text-foreground'
               )}
             >
               {weightUnitLabel(unit)}
@@ -564,7 +564,7 @@ function PasswordField() {
           variant="outline"
           size="sm"
           onClick={() => setIsOpen(true)}
-          className="shrink-0 active:scale-[0.96] transition-transform duration-150"
+          className="shrink-0"
         >
           {copy.open}
         </Button>
@@ -573,7 +573,8 @@ function PasswordField() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="py-3.5 border-t border-border/60 space-y-4">
+    // Fades up as it opens: a one-line row just became a three-field form
+    <form onSubmit={handleSubmit} className="animate-fade-in-up py-3.5 border-t border-border/60 space-y-4">
       <div className="space-y-1">
         <FieldLabel>{copy.open}</FieldLabel>
         <FieldHint>{copy.hint}</FieldHint>
@@ -586,6 +587,7 @@ function PasswordField() {
           id="settings-current-password"
           type="password"
           autoComplete="current-password"
+          enterKeyHint="next"
           value={currentPassword}
           onChange={(e) => setCurrentPassword(e.target.value)}
           aria-invalid={errorField === 'current' || undefined}
@@ -602,6 +604,7 @@ function PasswordField() {
           id="settings-new-password"
           type="password"
           autoComplete="new-password"
+          enterKeyHint="go"
           value={newPassword}
           onChange={(e) => setNewPassword(e.target.value)}
           placeholder="Make it a strong one"
@@ -625,14 +628,12 @@ function PasswordField() {
           variant="ghost"
           onClick={close}
           disabled={isSaving}
-          className="active:scale-[0.96] transition-transform duration-150"
         >
           {copy.cancel}
         </Button>
         <Button
           type="submit"
           disabled={isSaving || !currentPassword || !newPassword}
-          className="active:scale-[0.96] transition-transform duration-150"
         >
           {isSaving && <Loader2 className="w-3.5 h-3.5 me-1.5 animate-spin" />}
           {copy.submit}
@@ -672,10 +673,11 @@ export function AccountSection({ role }: { role: SettingsRole }) {
 
       {!isCoach && <CoachingRow />}
 
-      <div className="border-t border-border/60 py-3.5">
-        <FieldLabel>{SETTINGS_FIELD_COPY.legal.label}</FieldLabel>
+      {[SETTINGS_FIELD_COPY.help, SETTINGS_FIELD_COPY.legal].map((group) => (
+      <div key={group.label} className="border-t border-border/60 py-3.5">
+        <FieldLabel>{group.label}</FieldLabel>
         <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm font-medium">
-          {SETTINGS_FIELD_COPY.legal.links.map((link) => (
+          {group.links.map((link) => (
             <a
               key={link.path}
               href={link.path}
@@ -688,6 +690,7 @@ export function AccountSection({ role }: { role: SettingsRole }) {
           ))}
         </p>
       </div>
+      ))}
 
       {/* The one destructive action, kept out of the account menu and behind
           its own dialog (type DELETE + password). The dark: overrides match
@@ -706,7 +709,7 @@ export function AccountSection({ role }: { role: SettingsRole }) {
         <Button
           variant="outline"
           onClick={() => setIsDeleteOpen(true)}
-          className="mt-3 border-destructive/40 text-destructive hover:bg-destructive/5 hover:text-destructive dark:border-red-400/30 dark:text-red-300 dark:hover:bg-red-500/10 dark:hover:text-red-300 active:scale-[0.96] transition-transform duration-150"
+          className="mt-3 border-destructive/40 text-destructive hover:bg-destructive/5 hover:text-destructive dark:border-red-400/30 dark:text-red-300 dark:hover:bg-red-500/10 dark:hover:text-red-300"
         >
           <Trash2 className="w-3.5 h-3.5 me-1.5" aria-hidden="true" />
           Delete account…
@@ -738,8 +741,9 @@ function CoachingRow() {
       await apiFetch('/api/client/coach', { method: 'DELETE' });
       setIsConfirmOpen(false);
       toast.success(LEAVE_COACH_COPY.done);
-      // Refetch the profile — this row disappears and the app drops to the no-coach state
-      await mutate('/api/me');
+      // Refetch the profile — this row disappears and the app drops to the no-coach state.
+      // The chat is closed too, so its unread badge must not linger.
+      await Promise.all([mutate('/api/me'), mutate(UNREAD_MESSAGES_KEY)]);
     } catch {
       toast.error(`${LEAVE_COACH_COPY.failedTitle}. ${LEAVE_COACH_COPY.failed}`);
     }

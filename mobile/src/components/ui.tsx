@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
-import { ActivityIndicator, Pressable, Text, useWindowDimensions, View, type PressableProps } from 'react-native';
+import { ActivityIndicator, Text, useWindowDimensions, View, type PressableProps } from 'react-native';
 import type { StateArtId } from '@logbook/shared/state-art';
+import { Feather } from '@expo/vector-icons';
+import { FadeInUp, PressableScale } from './motion';
 import { StateArt } from './StateArt';
 
 /** Mono, uppercase, tracked — the brand's eyebrow/label voice. */
@@ -16,7 +18,7 @@ export function Card({ children, className = '' }: { children: ReactNode; classN
   return <View className={`rounded-2xl border border-border/70 bg-card p-5 ${className}`}>{children}</View>;
 }
 
-interface ButtonProps extends Omit<PressableProps, 'children'> {
+interface ButtonProps extends Omit<PressableProps, 'children' | 'style'> {
   children: ReactNode;
   variant?: 'brand' | 'primary' | 'ghost';
   loading?: boolean;
@@ -37,10 +39,10 @@ export function Button({ children, variant = 'primary', loading, disabled, class
         : 'text-muted-foreground';
   const isDisabled = disabled || loading;
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
       disabled={isDisabled}
-      className={`h-14 flex-row items-center justify-center rounded-xl active:opacity-80 ${shell} ${isDisabled ? 'opacity-60' : ''} ${className}`}
+      className={`h-14 flex-row items-center justify-center rounded-xl ${shell} ${isDisabled ? 'opacity-60' : ''} ${className}`}
       {...rest}
     >
       {loading ? (
@@ -48,7 +50,7 @@ export function Button({ children, variant = 'primary', loading, disabled, class
       ) : (
         <Text className={`font-sans-bold text-sm uppercase tracking-[0.7px] ${text}`}>{children}</Text>
       )}
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -106,6 +108,21 @@ export function EmptyState({
       ) : null}
       {children ? <View className={`w-full items-center gap-2.5 ${small ? 'mt-4' : 'mt-6'}`}>{children}</View> : null}
     </View>
+  );
+}
+
+/**
+ * The one way form errors look, the web's FormError: a tinted card with an
+ * icon, fading up into place, not a bare red line.
+ */
+export function FormError({ children }: { children: ReactNode }) {
+  return (
+    <FadeInUp>
+      <View accessibilityRole="alert" className="flex-row items-start gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-3.5">
+        <Feather name="alert-triangle" size={16} color="#c52020" style={{ marginTop: 2 }} />
+        <Text className="flex-1 font-sans text-sm leading-5 text-destructive-text">{children}</Text>
+      </View>
+    </FadeInUp>
   );
 }
 

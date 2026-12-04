@@ -23,14 +23,14 @@ const DOCUMENTS = [
     title: 'Privacy Policy',
     description:
       'What we collect, why we collect it, who can see it, and how to reach us about your data.',
-    updated: 'October 20, 2026',
+    updated: 'December 3, 2026',
   },
   {
     href: '/terms',
     title: 'Terms of Service',
     description:
-      'The rules of the private beta, in plain English — including what we are (software) and what we are not (medical advice).',
-    updated: 'October 20, 2026',
+      'The rules of the beta, in plain English, including what we are (software) and what we are not (medical advice).',
+    updated: 'December 2, 2026',
   },
 ];
 
@@ -110,6 +110,9 @@ export default function LegalPage() {
           <nav className="flex items-center gap-5 text-sm text-muted-foreground antialiased">
             <Link href="/" className="transition-colors hover:text-foreground">
               Home
+            </Link>
+            <Link href="/support" className="transition-colors hover:text-foreground">
+              Support
             </Link>
             <Link href="/login" className="transition-colors hover:text-foreground">
               Sign in

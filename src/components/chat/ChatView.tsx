@@ -6,6 +6,7 @@ import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { stripFlagContext } from '@logbook/shared/flag-message';
 import { toast } from 'sonner';
+import { LOAD_EARLIER_FAILED } from '@logbook/shared/chat-rows';
 import { COACH_CHAT_EMPTY_COPY } from '@logbook/shared/state-copy';
 import { StateArt } from '@/components/states/StateArt';
 
@@ -96,7 +97,7 @@ export function ChatView({
   const [unseenCount, setUnseenCount] = useState(0);
   const [isLoadingEarlier, setIsLoadingEarlier] = useState(false);
   const suppressAutoScrollRef = useRef(false);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const isNearBottomRef = useRef(true);
@@ -210,6 +211,8 @@ export function ChatView({
           viewport.scrollTop = viewport.scrollHeight - prevHeight + prevTop;
         }
       });
+    } catch {
+      toast.error(LOAD_EARLIER_FAILED);
     } finally {
       setIsLoadingEarlier(false);
     }
@@ -228,6 +231,15 @@ export function ChatView({
       toast.error('Message failed to send. Please try again.');
     }
   }, [newMessage, onSendMessage]);
+
+  // The composer grows with what is typed, up to about five lines, and
+  // shrinks back once the message is sent
+  useEffect(() => {
+    const el = inputRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${Math.min(el.scrollHeight, 132)}px`;
+  }, [newMessage]);
 
   const handleKeyPress = useCallback(
     (e: React.KeyboardEvent) => {
@@ -502,17 +514,17 @@ export function ChatView({
 
         {/* Input bar — hairline separator anchors the composer, like card footers elsewhere */}
         <div className={cn('py-2.5 border-t border-border/50', gutterClass)}>
-          <div className="flex gap-2 items-center">
+          <div className="flex gap-2 items-end">
             <label htmlFor="chat-message-input" className="sr-only">
               Message to {client.name}
             </label>
             {/* The bg-muted/40 → /60 tint measures 1.02:1 — invisible as a focus
                 indicator on its own, so the ring carries it. */}
-            <div className="flex-1 flex items-center bg-muted/40 rounded-full px-4 min-h-[44px] transition-colors duration-150 focus-within:bg-muted/60 focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 focus-within:ring-offset-background">
-              <input
+            <div className="flex-1 flex items-center bg-muted/40 rounded-[22px] px-4 min-h-[44px] transition-colors duration-150 focus-within:bg-muted/60 focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 focus-within:ring-offset-background">
+              <textarea
                 id="chat-message-input"
                 ref={inputRef}
-                type="text"
+                rows={1}
                 placeholder={`Message ${peerFirst}...`}
                 value={newMessage}
                 maxLength={MAX_MESSAGE_LENGTH}
@@ -520,14 +532,14 @@ export function ChatView({
                 onKeyDown={handleKeyPress}
                 // text-base (16px) on mobile keeps iOS from zooming the page in
                 // on focus; the composer keeps its 15px prose size from sm up
-                className="flex-1 bg-transparent font-prose text-base sm:text-[15px] placeholder:font-prose placeholder:text-muted-foreground focus:outline-none py-2.5"
+                className="flex-1 resize-none bg-transparent font-prose text-base sm:text-[15px] leading-6 placeholder:font-prose placeholder:text-muted-foreground focus:outline-none py-2.5"
               />
             </div>
             <button
               onClick={handleSend}
               disabled={!hasInput}
               className={cn(
-                'shrink-0 w-10 h-10 rounded-full flex items-center justify-center transition-[background-color,color,transform] duration-150 ease-out touch-manipulation tap-target',
+                'shrink-0 mb-0.5 w-10 h-10 rounded-full flex items-center justify-center transition-[background-color,color,transform] duration-150 ease-out touch-manipulation tap-target',
                 hasInput
                   ? isBrand
                     // Volt = "go", same as the workout CTA
