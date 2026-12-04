@@ -23,6 +23,7 @@ import { apiFetch } from '@/lib/api';
 import { useWorkoutExecution } from '@/hooks/useWorkoutExecution';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useWorkoutClock } from '@/hooks/useWorkoutClock';
+import { useClientWeekOverview } from '@/hooks/useClientWeek';
 import { formatWorkoutClock, WORKOUT_CLOCK_LABEL } from '@logbook/shared/workout-clock';
 import { Button, EmptyState, Eyebrow, LoadingScreen } from '@/components/ui';
 import { WORKOUT_LOAD_ERROR_COPY, WORKOUT_NOT_FOUND_COPY } from '@logbook/shared/state-copy';
@@ -36,6 +37,8 @@ import { workoutTitle } from '@logbook/shared/progress';
 import { parseSessionName } from '@logbook/shared/parse-session-name';
 import { AUTO_FINISHED_COPY } from '@logbook/shared/auto-finish';
 import { useAnnounce } from '@/lib/a11y';
+import { weekCompletedBy, type CompletedWeek } from '@logbook/shared/week-complete';
+import { WeekCompleteCelebration } from '@/components/workout/WeekCompleteCelebration';
 
 const FINISH_BAR_HEIGHT = 56 + 24;
 const LIST_PADDING_TOP = 16;
@@ -80,6 +83,9 @@ export default function WorkoutScreen() {
   const [isRestarting, setIsRestarting] = useState(false);
   const [messageExercise, setMessageExercise] = useState<WorkoutExercise | null>(null);
   const [celebration, setCelebration] = useState<{ exercisesDone: number; exercisesTotal: number; durationMin: number } | null>(null);
+  // Set when the workout just finished was the week's last one open
+  const [completedWeek, setCompletedWeek] = useState<CompletedWeek | null>(null);
+  const { weekOverview } = useClientWeekOverview();
   const [isSavingRating, setIsSavingRating] = useState(false);
 
   const scrollRef = useRef<ScrollView>(null);
@@ -171,6 +177,8 @@ export default function WorkoutScreen() {
     try {
       const result = await finishWorkout();
       haptic.success();
+      // The last workout of the week gets the week-complete screen
+      setCompletedWeek(weekCompletedBy(weekOverview, dayId));
       // The server's duration is what the Today card and the coach see; show
       // the same number here rather than the phone's own estimate.
       const durationSec = result?.durationSec;
@@ -181,7 +189,7 @@ export default function WorkoutScreen() {
       haptic.error();
       Alert.alert('Not finished yet', err instanceof Error && err.message ? err.message : 'Failed to finish the workout. Try again.');
     }
-  }, [completion, stats, finishWorkout]);
+  }, [completion, stats, finishWorkout, weekOverview, dayId]);
 
   const onFinishPress = () => {
     // Nothing logged isn't a workout; say how to finish instead
@@ -282,6 +290,19 @@ export default function WorkoutScreen() {
           <Button variant="primary" className="w-full" onPress={goBack}>{copy.back}</Button>
         </EmptyState>
       </View>
+    );
+  }
+
+  if (celebration && completedWeek) {
+    return (
+      <WeekCompleteCelebration
+        week={completedWeek}
+        workoutTitle={workoutTitle(day.name ?? 'Workout')}
+        durationMin={celebration.durationMin}
+        onRate={(rating) => void rateEffort(rating)}
+        onSkip={() => router.replace('/client')}
+        isSavingRating={isSavingRating}
+      />
     );
   }
 

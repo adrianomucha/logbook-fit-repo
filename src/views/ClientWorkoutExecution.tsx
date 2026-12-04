@@ -34,6 +34,9 @@ import { EffortPicker } from '@/components/client/EffortPicker';
 import { workoutTitle } from '@logbook/shared/progress';
 import { parseSessionName } from '@logbook/shared/parse-session-name';
 import { AUTO_FINISHED_COPY } from '@logbook/shared/auto-finish';
+import { weekCompletedBy, type CompletedWeek } from '@logbook/shared/week-complete';
+import { useClientWeekOverview } from '@/hooks/api/useClientWeekOverview';
+import { WeekCompleteCelebration } from '@/components/client/execution/WeekCompleteCelebration';
 
 export function ClientWorkoutExecution() {
   const router = useRouter();
@@ -61,6 +64,9 @@ export function ClientWorkoutExecution() {
   const [isFinishing, setIsFinishing] = useState(false);
   const [showPartialConfirm, setShowPartialConfirm] = useState(false);
   const [showCelebration, setShowCelebration] = useState(false);
+  // Set when the workout just finished was the week's last one open
+  const [completedWeek, setCompletedWeek] = useState<CompletedWeek | null>(null);
+  const { weekOverview } = useClientWeekOverview();
   const [isSavingRating, setIsSavingRating] = useState(false);
   const [showRestartConfirm, setShowRestartConfirm] = useState(false);
   const [isRestarting, setIsRestarting] = useState(false);
@@ -274,6 +280,8 @@ export function ClientWorkoutExecution() {
           durationMin: Math.max(1, Math.round(result.durationSec / 60)),
         });
       }
+      // The last workout of the week gets the week-complete screen
+      setCompletedWeek(weekCompletedBy(weekOverview, dayId));
       setShowCelebration(true);
       // No auto-dismiss timer: the effort-rating buttons are a live decision,
       // and a 6s redirect used to take them off screen mid-thought (WCAG 2.2.1).
@@ -370,6 +378,20 @@ export function ClientWorkoutExecution() {
           </Button>
         </StateView>
       </div>
+    );
+  }
+
+  // The workout that closed out the week gets the week-complete screen
+  if (showCelebration && completedWorkoutData && completedWeek) {
+    return (
+      <WeekCompleteCelebration
+        week={completedWeek}
+        workoutTitle={workoutTitle(day.name ?? 'Workout')}
+        durationMin={completedWorkoutData.durationMin}
+        onRate={handleEffortRating}
+        onSkip={handleCelebrationDismiss}
+        isSavingRating={isSavingRating}
+      />
     );
   }
 
