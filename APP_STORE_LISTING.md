@@ -130,5 +130,5 @@ PERMISSIONS
 Notifications (optional, asked only when the client turns alerts on in Settings) and the photo library (only when choosing a profile picture). No camera, microphone, location, contacts, tracking or health data access.
 
 PAYMENTS
-The app is free and has no purchases. Clients pay their coach outside the app, if at all; Logbook.fit takes no payments.
+The app is free and has no purchases or links to purchases. Clients never pay Logbook.fit. Coaches pay for the web tool on logbook.fit, and none of that appears in the app. Clients pay their coach outside the app, if at all.
 ```
